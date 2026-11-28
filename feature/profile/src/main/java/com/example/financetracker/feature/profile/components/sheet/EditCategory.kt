@@ -14,10 +14,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Category
+import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.uikit.components.input.AmountInputField
 import com.example.financetracker.core.uikit.components.sheet.AppFormBottomSheet
+import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.util.AmountFormatter
 import com.example.financetracker.core.uikit.util.toAmountOrNull
 
@@ -100,5 +103,43 @@ fun EditBudgetLimitSheet(
                 )
             }
         }
+    }
+}
+
+@Preview(name = "Светлая тема", showBackground = true)
+@Composable
+private fun EditBudgetLimitSheetLightPreview() {
+    FinancetrackerTheme(darkTheme = false) {
+        EditBudgetLimitSheet(
+            category = Category(
+                id = "1",
+                name = "Продукты",
+                type = CategoryType.EXPENSE,
+                iconRes = "ic_category_groceries",
+                budgetLimit = 25_000.0
+            ),
+            onDismiss = {},
+            onSaveLimit = {},
+            onDeleteCategory = {}
+        )
+    }
+}
+
+@Preview(name = "Тёмная тема", showBackground = true)
+@Composable
+private fun EditBudgetLimitSheetDarkPreview() {
+    FinancetrackerTheme(darkTheme = true) {
+        EditBudgetLimitSheet(
+            category = Category(
+                id = "1",
+                name = "Продукты",
+                type = CategoryType.EXPENSE,
+                iconRes = "ic_category_groceries",
+                budgetLimit = 25_000.0
+            ),
+            onDismiss = {},
+            onSaveLimit = {},
+            onDeleteCategory = {}
+        )
     }
 }

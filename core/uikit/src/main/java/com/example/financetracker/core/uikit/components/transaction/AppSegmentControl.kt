@@ -28,13 +28,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.PrimarySoft
+import com.example.financetracker.core.uikit.theme.Surface2Dark
 
 /**
  * Универсальный сегментированный переключатель со скользящей пружинной анимацией.
@@ -50,6 +53,7 @@ fun <T> AppSegmentedControl(
     selectedItem: T,
     onItemSelected: (T) -> Unit,
     modifier: Modifier = Modifier,
+    trackColor: Color = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Surface2Dark else PrimarySoft,
     label: (T) -> String = { it.toString() }
 ) {
     if (items.isEmpty()) return
@@ -61,7 +65,7 @@ fun <T> AppSegmentedControl(
             .fillMaxWidth()
             .height(44.dp)
             .clip(CircleShape)
-            .background(PrimarySoft)
+            .background(trackColor)
             .padding(4.dp)
     ) {
         val tabWidth = maxWidth / items.size
@@ -152,6 +156,30 @@ fun TransactionTypeSelector(
     )
 }
 
+/**
+ * Сегментированный переключатель типа категории (Расход / Доход).
+ */
+@Composable
+fun CategoryTypeSelector(
+    selectedType: CategoryType,
+    onTypeSelected: (CategoryType) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val types = remember {
+        listOf(
+            CategoryType.EXPENSE to "Расход",
+            CategoryType.INCOME to "Доход"
+        )
+    }
+    AppSegmentedControl(
+        items = remember { types.map { it.first } },
+        selectedItem = selectedType,
+        onItemSelected = onTypeSelected,
+        label = { type -> types.firstOrNull { it.first == type }?.second.orEmpty() },
+        modifier = modifier
+    )
+}
+
 @Preview(name = "Light Theme", showBackground = true)
 @Composable
 private fun TransactionTypeSelectorLightPreview() {
@@ -170,6 +198,30 @@ private fun TransactionTypeSelectorDarkPreview() {
     FinancetrackerTheme(darkTheme = true) {
         TransactionTypeSelector(
             selectedType = TransactionType.EXPENSE,
+            onTypeSelected = {},
+            modifier = Modifier.padding(16.dp)
+        )
+    }
+}
+
+@Preview(name = "Category Type Selector - Light", showBackground = true)
+@Composable
+private fun CategoryTypeSelectorLightPreview() {
+    FinancetrackerTheme(darkTheme = false) {
+        CategoryTypeSelector(
+            selectedType = CategoryType.EXPENSE,
+            onTypeSelected = {},
+            modifier = Modifier.padding(16.dp)
+        )
+    }
+}
+
+@Preview(name = "Category Type Selector - Dark", showBackground = true)
+@Composable
+private fun CategoryTypeSelectorDarkPreview() {
+    FinancetrackerTheme(darkTheme = true) {
+        CategoryTypeSelector(
+            selectedType = CategoryType.INCOME,
             onTypeSelected = {},
             modifier = Modifier.padding(16.dp)
         )

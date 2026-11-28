@@ -66,6 +66,7 @@ import com.example.financetracker.core.uikit.components.account.AddAccountCardIt
 import com.example.financetracker.core.uikit.components.account.getIconRes
 import com.example.financetracker.core.uikit.components.button.AppMiniActionButton
 import com.example.financetracker.core.uikit.components.category.CategoryIconChip
+import com.example.financetracker.core.uikit.components.indicator.AppPagerIndicator
 import com.example.financetracker.core.uikit.components.input.AmountInputField
 import com.example.financetracker.core.uikit.components.input.AppTextField
 import com.example.financetracker.core.uikit.components.input.DateTimePickerRow
@@ -822,52 +823,13 @@ private fun CategoryGridSection(
                 }
 
                 if (pages.size > 1) {
-                    CategoryPagerIndicator(
+                    AppPagerIndicator(
                         pageCount = pages.size,
-                        currentPage = pagerState.currentPage
+                        currentPage = pagerState.currentPage,
+                        modifier = Modifier.padding(top = 4.dp)
                     )
                 }
             }
-        }
-    }
-}
-
-/**
- * Точки-индикаторы текущей страницы для сетки категорий.
- *
- * @param pageCount Общее количество страниц.
- * @param currentPage Индекс активной страницы.
- * @param modifier Модификатор контейнера индикатора.
- */
-@Composable
-private fun CategoryPagerIndicator(
-    pageCount: Int,
-    currentPage: Int,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        repeat(pageCount) { iteration ->
-            val isCurrentPage = currentPage == iteration
-            val color = if (isCurrentPage) {
-                Primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
-            }
-            val indicatorWidth = if (isCurrentPage) 16.dp else 6.dp
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = 3.dp)
-                    .height(6.dp)
-                    .width(indicatorWidth)
-                    .clip(CircleShape)
-                    .background(color)
-            )
         }
     }
 }

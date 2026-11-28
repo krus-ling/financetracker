@@ -41,10 +41,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.uikit.components.category.CategoryIcon
+import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.util.AmountFormatter
 import com.example.financetracker.feature.profile.components.sheet.AddCategorySheet
 import com.example.financetracker.feature.profile.components.sheet.EditBudgetLimitSheet
@@ -284,5 +286,71 @@ private fun CategoryListItem(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
             )
         }
+    }
+}
+
+@Preview(name = "Список категорий — Светлая", showBackground = true)
+@Composable
+private fun CategoriesScreenLightPreview() {
+    FinancetrackerTheme(darkTheme = false) {
+        CategoriesScreen(
+            categories = listOf(
+                Category(
+                    id = "1",
+                    name = "Продукты",
+                    type = CategoryType.EXPENSE,
+                    iconRes = "ic_category_groceries",
+                    budgetLimit = 25_000.0,
+                    isSystem = true
+                ),
+                Category(
+                    id = "2",
+                    name = "Спорт и фитнес",
+                    type = CategoryType.EXPENSE,
+                    iconRes = "ic_category_sport|0F5C4A|FFFFFF",
+                    budgetLimit = 5_000.0,
+                    isSystem = false
+                ),
+                Category(
+                    id = "3",
+                    name = "Кофе",
+                    type = CategoryType.EXPENSE,
+                    iconRes = "ic_category_coffee",
+                    isSystem = false
+                )
+            ),
+            onBack = {},
+            onSaveBudgetLimit = { _, _ -> },
+            onCreateCategory = { _, _, _, _ -> },
+            onDeleteCategory = {}
+        )
+    }
+}
+
+@Preview(name = "Список категорий — Тёмная", showBackground = true)
+@Composable
+private fun CategoriesScreenDarkPreview() {
+    FinancetrackerTheme(darkTheme = true) {
+        CategoriesScreen(
+            categories = listOf(
+                Category(
+                    id = "1",
+                    name = "Спорт и фитнес",
+                    type = CategoryType.EXPENSE,
+                    iconRes = "ic_category_sport|D3E7E0|0F5C4A",
+                    budgetLimit = 5_000.0
+                ),
+                Category(
+                    id = "2",
+                    name = "Авто",
+                    type = CategoryType.EXPENSE,
+                    iconRes = "ic_category_car|E7EEFA|3A74D6"
+                )
+            ),
+            onBack = {},
+            onSaveBudgetLimit = { _, _ -> },
+            onCreateCategory = { _, _, _, _ -> },
+            onDeleteCategory = {}
+        )
     }
 }
