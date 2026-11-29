@@ -1,6 +1,5 @@
 package com.example.financetracker.feature.profile
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,14 +48,27 @@ import com.example.financetracker.core.uikit.components.category.CategoryIcon
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.util.AmountFormatter
 import com.example.financetracker.feature.profile.components.sheet.AddCategorySheet
-import com.example.financetracker.feature.profile.components.sheet.EditBudgetLimitSheet
+import com.example.financetracker.feature.profile.components.sheet.EditCategorySheet
 
+/**
+ * Экран управления категориями доходов и расходов и их месячными бюджетными лимитами.
+ *
+ * Отображает вкладки «Расходы / Доходы», список категорий и открывает модальные шторки
+ * создания ([AddCategorySheet]), редактирования ([EditCategorySheet]) и диалог удаления.
+ *
+ * @param categories Полный список категорий (расходов и доходов).
+ * @param onBack Колбэк возврата на предыдущий экран.
+ * @param onSaveCategory Колбэк сохранения обновлённой категории.
+ * @param onCreateCategory Колбэк создания новой категории.
+ * @param onDeleteCategory Колбэк удаления категории по её идентификатору.
+ * @param modifier Внешний модификатор корневого контейнера.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoriesScreen(
     categories: List<Category>,
     onBack: () -> Unit,
-    onSaveBudgetLimit: (categoryId: String, limit: Double?) -> Unit,
+    onSaveCategory: (Category) -> Unit,
     onCreateCategory: (name: String, type: CategoryType, iconRes: String, budgetLimit: Double?) -> Unit,
     onDeleteCategory: (categoryId: String) -> Unit,
     modifier: Modifier = Modifier
@@ -166,11 +178,11 @@ fun CategoriesScreen(
     }
 
     editingCategory?.let { category ->
-        EditBudgetLimitSheet(
+        EditCategorySheet(
             category = category,
             onDismiss = { editingCategory = null },
-            onSaveLimit = { limit ->
-                onSaveBudgetLimit(category.id, limit)
+            onSaveCategory = { updatedCategory ->
+                onSaveCategory(updatedCategory)
                 editingCategory = null
             },
             onDeleteCategory = if (category.isSystem) null else {
@@ -222,6 +234,13 @@ fun CategoriesScreen(
     }
 }
 
+/**
+ * Карточка категории в списке: иконка, название и подпись с текущим лимитом или типом.
+ *
+ * @param category Отображаемая модель категории.
+ * @param onClick Колбэк открытия шторки редактирования категории.
+ * @param modifier Внешний модификатор карточки.
+ */
 @Composable
 private fun CategoryListItem(
     category: Category,
@@ -229,9 +248,8 @@ private fun CategoryListItem(
     modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
@@ -320,7 +338,7 @@ private fun CategoriesScreenLightPreview() {
                 )
             ),
             onBack = {},
-            onSaveBudgetLimit = { _, _ -> },
+            onSaveCategory = {},
             onCreateCategory = { _, _, _, _ -> },
             onDeleteCategory = {}
         )
@@ -348,7 +366,21 @@ private fun CategoriesScreenDarkPreview() {
                 )
             ),
             onBack = {},
-            onSaveBudgetLimit = { _, _ -> },
+            onSaveCategory = {},
+            onCreateCategory = { _, _, _, _ -> },
+            onDeleteCategory = {}
+        )
+    }
+}
+
+@Preview(name = "Пустой список — Светлая", showBackground = true)
+@Composable
+private fun CategoriesScreenEmptyPreview() {
+    FinancetrackerTheme(darkTheme = false) {
+        CategoriesScreen(
+            categories = emptyList(),
+            onBack = {},
+            onSaveCategory = {},
             onCreateCategory = { _, _, _, _ -> },
             onDeleteCategory = {}
         )

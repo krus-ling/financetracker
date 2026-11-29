@@ -7,6 +7,7 @@ import com.example.financetracker.core.model.repository.CategoryRepository
 import com.example.financetracker.core.model.repository.TransactionRepository
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
+import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.MonthlySummary
 import com.example.financetracker.core.model.Transaction
@@ -414,6 +415,12 @@ class HomeViewModel(
                 iconRes = iconRes,
                 budgetLimit = budgetLimit
             )
+        }
+    }
+
+    fun updateCategory(category: Category) {
+        viewModelScope.launch(errorHandler) {
+            categoryRepository.updateCategory(category)
         }
     }
 

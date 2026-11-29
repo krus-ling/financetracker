@@ -40,6 +40,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
+import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.MonthlySummary
 import com.example.financetracker.core.model.Transaction
@@ -88,8 +89,8 @@ fun MainScaffold(
         onUpdateAccount = { account ->
             homeViewModel.updateAccount(account)
         },
-        onSaveCategoryBudget = { categoryId, limit ->
-            homeViewModel.updateCategoryBudget(categoryId, limit)
+        onUpdateCategory = { category ->
+            homeViewModel.updateCategory(category)
         },
         onCreateCategory = { name, type, iconRes, limit ->
             homeViewModel.createCategory(name, type, iconRes, limit)
@@ -140,7 +141,7 @@ fun MainScaffoldContent(
     onAddTransaction: (Double, String?, String, String?, TransactionType, String, Long) -> Unit,
     onCreateAccount: (String, Double, Boolean, AccountType) -> Unit = { _, _, _, _ -> },
     onUpdateAccount: (Account) -> Unit,
-    onSaveCategoryBudget: (categoryId: String, limit: Double?) -> Unit = { _, _ -> },
+    onUpdateCategory: (Category) -> Unit = {},
     onCreateCategory: (name: String, type: CategoryType, iconRes: String, limit: Double?) -> Unit = { _, _, _, _ -> },
     onDeleteCategory: (categoryId: String) -> Unit = {},
     onDeleteAccount: (accountId: String, deleteTransactions: Boolean) -> Unit = { _, _ ->},
@@ -298,7 +299,7 @@ fun MainScaffoldContent(
                 CategoriesScreen(
                     categories = currentHomeUiState.categories,
                     onBack = { popScreen(key) },
-                    onSaveBudgetLimit = onSaveCategoryBudget,
+                    onSaveCategory  = { updated -> onUpdateCategory(updated) },
                     onCreateCategory = onCreateCategory,
                     onDeleteCategory = onDeleteCategory
                 )
