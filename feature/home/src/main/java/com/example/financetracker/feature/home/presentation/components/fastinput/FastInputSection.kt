@@ -61,6 +61,9 @@ import com.example.financetracker.feature.home.domain.model.ParsedTransactionDra
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -76,6 +79,7 @@ fun FastInputSection(
     defaultAccountId: String?,
     onDraftParsed: (ParsedTransactionDraft) -> Unit,
     modifier: Modifier = Modifier,
+    bottomSpacing: Dp = 0.dp,
     onVoiceClick: () -> Unit = {},
     initialExpanded: Boolean = false,
     learnedCategoryKeywords: Map<String, String> = emptyMap(),
@@ -85,6 +89,7 @@ fun FastInputSection(
     val context = LocalContext.current
 
     var inputText by remember { mutableStateOf("") }
+    val inputFocusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -145,145 +150,144 @@ fun FastInputSection(
         )
     }
 
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+    // Развернутая панель ввода
+    AnimatedVisibility(
+        visible = isExpanded,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+        modifier = modifier.fillMaxWidth()
     ) {
-        // Развернутая панель ввода
-        AnimatedVisibility(
-            visible = isExpanded,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = bottomSpacing)
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+                .border(1.dp, Primary.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                    .border(1.dp, Primary.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Text(
+                    text = "Быстрый ввод",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Primary
+                )
+                IconButton(
+                    onClick = {
+                        onExpandedChange(false)
+                        inputText = ""
+                        onDraftParsed(ParsedTransactionDraft())
+                        focusManager.clearFocus()
+                    },
+                    modifier = Modifier.size(24.dp)
                 ) {
-                    Text(
-                        text = "Быстрый ввод",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Primary
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Скрыть",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
                     )
+                }
+            }
+
+            // Поле ввода фразы
+            OutlinedTextField(
+                value = inputText,
+                onValueChange = { text ->
+                    inputText = text
+                    if (text.isBlank()) {
+                        onDraftParsed(ParsedTransactionDraft())
+                    }
+                },
+                placeholder = {
+                    Text(
+                        text = "например: продукты 2000 наличка",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    )
+                },
+                trailingIcon = {
                     IconButton(
                         onClick = {
-                            onExpandedChange(false)
-                            inputText = ""
-                            onDraftParsed(ParsedTransactionDraft())
-                            focusManager.clearFocus()
-                        },
-                        modifier = Modifier.size(24.dp)
+                            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                putExtra(
+                                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                                )
+                                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
+                                putExtra(RecognizerIntent.EXTRA_PROMPT, "Что запишем? (например, «Такси 450»)")
+                            }
+                            try {
+                                voiceLauncher.launch(intent)
+                            } catch (e: Exception) {
+                                Toast.makeText(
+                                    context,
+                                    "Голосовой ввод недоступен на устройстве",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Скрыть",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
+                            imageVector = Icons.Default.Mic,
+                            contentDescription = "Голосовой ввод",
+                            tint = Primary
                         )
                     }
-                }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    focusedBorderColor = Primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+                ),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                    }
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(inputFocusRequester)
+            )
 
-                // Поле ввода фразы
-                OutlinedTextField(
-                    value = inputText,
-                    onValueChange = { text ->
-                        inputText = text
-                        if (text.isBlank()) {
-                            onDraftParsed(ParsedTransactionDraft())
-                        }
-                    },
-                    placeholder = {
-                        Text(
-                            text = "например: продукты 2000 наличка",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                        )
-                    },
-                    trailingIcon = {
-                        IconButton(
-                            onClick = {
-                                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                                    putExtra(
-                                        RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                                        RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
-                                    )
-                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
-                                    putExtra(RecognizerIntent.EXTRA_PROMPT, "Что запишем? (например, «Такси 450»)")
-                                }
-                                try {
-                                    voiceLauncher.launch(intent)
-                                } catch (e: Exception) {
-                                    Toast.makeText(
-                                        context,
-                                        "Голосовой ввод недоступен на устройстве",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                }
+            // Лента т9
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                quickSuggestions.forEach { suggestion ->
+                    Surface(
+                        onClick = {
+                            inputText = suggestion
+                            coroutineScope.launch {
+                                currentOnDraftParsed(parseSafely(suggestion))
                             }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Mic,
-                                contentDescription = "Голосовой ввод",
-                                tint = Primary
-                            )
-                        }
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                        focusedBorderColor = Primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-                    ),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(
-                        onDone = {
-                            focusManager.clearFocus()
-                            keyboardController?.hide()
-                        }
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                // Лента т9
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    quickSuggestions.forEach { suggestion ->
-                        Surface(
-                            onClick = {
-                                inputText = suggestion
-                                coroutineScope.launch {
-                                    currentOnDraftParsed(parseSafely(suggestion))
-                                }
-                            },
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, Primary.copy(alpha = 0.15f))
-                        ) {
-                            Text(
-                                text = suggestion,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Primary,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                fontSize = 11.sp
-                            )
-                        }
+                        },
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, Primary.copy(alpha = 0.15f))
+                    ) {
+                        Text(
+                            text = suggestion,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Primary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            fontSize = 11.sp
+                        )
                     }
                 }
             }
@@ -294,10 +298,12 @@ fun FastInputSection(
 @Composable
 fun FastInputTriggerChip(
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     Surface(
         onClick = onClick,
+        enabled = enabled,
         shape = CircleShape,
         color = PrimaryTint,
         border = BorderStroke(1.dp, Primary.copy(alpha = 0.2f)),

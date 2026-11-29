@@ -2,20 +2,18 @@ package com.example.financetracker.feature.home.presentation.components.sheet
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
@@ -24,7 +22,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DatePicker
@@ -49,9 +46,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
@@ -75,7 +72,6 @@ import com.example.financetracker.core.uikit.components.sheet.LocalAppFormSheetD
 import com.example.financetracker.core.uikit.components.transaction.TransactionTypeSelector
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.InkPrimary
-import com.example.financetracker.core.uikit.theme.Primary
 import com.example.financetracker.core.uikit.theme.PrimaryTint
 import com.example.financetracker.core.uikit.util.AmountFormatter
 import com.example.financetracker.core.uikit.util.rememberHalfWidth
@@ -226,44 +222,67 @@ private fun QuickAddTransactionContent(
         onLearnFromFastInput = onLearnFromFastInput
     )
 
+    val chipAlpha by animateFloatAsState(
+        targetValue = if (state.isFastInputExpanded) 0f else 1f,
+        label = "fastInputChipAlpha"
+    )
+
     AppFormBottomSheet(
         title = "Новая операция",
         titleTrailingContent = {
-            AnimatedVisibility(
-                visible = !state.isFastInputExpanded,
-                enter = fadeIn(),
-                exit = fadeOut()
-            ) {
-                FastInputTriggerChip(onClick = { state.isFastInputExpanded = true })
-            }
+            val focusManager = LocalFocusManager.current
+            // Гасим прозрачностью без удаления из Row, чтобы высота строки заголовка не прыгала
+            FastInputTriggerChip(
+                onClick = {
+                    focusManager.clearFocus()
+                    state.isFastInputExpanded = true
+                },
+                enabled = !state.isFastInputExpanded,
+                modifier = Modifier
+                    .alpha(chipAlpha)
+                    .then(
+                        if (state.isFastInputExpanded) {
+                            Modifier.clearAndSetSemantics {}
+                        } else {
+                            Modifier
+                        }
+                    )
+            )
         },
         primaryButtonText = "Добавить",
         cancelButtonText = "Назад",
         onPrimaryClick = { state.submit() },
         onDismiss = onDismiss,
-        onSheetOpened = { state.amountFocusRequester.requestFocus() },
-        modifier = Modifier.fillMaxHeight()
+        onSheetOpened = {
+            if (!state.isFastInputExpanded) {
+                state.amountFocusRequester.requestFocus()
+            }
+        },
     ) { clearFocus ->
         val dismissSheet = LocalAppFormSheetDismiss.current
 
-        // 0. Быстрый ввод
-        FastInputSection(
-            isExpanded = state.isFastInputExpanded,
-            onExpandedChange = { state.isFastInputExpanded = it },
-            categories = categories,
-            accounts = accounts,
-            defaultAccountId = state.effectiveDefaultAccountId,
-            onDraftParsed = state::applyFastInputDraft,
-            learnedCategoryKeywords = learnedCategoryKeywords,
-            learnedAccountAliases = learnedAccountAliases,
-            onParseFastInput = onParseFastInput,
-        )
+        // 1. Быстрый ввод и селектор типа в одном контейнере
+        Column(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            FastInputSection(
+                isExpanded = state.isFastInputExpanded,
+                onExpandedChange = { state.isFastInputExpanded = it },
+                categories = categories,
+                accounts = accounts,
+                defaultAccountId = state.effectiveDefaultAccountId,
+                onDraftParsed = state::applyFastInputDraft,
+                bottomSpacing = 12.dp,
+                learnedCategoryKeywords = learnedCategoryKeywords,
+                learnedAccountAliases = learnedAccountAliases,
+                onParseFastInput = onParseFastInput,
+            )
 
-        // 1. Селектор типа операции
-        TransactionTypeSelector(
-            selectedType = state.selectedType,
-            onTypeSelected = { state.selectedType = it }
-        )
+            TransactionTypeSelector(
+                selectedType = state.selectedType,
+                onTypeSelected = { state.selectedType = it }
+            )
+        }
 
         // 2. Поле ввода суммы и кнопка быстрого сохранения
         TransactionAmountField(

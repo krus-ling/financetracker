@@ -1,5 +1,7 @@
 package com.example.financetracker.core.uikit.components.sheet
 
+import android.os.Build
+import android.view.WindowManager
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -134,6 +136,13 @@ fun AppFormBottomSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
+                        modifier = if (titleTrailingContent != null) {
+                            Modifier
+                                .weight(1f)
+                                .padding(end = 8.dp)
+                        } else {
+                            Modifier
+                        },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -258,6 +267,14 @@ fun AppFormBottomSheet(
                 if (parent is DialogWindowProvider) {
                     val window = parent.window
                     WindowCompat.setDecorFitsSystemWindows(window, false)
+                    window.setSoftInputMode(
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+                        } else {
+                            @Suppress("DEPRECATION")
+                            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                        }
+                    )
                     @Suppress("DEPRECATION")
                     run {
                         window.navigationBarColor = android.graphics.Color.TRANSPARENT
@@ -351,19 +368,19 @@ fun AppFormBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .nestedScroll(nestedScrollConnection)
-                .verticalScroll(scrollState)
-                .pointerInput(clearAllFocus) {
-                    detectTapGestures(onTap = { clearAllFocus() })
-                }
                 .onSizeChanged { size ->
                     if (size.height > 0) {
                         sheetHeightPx = size.height.toFloat()
                     }
                 }
-                .padding(horizontal = 20.dp)
                 .navigationBarsPadding()
                 .imePadding()
+                .nestedScroll(nestedScrollConnection)
+                .verticalScroll(scrollState)
+                .pointerInput(clearAllFocus) {
+                    detectTapGestures(onTap = { clearAllFocus() })
+                }
+                .padding(horizontal = 20.dp)
                 .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -373,6 +390,13 @@ fun AppFormBottomSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
+                    modifier = if (titleTrailingContent != null) {
+                        Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp)
+                    } else {
+                        Modifier
+                    },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
