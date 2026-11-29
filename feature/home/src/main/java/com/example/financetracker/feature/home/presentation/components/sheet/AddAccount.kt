@@ -186,6 +186,7 @@ private fun AddAccountContent(
             currentDeleted != null -> "Кажется, такой счёт уже был 🤔"
             else -> "Новый счёт"
         },
+        hasUnsavedChanges = state.hasUnsavedChanges,
         titleLeadingContent = if (state.isViewingAllTransactions) {
             {
                 IconButton(
@@ -225,7 +226,7 @@ private fun AddAccountContent(
                 state.nameFocusRequester.requestFocus()
             }
         },
-        modifier = if (currentDeleted != null) Modifier.fillMaxHeight() else Modifier,
+        fillMaxHeight = currentDeleted != null
     ) { clearFocus ->
         val dismissSheet = LocalAppFormSheetDismiss.current
 
@@ -466,6 +467,15 @@ private class AddAccountState(
         deletedAccount ?: deletedAccountName?.trim()?.let { name ->
             deletedAccounts.find { it.name.trim().equals(name, ignoreCase = true) }
         }
+    }
+
+    /** Признак наличия введённых данных или открытого режима восстановления счёта. */
+    val hasUnsavedChanges: Boolean by derivedStateOf {
+        accountName.isNotBlank() ||
+                balanceText.isNotBlank() ||
+                isDefault ||
+                selectedType != AccountType.CARD ||
+                currentDeleted != null
     }
 
     val isNameValid: Boolean by derivedStateOf { accountName.trim().isNotEmpty() }

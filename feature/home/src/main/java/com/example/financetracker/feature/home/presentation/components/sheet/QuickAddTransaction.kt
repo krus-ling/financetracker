@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -229,6 +230,8 @@ private fun QuickAddTransactionContent(
 
     AppFormBottomSheet(
         title = "Новая операция",
+        hasUnsavedChanges = state.hasUnsavedChanges,
+        fillMaxHeight = true,
         titleTrailingContent = {
             val focusManager = LocalFocusManager.current
             // Гасим прозрачностью без удаления из Row, чтобы высота строки заголовка не прыгала
@@ -532,6 +535,16 @@ private class QuickAddTransactionState(
     /** Признак корректно введённой положительной суммы. */
     val isAmountValid: Boolean by derivedStateOf {
         parsedAmount?.let { it.isFinite() && it > 0.0 } == true
+    }
+
+    /** Признак наличия введённых пользователем данных в форме операции. */
+    val hasUnsavedChanges: Boolean by derivedStateOf {
+        amountText.isNotBlank() ||
+                note.isNotBlank() ||
+                lastFastInputText.isNotBlank() ||
+                userChangedDate ||
+                isDateFromFastInput ||
+                selectedIncomeCategoryId != null
     }
 
     /** Показывать ли ошибку в поле суммы. */

@@ -122,8 +122,14 @@ private fun AddCategorySheetContent(
             limitText.isNotBlank() &&
             (parsedLimit == null || !parsedLimit.isFinite() || parsedLimit < 0.0)
 
+    val hasUnsavedChanges = name.isNotBlank() ||
+            limitText.isNotBlank() ||
+            hasManuallySelectedIcon ||
+            hasManuallySelectedColor
+
     AppFormBottomSheet(
         title = "Новая категория",
+        hasUnsavedChanges = hasUnsavedChanges,
         primaryButtonText = "Создать",
         isPrimaryEnabled = !isSubmitting,
         onPrimaryClick = {

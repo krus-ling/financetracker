@@ -80,23 +80,16 @@ fun EditCategorySheet(
 }
 
 /**
- * Общий блок выбора иконки и настройки её цветов с диалогом расширенного HSV-пикера.
+ * Внутреннее содержимое шторки [EditCategorySheet] с поддержкой предзаполненных
+ * состояний для `@Preview`.
  *
- * Объединяет постраничную сетку иконок [CategoryIconGridSection], сворачиваемую панель
- * цветовых пресетов [CategoryStylePanel] и модальный выбор произвольного оттенка.
- *
- * @param options Список доступных иконок для текущего типа категории.
- * @param selectedIconKey Ключ текущей выбранной иконки.
- * @param selectedIconResId Drawable-ресурс выбранной иконки для превью внутри HSV-диалога.
- * @param backgroundColor Текущий цвет фона кружка.
- * @param iconColor Текущий цвет штриха иконки.
- * @param isStylePanelVisible Раскрыта ли панель настройки цветов.
- * @param onIconClick Колбэк выбора иконки по ключу.
- * @param onToggleStylePanel Колбэк открытия/скрытия панели цветов.
- * @param onBackgroundPresetClick Колбэк выбора готового пресета фона.
- * @param onIconPresetClick Колбэк выбора готового цвета штриха иконки.
- * @param onCustomColorsApplied Колбэк применения произвольных цветов из HSV-пикера.
- * @param onClearFocus Колбэк сброса фокуса с текстовых полей при взаимодействии с пикером.
+ * @param category Исходная модель редактируемой категории.
+ * @param onDismiss Колбэк закрытия шторки без сохранения.
+ * @param onSaveCategory Колбэк сохранения обновлённой категории.
+ * @param onDeleteCategory Колбэк удаления категории (`null` для системных категорий).
+ * @param initialStylePanelVisible Начальное состояние панели выбора цветов.
+ * @param previewName Начальное значение поля названия в `@Preview` для имитации правок.
+ * @param previewLimitText Начальное значение поля лимита в `@Preview` для имитации правок и ошибок.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -196,6 +189,7 @@ private fun EditCategorySheetContent(
 
     AppFormBottomSheet(
         title = "Редактирование",
+        hasUnsavedChanges = hasResettableChanges,
         primaryButtonText = "Сохранить",
         isPrimaryEnabled = canSave,
         onPrimaryClick = {

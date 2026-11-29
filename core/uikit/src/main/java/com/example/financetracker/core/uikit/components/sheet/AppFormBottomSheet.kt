@@ -2,6 +2,8 @@ package com.example.financetracker.core.uikit.components.sheet
 
 import android.os.Build
 import android.view.WindowManager
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,12 +13,19 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -49,6 +58,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
@@ -64,6 +74,8 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.unit.Velocity
+import kotlin.math.abs
 
 /**
  * Оптимизированная универсальная шторка (bottom sheet) для форм ввода данных.
@@ -101,6 +113,9 @@ fun AppFormBottomSheet(
     titleLeadingContent: @Composable (RowScope.() -> Unit)? = null,
     titleTrailingContent: @Composable (RowScope.() -> Unit)? = null,
     containerColor: Color = MaterialTheme.colorScheme.surface,
+    allowContentSheetDrag: Boolean = false,
+    hasUnsavedChanges: Boolean = false,
+    fillMaxHeight: Boolean = false,
     content: @Composable ColumnScope.(clearFocus: () -> Unit) -> Unit
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -204,6 +219,7 @@ fun AppFormBottomSheet(
 
     val sheetStateRef = remember { mutableStateOf<SheetState?>(null) }
     val currentThresholdFraction by rememberUpdatedState(dismissThresholdFraction)
+    val currentHasUnsavedChanges by rememberUpdatedState(hasUnsavedChanges)
 
     val confirmValueChange: (SheetValue) -> Boolean = remember {
         { targetValue ->
@@ -213,9 +229,15 @@ fun AppFormBottomSheet(
                 } else {
                     val currentOffset = runCatching {
                         sheetStateRef.value?.requireOffset()
-                    }.getOrNull() ?: Float.MAX_VALUE
-                    // Закрываем свайпом ТОЛЬКО если пользователь протянул шторку вниз минимум на 20% высоты
-                    currentOffset >= (sheetHeightPx * currentThresholdFraction)
+                    }.getOrNull()
+                    when {
+                        // Не удалось прочитать смещение - закрываем только если нет правок
+                        currentOffset == null -> !currentHasUnsavedChanges
+                        // Пользователь тянет шторку за шапку: закрываем при протяжке >= 20%
+                        currentOffset > 2f -> currentOffset >= (sheetHeightPx * currentThresholdFraction)
+                        // Клик по затемненному фону (шторка не сдвинута): закрываем только если нет изменений
+                        else -> !currentHasUnsavedChanges
+                    }
                 }
             } else {
                 true
@@ -236,7 +258,9 @@ fun AppFormBottomSheet(
                 currentOnDismiss()
             }
         },
-        modifier = modifier.statusBarsPadding(),
+        modifier = modifier
+            .statusBarsPadding()
+            .then(if (fillMaxHeight) Modifier.fillMaxHeight() else Modifier),
         sheetState = actualSheetState,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) }, // Фон шторки заходит под системный бар
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
@@ -358,6 +382,23 @@ fun AppFormBottomSheet(
             }
         }
 
+        // Когда allowContentSheetDrag = false, поглощает остаточный вертикальный жест/инерцию,
+        // чтобы свайп внутри формы не тянул саму шторку вниз (работает только верхняя шапка / dragHandle)
+        val blockParentSheetDragConnection = remember {
+            object : NestedScrollConnection {
+                override fun onPostScroll(
+                    consumed: Offset,
+                    available: Offset,
+                    source: NestedScrollSource
+                ): Offset = Offset(0f, available.y)
+
+                override suspend fun onPostFling(
+                    consumed: Velocity,
+                    available: Velocity
+                ): Velocity = Velocity(0f, available.y)
+            }
+        }
+
         // Гарантированное скрытие клавиатуры при уничтожении шторки
         DisposableEffect(clearAllFocus) {
             onDispose {
@@ -368,24 +409,27 @@ fun AppFormBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(if (fillMaxHeight) Modifier.fillMaxHeight() else Modifier)
                 .onSizeChanged { size ->
                     if (size.height > 0) {
                         sheetHeightPx = size.height.toFloat()
                     }
                 }
-                .navigationBarsPadding()
-                .imePadding()
-                .nestedScroll(nestedScrollConnection)
-                .verticalScroll(scrollState)
+                .windowInsetsPadding(
+                    WindowInsets.navigationBars
+                        .union(WindowInsets.ime)
+                        .only(WindowInsetsSides.Bottom)
+                )
                 .pointerInput(clearAllFocus) {
                     detectTapGestures(onTap = { clearAllFocus() })
                 }
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Верхняя шапка — за неё (и за dragHandle выше) шторку можно потянуть вниз
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -410,45 +454,98 @@ fun AppFormBottomSheet(
                 titleTrailingContent?.invoke(this)
             }
 
-            // Контент формы
-            val dismissSheet = remember(animateDismiss) { { animateDismiss(null) } }
-            CompositionLocalProvider(LocalAppFormSheetDismiss provides dismissSheet) {
-                content(clearAllFocus)
-            }
+            // Тело формы и кнопки: скроллится при клавиатуре, но при allowContentSheetDrag = false не тянет шторку
+            // 2. Всё содержимое ниже шапки (тело + подвал + боковые поля):
+            // при allowContentSheetDrag = false вертикальный свайп здесь не тянет шторку
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = fillMaxHeight)
+                    .then(
+                        if (!allowContentSheetDrag) {
+                            Modifier
+                                .nestedScroll(blockParentSheetDragConnection)
+                                .pointerInput(Unit) {
+                                    awaitEachGesture {
+                                        val down = awaitFirstDown(requireUnconsumed = false)
+                                        var isVerticalDrag = false
+                                        while (true) {
+                                            val event = awaitPointerEvent(PointerEventPass.Main)
+                                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                            if (!change.pressed || change.isConsumed) break
 
-            // Подвал шторки: кнопки «Назад» и действия
-            val hasCancel = cancelButtonText != null
-            val hasPrimary = primaryButtonText != null
-            if (hasCancel || hasPrimary) {
-                Row(
+                                            val offset = change.position - down.position
+                                            if (!isVerticalDrag) {
+                                                if (abs(offset.y) >= viewConfiguration.touchSlop &&
+                                                    abs(offset.y) > abs(offset.x)
+                                                ) {
+                                                    isVerticalDrag = true
+                                                } else if (abs(offset.x) > viewConfiguration.touchSlop) {
+                                                    // Горизонтальный свайп (LazyRow / Pager) — не перехватываем
+                                                    break
+                                                }
+                                            }
+
+                                            if (isVerticalDrag) {
+                                                change.consume()
+                                            }
+                                        }
+                                    }
+                                }
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 8.dp)
+            ) {
+                // Тело формы: скроллится внутри, не перетягивает саму шторку
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        .weight(1f, fill = fillMaxHeight)
+                        .nestedScroll(nestedScrollConnection)
+                        .verticalScroll(scrollState),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Кнопка отмены
-                    if (hasCancel) {
-                        AppSecondaryButton(
-                            text = cancelButtonText,
-                            onClick = { animateDismiss(null) },
-                            modifier = if (hasPrimary) Modifier.weight(1f) else Modifier.fillMaxWidth()
-                        )
+                    val dismissSheet = remember(animateDismiss) { { animateDismiss(null) } }
+                    CompositionLocalProvider(LocalAppFormSheetDismiss provides dismissSheet) {
+                        content(clearAllFocus)
                     }
+                }
 
-                    // Кнопка действия
-                    if (hasPrimary) {
-                        AppPrimaryButton(
-                            text = primaryButtonText,
-                            onClick = {
-                                clearAllFocus()
-                                val shouldDismiss = onPrimaryClick?.invoke() ?: true
-                                if (shouldDismiss) {
-                                    animateDismiss(null)
-                                }
-                            },
-                            enabled = isPrimaryEnabled,
-                            modifier = if (hasCancel) Modifier.weight(1.3f) else Modifier.fillMaxWidth()
-                        )
+                // Подвал шторки: кнопки с компактными отступами
+                val hasCancel = cancelButtonText != null
+                val hasPrimary = primaryButtonText != null
+                if (hasCancel || hasPrimary) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (hasCancel) {
+                            AppSecondaryButton(
+                                text = cancelButtonText,
+                                onClick = { animateDismiss(null) },
+                                modifier = if (hasPrimary) Modifier.weight(1f) else Modifier.fillMaxWidth()
+                            )
+                        }
+
+                        if (hasPrimary) {
+                            AppPrimaryButton(
+                                text = primaryButtonText,
+                                onClick = {
+                                    clearAllFocus()
+                                    val shouldDismiss = onPrimaryClick?.invoke() ?: true
+                                    if (shouldDismiss) {
+                                        animateDismiss(null)
+                                    }
+                                },
+                                enabled = isPrimaryEnabled,
+                                modifier = if (hasCancel) Modifier.weight(1.3f) else Modifier.fillMaxWidth()
+                            )
+                        }
                     }
                 }
             }

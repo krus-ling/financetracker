@@ -1,5 +1,6 @@
 package com.example.financetracker.feature.home.presentation.components.sheet
 
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -95,6 +96,7 @@ private fun EditAccountBottomSheetContent(
             type != account.type ||
             validBalance != account.balance ||
             isDefault != account.isDefault
+    val hasUnsavedChanges = hasChanges || name != account.name || balance != initialBalance
     val canSave = isNameValid && isBalanceValid && hasChanges && !isSubmitting
 
     val currencyDisplay = remember(account.currency) {
@@ -103,6 +105,7 @@ private fun EditAccountBottomSheetContent(
 
     AppFormBottomSheet(
         title = "Редактирование счёта",
+        hasUnsavedChanges = hasUnsavedChanges,
         primaryButtonText = "Сохранить",
         isPrimaryEnabled = canSave,
         onPrimaryClick = {
