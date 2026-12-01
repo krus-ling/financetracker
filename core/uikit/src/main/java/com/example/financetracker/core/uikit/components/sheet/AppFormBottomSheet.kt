@@ -1,26 +1,20 @@
 package com.example.financetracker.core.uikit.components.sheet
 
-import android.os.Build
-import android.view.WindowManager
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -33,77 +27,54 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
-import com.example.financetracker.core.uikit.components.button.AppPrimaryButton
-import com.example.financetracker.core.uikit.components.button.AppSecondaryButton
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.Velocity
-import kotlin.math.abs
-
-/**
- * Оптимизированная универсальная шторка (bottom sheet) для форм ввода данных.
- *
- * Особенности и архитектура:
- * - Безопасный автофокус без фризов через колбэк [onSheetOpened] (запрос фокуса строго
- *   после завершения анимации раскрытия шторки);
- * - Защита от удара о верхний край экрана: отступ [statusBarsPadding] + 16.dp гарантирует,
- *   что шторка никогда не бьётся о строку состояния и сохраняет скруглённые углы и затемнение сверху;
- * - Плавное программное закрытие: кнопки «Отмена» и действие формы [onPrimaryClick]
- *   закрывают шторку с естественной плавной анимацией скольжения вниз;
- * - Мгновенное скрытие клавиатуры при начале свайпа вниз (за ручку шторки или контент);
- * - Компактные отступы (12.dp) для комфортного размещения формы без растягивания во весь экран;
- * - Автоматический сброс скролла наверх к заголовку при скрытии клавиатуры;
- * - Снятие фокуса при скрытии клавиатуры по системной кнопке «Назад».
- */
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 /**
  * Колбэк плавного программного закрытия текущей [AppFormBottomSheet].
  */
 val LocalAppFormSheetDismiss = staticCompositionLocalOf<() -> Unit> { {} }
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+
+/**
+ * Универсальная модальная шторка для форм ввода данных.
+ *
+ * Архитектура и поведение:
+ * - Безопасный автофокус после завершения анимации открытия через [onSheetOpened];
+ * - Edge-to-edge под нижним системным баром с корректным отступом под `navigationBars + ime`;
+ * - При [allowContentSheetDrag] = `false` свайп шторки разрешён только за `DragHandle` и шапку,
+ *   а скролл/жесты внутри контента и подвала не закрывают шторку;
+ * - Защита от случайного закрытия кликом по фону при [hasUnsavedChanges] = `true`,
+ *   с порогом закрытия свайпом за шапку [dismissThresholdFraction];
+ * - Опциональное растягивание на всю доступную высоту ([fillMaxHeight]) с прижатым подвалом кнопок.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppFormBottomSheet(
     title: String,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    sheetState: SheetState? = null,
     dismissThresholdFraction: Float = 0.20f,
     primaryButtonText: String? = null,
     onPrimaryClick: (() -> Boolean)? = null,
@@ -118,259 +89,128 @@ fun AppFormBottomSheet(
     fillMaxHeight: Boolean = false,
     content: @Composable ColumnScope.(clearFocus: () -> Unit) -> Unit
 ) {
-    val coroutineScope = rememberCoroutineScope()
-    // Если мы в окне Preview Android Studio — рендерим как Surface,
-    // так как LayoutLib Студии не поддерживает отображение ModalBottomSheetDialog
     if (LocalInspectionMode.current) {
-        Surface(
-            modifier = modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-            color = containerColor
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Полоска шторки
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp, bottom = 4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    BottomSheetDefaults.DragHandle()
-                }
-
-                // Заголовок
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        modifier = if (titleTrailingContent != null) {
-                            Modifier
-                                .weight(1f)
-                                .padding(end = 8.dp)
-                        } else {
-                            Modifier
-                        },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        titleLeadingContent?.invoke(this)
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    titleTrailingContent?.invoke(this)
-                }
-
-                // Контент формы
-                content {}
-
-                // Кнопки шторки
-                val hasCancel = cancelButtonText != null
-                val hasPrimary = primaryButtonText != null
-                if (hasCancel || hasPrimary) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        if (hasCancel) {
-                            AppSecondaryButton(
-                                text = cancelButtonText,
-                                onClick = {},
-                                modifier = if (hasPrimary) Modifier.weight(1f) else Modifier.fillMaxWidth()
-                            )
-                        }
-                        if (hasPrimary) {
-                            AppPrimaryButton(
-                                text = primaryButtonText,
-                                onClick = {},
-                                enabled = isPrimaryEnabled,
-                                modifier = if (hasCancel) Modifier.weight(1.3f) else Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        AppFormSheetPreview(
+            title = title,
+            modifier = modifier,
+            containerColor = containerColor,
+            titleLeadingContent = titleLeadingContent,
+            titleTrailingContent = titleTrailingContent,
+            cancelButtonText = cancelButtonText,
+            primaryButtonText = primaryButtonText,
+            isPrimaryEnabled = isPrimaryEnabled,
+            content = content
+        )
         return
     }
 
+    val coroutineScope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
 
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     val currentOnSheetOpened by rememberUpdatedState(onSheetOpened)
-
-    // Флаг для предотвращения повторных вызовов анимации закрытия
-    var isDismissing by remember { mutableStateOf(false) }
-
-    // Реальная высота контента шторки в пикселях для вычисления 20% порога
-    var sheetHeightPx by remember { mutableFloatStateOf(1000f) }
-
-    val sheetStateRef = remember { mutableStateOf<SheetState?>(null) }
     val currentThresholdFraction by rememberUpdatedState(dismissThresholdFraction)
     val currentHasUnsavedChanges by rememberUpdatedState(hasUnsavedChanges)
 
-    val confirmValueChange: (SheetValue) -> Boolean = remember {
+    val tracker = remember { AppFormSheetDismissTracker() }
+    val confirmValueChange: (SheetValue) -> Boolean = remember(tracker) {
         { targetValue ->
-            if (targetValue == SheetValue.Hidden) {
-                if (isDismissing) {
-                    true // По кнопке Отмена или по сохранению закрываем всегда
-                } else {
-                    val currentOffset = runCatching {
-                        sheetStateRef.value?.requireOffset()
-                    }.getOrNull()
-                    when {
-                        // Не удалось прочитать смещение - закрываем только если нет правок
-                        currentOffset == null -> !currentHasUnsavedChanges
-                        // Пользователь тянет шторку за шапку: закрываем при протяжке >= 20%
-                        currentOffset > 2f -> currentOffset >= (sheetHeightPx * currentThresholdFraction)
-                        // Клик по затемненному фону (шторка не сдвинута): закрываем только если нет изменений
-                        else -> !currentHasUnsavedChanges
-                    }
-                }
-            } else {
-                true
-            }
+            tracker.canChangeValue(
+                targetValue = targetValue,
+                thresholdFraction = currentThresholdFraction,
+                hasUnsavedChanges = currentHasUnsavedChanges
+            )
         }
     }
 
-    val defaultSheetState = rememberModalBottomSheetState(
+    val sheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true,
         confirmValueChange = confirmValueChange
     )
-    val actualSheetState = sheetState ?: defaultSheetState
-    sheetStateRef.value = actualSheetState
+    tracker.sheetState = sheetState
 
     ModalBottomSheet(
         onDismissRequest = {
-            if (!isDismissing) {
+            tracker.clearFocus()
+            if (!tracker.isDismissing) {
                 currentOnDismiss()
             }
         },
         modifier = modifier
             .statusBarsPadding()
             .then(if (fillMaxHeight) Modifier.fillMaxHeight() else Modifier),
-        sheetState = actualSheetState,
+        sheetState = sheetState,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) }, // Фон шторки заходит под системный бар
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         containerColor = containerColor,
+        scrimColor = Color.Transparent,
         dragHandle = {
-            val focusManager = LocalFocusManager.current
-            val keyboardController = LocalSoftwareKeyboardController.current
-            BottomSheetDefaults.DragHandle(
-                modifier = Modifier.pointerInput(Unit) {
-                    detectTapGestures(
-                        onPress = {
-                            focusManager.clearFocus(force = true)
-                            keyboardController?.hide()
+            val handleFocusManager = LocalFocusManager.current
+            val handleKeyboardController = LocalSoftwareKeyboardController.current
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { size ->
+                        if (size.height > 0) {
+                            tracker.dragHandleHeightPx = size.height.toFloat()
                         }
-                    )
-                }
-            )
+                    }
+                    .pointerInput(handleFocusManager, handleKeyboardController) {
+                        detectTapGestures(
+                            onPress = {
+                                handleFocusManager.clearFocus(force = true)
+                                handleKeyboardController?.hide()
+                            }
+                        )
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                BottomSheetDefaults.DragHandle()
+            }
         }
     ) {
+        // Получаем менеджер фокуса и клавиатуру именно из окна диалога шторки
         val focusManager = LocalFocusManager.current
         val keyboardController = LocalSoftwareKeyboardController.current
-
-        // Делаем системный бар снизу полностью прозрачным в окне диалога шторки
-        val view = LocalView.current
-        DisposableEffect(view) {
-            var parent = view.parent
-            while (parent != null) {
-                if (parent is DialogWindowProvider) {
-                    val window = parent.window
-                    WindowCompat.setDecorFitsSystemWindows(window, false)
-                    window.setSoftInputMode(
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
-                        } else {
-                            @Suppress("DEPRECATION")
-                            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-                        }
-                    )
-                    @Suppress("DEPRECATION")
-                    run {
-                        window.navigationBarColor = android.graphics.Color.TRANSPARENT
-                        window.isNavigationBarContrastEnforced = false
-                    }
-
-                    break
-                }
-                parent = parent.parent
-            }
-            onDispose {  }
-        }
-
         val clearAllFocus: () -> Unit = remember(focusManager, keyboardController) {
             {
                 focusManager.clearFocus(force = true)
                 keyboardController?.hide()
             }
         }
+        tracker.clearFocus = clearAllFocus
 
-        // Плавное закрытие шторки с анимацией спуска
-        val animateDismiss: (onFinished: (() -> Unit)?) -> Unit = remember(actualSheetState, coroutineScope) {
+        // Плавное программное закрытие с анимацией спуска
+        val animateDismiss: (onFinished: (() -> Unit)?) -> Unit = remember(sheetState, coroutineScope, tracker, clearAllFocus) {
             { onFinished ->
-                if (!isDismissing) {
-                    isDismissing = true
+                if (!tracker.isDismissing) {
+                    tracker.isDismissing = true
                     clearAllFocus()
                     coroutineScope.launch {
-                        actualSheetState.hide()
-                    }.invokeOnCompletion {
-                        onFinished?.invoke()
-                        if (!actualSheetState.isVisible) {
-                            currentOnDismiss()
+                        try {
+                            sheetState.hide()
+                            if (!sheetState.isVisible) {
+                                onFinished?.invoke()
+                                currentOnDismiss()
+                            }
+                        } finally {
+                            if (sheetState.isVisible) {
+                                tracker.isDismissing = false
+                            }
                         }
                     }
                 }
             }
         }
 
-        // Колбэк после завершения анимации открытия шторки (для безопасного автофокуса)
-        LaunchedEffect(actualSheetState) {
-            snapshotFlow { actualSheetState.currentValue == SheetValue.Expanded && !actualSheetState.isAnimationRunning }
-                .filter { it }
-                .first()
-            currentOnSheetOpened?.invoke()
-        }
+        AppFormSheetWindowEffects(
+            sheetState = sheetState,
+            tracker = tracker,
+            clearAllFocus = clearAllFocus,
+            onSheetOpened = currentOnSheetOpened
+        )
 
-        // Отслеживаем системное закрытие клавиатуры (например, по системной кнопке Назад)
-        val isImeVisible = WindowInsets.isImeVisible
-        var wasImeOpened by remember { mutableStateOf(false) }
-
-        LaunchedEffect(isImeVisible) {
-            if (isImeVisible) {
-                wasImeOpened = true
-            } else {
-                if (wasImeOpened) {
-                    focusManager.clearFocus(force = true)
-                    wasImeOpened = false
-                }
-            }
-        }
-
-        // Скрываем клавиатуру сразу при переходе шторки в закрытие
-        LaunchedEffect(actualSheetState) {
-            snapshotFlow { actualSheetState.targetValue }
-                .collect { target ->
-                    if (target == SheetValue.Hidden) {
-                        clearAllFocus()
-                    }
-                }
-        }
-
-        // Перехват жеста смахивания контента вниз для мгновенного скрытия клавиатуры
+        // Скрываем клавиатуру при начале свайпа вниз внутри контента
         val nestedScrollConnection = remember(clearAllFocus) {
             object : NestedScrollConnection {
                 override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -382,8 +222,7 @@ fun AppFormBottomSheet(
             }
         }
 
-        // Когда allowContentSheetDrag = false, поглощает остаточный вертикальный жест/инерцию,
-        // чтобы свайп внутри формы не тянул саму шторку вниз (работает только верхняя шапка / dragHandle)
+        // Поглощает остаток вертикального скролла/флинга, чтобы скролл формы не тянул саму шторку
         val blockParentSheetDragConnection = remember {
             object : NestedScrollConnection {
                 override fun onPostScroll(
@@ -398,13 +237,7 @@ fun AppFormBottomSheet(
                 ): Velocity = Velocity(0f, available.y)
             }
         }
-
-        // Гарантированное скрытие клавиатуры при уничтожении шторки
-        DisposableEffect(clearAllFocus) {
-            onDispose {
-                clearAllFocus()
-            }
-        }
+        val blockSheetDragState = rememberDraggableState {}
 
         Column(
             modifier = Modifier
@@ -412,7 +245,7 @@ fun AppFormBottomSheet(
                 .then(if (fillMaxHeight) Modifier.fillMaxHeight() else Modifier)
                 .onSizeChanged { size ->
                     if (size.height > 0) {
-                        sheetHeightPx = size.height.toFloat()
+                        tracker.sheetHeightPx = size.height.toFloat()
                     }
                 }
                 .windowInsetsPadding(
@@ -424,39 +257,15 @@ fun AppFormBottomSheet(
                     detectTapGestures(onTap = { clearAllFocus() })
                 }
         ) {
-            // Верхняя шапка — за неё (и за dragHandle выше) шторку можно потянуть вниз
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    modifier = if (titleTrailingContent != null) {
-                        Modifier
-                            .weight(1f)
-                            .padding(end = 8.dp)
-                    } else {
-                        Modifier
-                    },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    titleLeadingContent?.invoke(this)
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                titleTrailingContent?.invoke(this)
-            }
+            // 1. Верхняя шапка — за неё и за DragHandle шторку можно потянуть вниз
+            AppFormSheetHeader(
+                title = title,
+                titleLeadingContent = titleLeadingContent,
+                titleTrailingContent = titleTrailingContent,
+                onHeaderPress = clearAllFocus
+            )
 
-            // Тело формы и кнопки: скроллится при клавиатуре, но при allowContentSheetDrag = false не тянет шторку
-            // 2. Всё содержимое ниже шапки (тело + подвал + боковые поля):
-            // при allowContentSheetDrag = false вертикальный свайп здесь не тянет шторку
+            // 2. Всё ниже шапки: при allowContentSheetDrag = false вертикальный свайп самой шторки отключён
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -465,33 +274,10 @@ fun AppFormBottomSheet(
                         if (!allowContentSheetDrag) {
                             Modifier
                                 .nestedScroll(blockParentSheetDragConnection)
-                                .pointerInput(Unit) {
-                                    awaitEachGesture {
-                                        val down = awaitFirstDown(requireUnconsumed = false)
-                                        var isVerticalDrag = false
-                                        while (true) {
-                                            val event = awaitPointerEvent(PointerEventPass.Main)
-                                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                            if (!change.pressed || change.isConsumed) break
-
-                                            val offset = change.position - down.position
-                                            if (!isVerticalDrag) {
-                                                if (abs(offset.y) >= viewConfiguration.touchSlop &&
-                                                    abs(offset.y) > abs(offset.x)
-                                                ) {
-                                                    isVerticalDrag = true
-                                                } else if (abs(offset.x) > viewConfiguration.touchSlop) {
-                                                    // Горизонтальный свайп (LazyRow / Pager) — не перехватываем
-                                                    break
-                                                }
-                                            }
-
-                                            if (isVerticalDrag) {
-                                                change.consume()
-                                            }
-                                        }
-                                    }
-                                }
+                                .draggable(
+                                    orientation = Orientation.Vertical,
+                                    state = blockSheetDragState
+                                )
                         } else {
                             Modifier
                         }
@@ -514,40 +300,20 @@ fun AppFormBottomSheet(
                     }
                 }
 
-                // Подвал шторки: кнопки с компактными отступами
-                val hasCancel = cancelButtonText != null
-                val hasPrimary = primaryButtonText != null
-                if (hasCancel || hasPrimary) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        if (hasCancel) {
-                            AppSecondaryButton(
-                                text = cancelButtonText,
-                                onClick = { animateDismiss(null) },
-                                modifier = if (hasPrimary) Modifier.weight(1f) else Modifier.fillMaxWidth()
-                            )
-                        }
-
-                        if (hasPrimary) {
-                            AppPrimaryButton(
-                                text = primaryButtonText,
-                                onClick = {
-                                    clearAllFocus()
-                                    val shouldDismiss = onPrimaryClick?.invoke() ?: true
-                                    if (shouldDismiss) {
-                                        animateDismiss(null)
-                                    }
-                                },
-                                enabled = isPrimaryEnabled,
-                                modifier = if (hasCancel) Modifier.weight(1.3f) else Modifier.fillMaxWidth()
-                            )
+                // Подвал шторки: кнопки с отступами
+                AppFormSheetFooter(
+                    cancelButtonText = cancelButtonText,
+                    primaryButtonText = primaryButtonText,
+                    isPrimaryEnabled = isPrimaryEnabled,
+                    onCancelClick = { animateDismiss(null) },
+                    onPrimaryClick = {
+                        clearAllFocus()
+                        val shouldDismiss = onPrimaryClick?.invoke() ?: true
+                        if (shouldDismiss) {
+                            animateDismiss(null)
                         }
                     }
-                }
+                )
             }
         }
     }
