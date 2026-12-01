@@ -157,7 +157,7 @@ fun AppFormBottomSheet(
                     }
                     .pointerInput(handleFocusManager, handleKeyboardController) {
                         detectTapGestures(
-                            onPress = {
+                            onTap = {
                                 handleFocusManager.clearFocus(force = true)
                                 handleKeyboardController?.hide()
                             }
@@ -262,7 +262,7 @@ fun AppFormBottomSheet(
                 title = title,
                 titleLeadingContent = titleLeadingContent,
                 titleTrailingContent = titleTrailingContent,
-                onHeaderPress = clearAllFocus
+                onHeaderTap = clearAllFocus
             )
 
             // 2. Всё ниже шапки: при allowContentSheetDrag = false вертикальный свайп самой шторки отключён

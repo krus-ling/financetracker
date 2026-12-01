@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
@@ -57,15 +59,19 @@ import kotlin.math.abs
 internal class AppFormSheetDismissTracker {
     var sheetState: SheetState? = null
     var windowHeightPx: Float by mutableFloatStateOf(0f)
+    var imeBottomPx: Float by mutableFloatStateOf(0f)
     var sheetHeightPx: Float by mutableFloatStateOf(1000f)
     var dragHandleHeightPx: Float by mutableFloatStateOf(0f)
-    var isDismissing: Boolean = false
+    var isDismissing: Boolean by mutableStateOf(false)
     var clearFocus: () -> Unit = {}
 
-    /** Синхронно вычисляемая Y-координата верхнего края шторки в состоянии `Expanded`. */
+    /**
+     * Синхронно вычисляемая Y-координата верхнего края шторки в состоянии `Expanded`
+     * с учётом внутреннего `imePadding()` у `ModalBottomSheet`.
+     */
     val expandedOffsetPx: Float?
         get() = if (windowHeightPx > 0f && sheetHeightPx > 0f) {
-            (windowHeightPx - sheetHeightPx - dragHandleHeightPx).coerceAtLeast(0f)
+            (windowHeightPx - imeBottomPx - sheetHeightPx - dragHandleHeightPx).coerceAtLeast(0f)
         } else {
             null
         }
@@ -125,6 +131,7 @@ internal fun AppFormSheetWindowEffects(
     var dialogWindow by remember { mutableStateOf<Window?>(null) }
 
     var isAppeared by remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) { isAppeared = true }
     val openDimAlphaState = animateFloatAsState(
         targetValue = if (isAppeared) DefaultScrimDim else 0f,
@@ -202,6 +209,15 @@ internal fun AppFormSheetWindowEffects(
         }
     }
 
+    val density = LocalDensity.current
+    val imeInsets = WindowInsets.ime
+    LaunchedEffect(density, imeInsets, tracker) {
+        snapshotFlow { imeInsets.getBottom(density).toFloat() }
+            .collect { imePx ->
+                tracker.imeBottomPx = imePx
+            }
+    }
+
     // Колбэк завершения анимации раскрытия шторки (для безопасного автофокуса)
     LaunchedEffect(sheetState) {
         snapshotFlow {
@@ -239,7 +255,7 @@ internal fun AppFormSheetWindowEffects(
 }
 
 /**
- * Ежиная шапка формы: используется и в runtime-шторке и в `@Preview`.
+ * Единая шапка формы: используется и в runtime-шторке и в `@Preview`.
  */
 @Composable
 internal fun AppFormSheetHeader(
@@ -247,15 +263,15 @@ internal fun AppFormSheetHeader(
     titleLeadingContent: @Composable (RowScope.() -> Unit)?,
     titleTrailingContent: @Composable (RowScope.() -> Unit)?,
     modifier: Modifier = Modifier,
-    onHeaderPress: (() -> Unit)? = null
+    onHeaderTap: (() -> Unit)? = null
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
             .then(
-                if (onHeaderPress != null) {
-                    Modifier.pointerInput(onHeaderPress) {
-                        detectTapGestures(onPress = { onHeaderPress() })
+                if (onHeaderTap != null) {
+                    Modifier.pointerInput(onHeaderTap) {
+                        detectTapGestures(onTap = { onHeaderTap() })
                     }
                 } else {
                     Modifier
