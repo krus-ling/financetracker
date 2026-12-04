@@ -132,6 +132,10 @@ class TransactionRepositoryImpl(
         }
     }
 
+    override suspend fun purgeAllDeletedTransactions() {
+        transactionDao.purgeAllDeletedTransactions()
+    }
+
     // Применяет операцию к балансу
     private suspend fun applyBalanceDelta(entity: TransactionEntity, sign: Int) {
         val delta = entity.amount * sign

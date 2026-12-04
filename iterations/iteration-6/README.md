@@ -31,6 +31,7 @@
 ### 4. Вкладка «Операции» и декомпозиция корзины (`:feature:profile`, `:app`)
 - [x] Добавление переключателя вкладок `AppSegmentedControl` («Счета» / «Операции» со счётчиками) и `SnackbarHost` для показа ошибок восстановления в `TrashScreen.kt`.
 - [x] Декомпозиция экрана корзины в пакет `feature/profile/components/trash/` (`DeletedAccountCard`, `DeletedTransactionCard`, единый `PurgeConfirmDialog` с модификатором `internal`), вынос `TrashEmptyState` и добавление `@Preview` для всех компонентов.
+- [x] Улучшение UI-темы, кнопок и UX корзины: расширение `Theme.kt` семантическими токенами (`error`/`errorContainer`, `secondaryContainer` для тёмной темы, `MaterialTheme.appColors` через `CompositionLocalProvider` без `isDark`-проверок), добавление `leadingIcon` в `AppPrimaryButton`/`AppSecondaryButton` и новой `AppDangerButton`; унификация всех лент и превью операций через `TransactionListRow` (`TransactionTrailingMode.ACCOUNT/TIME/DATE`) в `:core:uikit` (`HomeScreen`, `AccountDetailScreen`, «Дежавю» в `AddAccount`, `DeletedAccountCard` и `DeletedTransactionCard`); раскрывающиеся карточки корзины в едином стиле (`surfaceVariant`-инсеты, `TrashCardActionsRow`, клик по шапке без ripple) и массовая очистка активной вкладки корзины (`purgeAllDeletedAccounts` / `purgeAllDeletedTransactions`).
 
 ---
 

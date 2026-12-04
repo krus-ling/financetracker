@@ -73,6 +73,7 @@ import com.example.financetracker.core.uikit.R
 import com.example.financetracker.core.uikit.components.account.AccountActionButton
 import com.example.financetracker.core.uikit.components.account.AccountBalanceCard
 import com.example.financetracker.core.uikit.components.account.DeletedAccountBanner
+import com.example.financetracker.core.uikit.components.transaction.TransactionTrailingMode
 import com.example.financetracker.core.uikit.theme.Expense
 import com.example.financetracker.core.uikit.theme.ExpenseSoft
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
@@ -353,7 +354,7 @@ fun AccountDetailScreen(
                             account = null,
                             itemHorizontalPadding = AccountDetailHorizontalPadding,
                             onTransactionClick = onTransactionClick,
-                            showTimeInsteadOfAccount = true,
+                            trailingMode = TransactionTrailingMode.TIME,
                         )
                     }
                 }

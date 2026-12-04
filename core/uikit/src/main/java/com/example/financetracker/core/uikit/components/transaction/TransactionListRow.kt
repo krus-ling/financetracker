@@ -1,0 +1,241 @@
+package com.example.financetracker.core.uikit.components.transaction
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import com.example.financetracker.core.model.Account
+import com.example.financetracker.core.model.Category
+import com.example.financetracker.core.model.CategoryType
+import com.example.financetracker.core.model.Transaction
+import com.example.financetracker.core.model.TransactionType
+import com.example.financetracker.core.uikit.components.account.AccountLabel
+import com.example.financetracker.core.uikit.components.account.TransferRouteTitle
+import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
+import com.example.financetracker.core.uikit.theme.appColors
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private val TransactionTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+private val TransactionShortDateFormatter: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("d MMM", Locale("ru"))
+
+/**
+ * Режим подписи справа под суммой в [TransactionListRow].
+ *
+ * - [ACCOUNT] — название/статус счёта (или «Перевод»), для общих лент (`HomeScreen`, вкладка операций корзины).
+ * - [TIME] — время операции (`18:30`), для лент конкретного счёта с заголовками дней (`AccountDetailScreen`, история в «Дежавю»).
+ * - [DATE] — короткая дата (`24 ноя`), для компактных списков без заголовков дней (превью 5 операций в корзине и «Дежавю»).
+ */
+enum class TransactionTrailingMode {
+    ACCOUNT,
+    TIME,
+    DATE
+}
+
+/**
+ * Единая доменная строка финансовой операции (Расход, Доход или Перевод).
+ * Используется на главном экране, экране счёта, в корзине и режиме «Дежавю».
+ */
+@Composable
+fun TransactionListRow(
+    transaction: Transaction,
+    category: Category?,
+    account: Account?,
+    modifier: Modifier = Modifier,
+    targetAccount: Account? = null,
+    trailingMode: TransactionTrailingMode = TransactionTrailingMode.ACCOUNT,
+    onClick: (() -> Unit)? = null,
+) {
+    val note = transaction.note?.trim()?.takeIf { it.isNotEmpty() }
+    val isTransfer = transaction.type == TransactionType.TRANSFER
+
+    val formattedTimeOrDate = remember(transaction.dateTime, trailingMode) {
+        when (trailingMode) {
+            TransactionTrailingMode.ACCOUNT -> null
+            TransactionTrailingMode.TIME -> Instant.ofEpochMilli(transaction.dateTime)
+                .atZone(ZoneId.systemDefault())
+                .format(TransactionTimeFormatter)
+            TransactionTrailingMode.DATE -> Instant.ofEpochMilli(transaction.dateTime)
+                .atZone(ZoneId.systemDefault())
+                .format(TransactionShortDateFormatter)
+        }
+    }
+
+    val rightSubtitle: @Composable () -> Unit = {
+        when {
+            formattedTimeOrDate != null -> {
+                Text(
+                    text = formattedTimeOrDate,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
+            isTransfer -> {
+                Text(
+                    text = "Перевод",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
+            else -> {
+                AccountLabel(
+                    account = account,
+                    nameSnapshot = transaction.accountNameSnapshot
+                )
+            }
+        }
+    }
+
+    TransactionRowItem(
+        categoryName = when {
+            isTransfer -> "Перевод"
+            category != null -> category.name
+            transaction.type == TransactionType.INCOME -> "Пополнение"
+            else -> "Разное"
+        },
+        amount = transaction.amount,
+        type = transaction.type,
+        modifier = modifier,
+        onClick = onClick,
+        categoryDetails = note,
+        iconRes = if (isTransfer) {
+            null
+        } else {
+            category?.iconRes ?: if (transaction.type == TransactionType.INCOME) {
+                "ic_category_salary"
+            } else {
+                "ic_category_other"
+            }
+        },
+        categoryIcon = if (isTransfer) Icons.Default.SwapHoriz else null,
+        iconBackgroundColor = if (isTransfer) MaterialTheme.appColors.transferContainer else null,
+        iconTint = if (isTransfer) MaterialTheme.appColors.transfer else null,
+        titleContent = if (isTransfer) {
+            {
+                TransferRouteTitle(
+                    sourceAccount = account,
+                    sourceNameSnapshot = transaction.accountNameSnapshot,
+                    targetAccount = targetAccount,
+                    targetNameSnapshot = transaction.targetAccountNameSnapshot
+                )
+            }
+        } else {
+            null
+        },
+        trailingSubtitle = rightSubtitle
+    )
+}
+
+@Composable
+private fun TransactionListRowPreviewContent() {
+    val acc1 = remember { Account(id = "1", name = "Тинькофф Black", balance = 15000.0) }
+    val acc2 = remember { Account(id = "2", name = "ВТБ", balance = 5000.0) }
+
+    val expCategory = remember {
+        Category(id = "1", name = "Продукты", type = CategoryType.EXPENSE, iconRes = "ic_category_groceries")
+    }
+    val incCategory = remember {
+        Category(id = "2", name = "Зарплата", type = CategoryType.INCOME, iconRes = "ic_category_salary")
+    }
+
+    val expenseTx = remember {
+        Transaction(
+            id = "1",
+            amount = 1450.0,
+            type = TransactionType.EXPENSE,
+            categoryId = "1",
+            accountId = "1",
+            dateTime = System.currentTimeMillis(),
+            note = "Перекрёсток на Ленина"
+        )
+    }
+
+    val incomeTx = remember {
+        Transaction(
+            id = "2",
+            amount = 55000.0,
+            type = TransactionType.INCOME,
+            categoryId = "2",
+            accountId = "1",
+            dateTime = System.currentTimeMillis(),
+            note = "Аванс за ноябрь"
+        )
+    }
+
+    val transferTx = remember {
+        Transaction(
+            id = "3",
+            amount = 15000.0,
+            type = TransactionType.TRANSFER,
+            categoryId = "",
+            accountId = "1",
+            targetAccountId = "2",
+            dateTime = System.currentTimeMillis(),
+            note = "На отпуск"
+        )
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // 1. Расход (ACCOUNT)
+        TransactionListRow(
+            transaction = expenseTx,
+            category = expCategory,
+            account = acc1,
+            trailingMode = TransactionTrailingMode.ACCOUNT
+        )
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+
+        // 2. Доход (TIME)
+        TransactionListRow(
+            transaction = incomeTx,
+            category = incCategory,
+            account = acc1,
+            trailingMode = TransactionTrailingMode.TIME
+        )
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+
+        // 3. Перевод (DATE)
+        TransactionListRow(
+            transaction = transferTx,
+            category = null,
+            account = acc1,
+            targetAccount = acc2,
+            trailingMode = TransactionTrailingMode.DATE
+        )
+    }
+}
+
+@Preview(name = "Строки операций — Светлая тема", showBackground = true)
+@Composable
+private fun TransactionListRowLightPreview() {
+    FinancetrackerTheme(darkTheme = false) {
+        Surface {
+            TransactionListRowPreviewContent()
+        }
+    }
+}
+
+@Preview(name = "Строки операций — Тёмная тема", showBackground = true)
+@Composable
+private fun TransactionListRowDarkPreview() {
+    FinancetrackerTheme(darkTheme = true) {
+        Surface {
+            TransactionListRowPreviewContent()
+        }
+    }
+}

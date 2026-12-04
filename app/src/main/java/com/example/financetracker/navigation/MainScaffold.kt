@@ -111,6 +111,9 @@ fun MainScaffold(
         onPurgeAccount = {
             homeViewModel.purgeAccount(it)
         },
+        onPurgeAllAccounts = {
+            homeViewModel.purgeAllDeletedAccounts()
+        },
         onGetAccountTransactions = { accountId, limit ->
             homeViewModel.getAccountTransactions(accountId, limit)
         },
@@ -125,6 +128,9 @@ fun MainScaffold(
         },
         onPurgeTransaction = { transactionId ->
             homeViewModel.purgeTransaction(transactionId)
+        },
+        onPurgeAllTransactions = {
+            homeViewModel.purgeAllDeletedTransactions()
         },
         onGetAccountMonthlySummary = { accountId ->
             homeViewModel.getAccountMonthlySummary(accountId)
@@ -147,7 +153,6 @@ fun MainScaffold(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScaffoldContent(
     homeUiState: HomeUiState,
@@ -161,11 +166,13 @@ fun MainScaffoldContent(
     onCheckDeletedAccount: suspend (String) -> Account? = { null },
     onRestoreAccount: (String) -> Unit = {},
     onPurgeAccount: (String) -> Unit = {},
+    onPurgeAllAccounts: () -> Unit = {},
     onGetAccountTransactions: suspend (String, Int) -> List<Transaction> = { _, _ -> emptyList() },
     onUpdateTransaction: (Transaction) -> Unit = {},
     onDeleteTransaction: (String) -> Unit = {},
     onRestoreTransaction: (String) -> Unit = {},
     onPurgeTransaction: (String) -> Unit = {},
+    onPurgeAllTransactions: () -> Unit = {},
     onGetAccountMonthlySummary: (String) -> Flow<MonthlySummary> = { flowOf(MonthlySummary()) },
     onLoadMore: () -> Unit = {},
     onToggleDefaultAccount: (String, Boolean) -> Unit = { _, _ -> },
@@ -346,6 +353,8 @@ fun MainScaffoldContent(
                     onRestoreAccount = onRestoreAccount,
                     onPurgeAccount = onPurgeAccount,
                     onRestoreTransaction = onRestoreTransaction,
+                    onPurgeAllAccounts = onPurgeAllAccounts,
+                    onPurgeAllTransactions = onPurgeAllTransactions,
                     onPurgeTransaction = onPurgeTransaction,
                     onGetAccountTransactions = { id -> onGetAccountTransactions(id, 100) },
                     onOpenAccountDetails = { accountId ->

@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Account
@@ -46,13 +47,10 @@ import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.uikit.components.account.getIconRes
-import com.example.financetracker.core.uikit.components.button.AppPrimaryButton
-import com.example.financetracker.core.uikit.components.button.AppSecondaryButton
 import com.example.financetracker.core.uikit.components.text.AmountText
-import com.example.financetracker.core.uikit.components.transaction.TransactionRowItem
+import com.example.financetracker.core.uikit.components.transaction.TransactionListRow
+import com.example.financetracker.core.uikit.components.transaction.TransactionTrailingMode
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
-import com.example.financetracker.core.uikit.theme.Primary
-import com.example.financetracker.core.uikit.theme.PrimarySoft
 
 /**
  * Раскрывающаяся карточка мягко удалённого счёта в корзине.
@@ -70,6 +68,7 @@ internal fun DeletedAccountCard(
     onRestore: () -> Unit,
     onPurge: () -> Unit,
     modifier: Modifier = Modifier,
+    accountsMap: Map<String, Account> = emptyMap(),
     onGetAccountTransactions: (suspend (String) -> List<Transaction>)? = null,
     onOpenAccountDetails: ((String) -> Unit)? = null,
 ) {
@@ -99,224 +98,271 @@ internal fun DeletedAccountCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .animateContentSize()
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) {
-                onToggleExpand()
-            },
+            .animateContentSize(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+
             // 1. Шапка карточки
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Круглая иконка счёта
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(PrimarySoft),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(account.type.getIconRes()),
-                        contentDescription = null,
-                        tint = Primary,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        text = account.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    val subtitleText = if (deletedDateText != null) {
-                        "${account.type.title} · Удалён: $deletedDateText"
-                    } else {
-                        account.type.title
-                    }
-                    Text(
-                        text = subtitleText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                AmountText(
-                    amount = account.balance,
-                    type = null,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.SemiBold
-                    )
-                )
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                // Анимированная стрелочка
-                Icon(
-                    imageVector = Icons.Default.KeyboardArrowDown,
-                    contentDescription = if (isExpanded) "Свернуть" else "Развернуть",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.graphicsLayer {
-                        rotationZ = chevronRotation
-                    }
-                )
-            }
+            DeletedAccountCardHeader(
+                account = account,
+                isExpanded = isExpanded,
+                chevronRotation = chevronRotation,
+                onToggleExpand = onToggleExpand
+            )
 
             // 2. Раскрывающийся контент (только когда карточка развёрнута)
             if (isExpanded) {
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 12.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(
-                        alpha = 0.5f
-                    )
-                )
-
-                // Лента последних операций
-                val txList = transactions
-                when {
-                    isLoading -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 12.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(
-                                    24.dp
-                                ), strokeWidth = 2.dp
-                            )
-                        }
-                    }
-
-                    txList.isNullOrEmpty() -> {
-                        Text(
-                            text = "Операций по счёту не найдено",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 4.dp)
-                        )
-                    }
-
-                    else -> {
-                        Text(
-                            text = "Последние операции:",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(
-                                        alpha = 0.4f
-                                    )
-                                )
-                        ) {
-                            txList.take(5).forEach { tx ->
-                                val category =
-                                    categoriesMap[tx.categoryId]
-                                TransactionRowItem(
-                                    categoryName = category?.name
-                                        ?: "Операция",
-                                    categoryDetails = tx.note.orEmpty()
-                                        .ifBlank { "Без описания" },
-                                    amount = tx.amount,
-                                    type = tx.type,
-                                    iconRes = category?.iconRes,
-                                    onClick = {}
-                                )
-                            }
-
-                            if (onOpenAccountDetails != null) {
-
-                                HorizontalDivider(
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(
-                                        alpha = 0.4f
-                                    )
-                                )
-
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            onOpenAccountDetails(
-                                                account.id
-                                            )
-                                        }
-                                        .padding(
-                                            vertical = 10.dp,
-                                            horizontal = 12.dp
-                                        ),
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "Все операции (${txList.size})",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-
-                                    Spacer(Modifier.width(4.dp))
-
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(12.dp),
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Кнопки действий
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    AppPrimaryButton(
-                        text = "Восстановить",
-                        onClick = { onRestore() },
-                        modifier = Modifier.weight(1.2f)
+                    DeletedAccountMetaBox(
+                        deletedDateText = deletedDateText,
+                        currency = account.currency
                     )
-                    AppSecondaryButton(
-                        text = "Удалить",
-                        onClick = { onPurge() },
-                        modifier = Modifier.weight(1f)
+
+                    DeletedAccountTransactionsSection(
+                        account = account,
+                        transactions = transactions,
+                        isLoading = isLoading,
+                        categoriesMap = categoriesMap,
+                        accountsMap = accountsMap,
+                        onOpenAccountDetails = onOpenAccountDetails
+                    )
+
+                    TrashCardActionsRow(
+                        onRestore = onRestore,
+                        onPurge = onPurge
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DeletedAccountCardHeader(
+    account: Account,
+    isExpanded: Boolean,
+    chevronRotation: Float,
+    onToggleExpand: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onToggleExpand
+            )
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(account.type.getIconRes()),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = account.name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = account.type.title,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        AmountText(
+            amount = account.balance,
+            type = null,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontWeight = FontWeight.SemiBold
+            )
+        )
+
+        Spacer(modifier = Modifier.width(8.dp))
+
+        Icon(
+            imageVector = Icons.Default.KeyboardArrowDown,
+            contentDescription = if (isExpanded) "Свернуть" else "Развернуть",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .size(20.dp)
+                .graphicsLayer { rotationZ = chevronRotation }
+        )
+    }
+}
+
+@Composable
+private fun DeletedAccountTransactionsSection(
+    account: Account,
+    transactions: List<Transaction>?,
+    isLoading: Boolean = false,
+    categoriesMap: Map<String, Category> = emptyMap(),
+    accountsMap: Map<String, Account> = emptyMap(),
+    onOpenAccountDetails: ((String) -> Unit)? = null,
+) {
+    when {
+        isLoading -> {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    strokeWidth = 2.dp
+                )
+            }
+        }
+
+        transactions.isNullOrEmpty() -> {
+            Text(
+                text = "Операций по счёту не найдено",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+        }
+
+        else -> {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = "Последние операции:",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    transactions.take(5).forEach { tx ->
+                        TransactionListRow(
+                            transaction = tx,
+                            category = categoriesMap[tx.categoryId],
+                            account = accountsMap[tx.accountId] ?: account,
+                            targetAccount = accountsMap[tx.targetAccountId],
+                            trailingMode = TransactionTrailingMode.DATE,
+                            onClick = null
+                        )
+                    }
+
+                    if (onOpenAccountDetails != null) {
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        )
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onOpenAccountDetails(account.id) }
+                                .padding(vertical = 10.dp, horizontal = 12.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Все операции (${transactions.size})",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+
+                            Spacer(Modifier.width(4.dp))
+
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+                                contentDescription = null,
+                                modifier = Modifier.size(12.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeletedAccountMetaBox(
+    deletedDateText: String?,
+    currency: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (deletedDateText != null) {
+            Column(
+                modifier = Modifier.weight(1.4f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = "Удалён",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = deletedDateText,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+        Column(
+            modifier = Modifier.weight(0.6f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = "Валюта",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = currency,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
         }
     }
 }

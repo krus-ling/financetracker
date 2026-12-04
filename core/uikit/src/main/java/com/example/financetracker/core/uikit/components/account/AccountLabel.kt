@@ -26,7 +26,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -36,8 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.TransferBlue
-import com.example.financetracker.core.uikit.theme.Warn
-import com.example.financetracker.core.uikit.theme.WarnSoft
+import com.example.financetracker.core.uikit.theme.appColors
 
 private val AccountStatusChipShape = RoundedCornerShape(6.dp)
 
@@ -76,13 +74,10 @@ fun AccountLabel(
 
         // 2. Счет в корзине - янтарный мини-чип с иконкой корзины
         account != null && account.isDeleted -> {
-            val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-            val chipBg = if (isDark) Warn.copy(alpha = 0.16f) else WarnSoft
-
             Row(
                 modifier = modifier
                     .clip(AccountStatusChipShape)
-                    .background(chipBg)
+                    .background(MaterialTheme.appColors.warnContainer)
                     .padding(horizontal = 6.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
@@ -90,14 +85,14 @@ fun AccountLabel(
                 Icon(
                     imageVector = Icons.Default.DeleteOutline,
                     contentDescription = "Счет в корзине",
-                    tint = Warn,
+                    tint = MaterialTheme.appColors.warn,
                     modifier = Modifier.size(12.dp)
                 )
                 Text(
                     text = account.name,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Medium,
-                    color = Warn,
+                    color = MaterialTheme.appColors.warn,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

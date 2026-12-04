@@ -38,13 +38,12 @@ import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
  */
 @Composable
 fun TransactionRowItem(
-    // чтобы строка операции была универсальной, принимает данные извне
-    categoryName: String, // текст названия
-    amount: Double, // сумма
-    type: TransactionType, // тип транзакции
-    onClick: () -> Unit, // функцию обратного вызова при клике
+    categoryName: String,
+    amount: Double,
+    type: TransactionType,
     modifier: Modifier = Modifier,
-    categoryDetails: String? = null, // второстепенный текст
+    onClick: (() -> Unit)? = null,
+    categoryDetails: String? = null,
     iconRes: String? = null,
     categoryIcon: ImageVector? = null,
     iconBackgroundColor: Color? = null,
@@ -53,13 +52,13 @@ fun TransactionRowItem(
     trailingSubtitle: (@Composable () -> Unit)? = null,
 ) {
 
-    Row( // выстаивает все компоненты по горизонтали
+    Row(
         modifier = modifier
-            .fillMaxWidth() // растягивает строку на всю ширину экрана
-            .clickable(onClick = onClick) // Клик с ripple-эффектом
-            .padding(horizontal = 16.dp, vertical = 12.dp), // Внутренние отступы
-        verticalAlignment = Alignment.CenterVertically, // выравнивает все внутренние блоки по вертикальной середине
-        horizontalArrangement = Arrangement.SpaceBetween // разнести левую часть и правую колонку по краям
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
         // Слева: иконка категории
         if (iconRes != null) {

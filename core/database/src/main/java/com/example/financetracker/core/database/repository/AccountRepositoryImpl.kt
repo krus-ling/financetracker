@@ -112,16 +112,13 @@ class AccountRepositoryImpl(
     override suspend fun purgeAccount(id: String) = appDatabase.withTransaction {
         val accountId = id.toLongOrNull() ?: return@withTransaction
         val account = accountDao.getAccountById(accountId) ?: return@withTransaction
+        purgeAccountInternal(account)
+    }
 
-        // 1. Сохраняем снимок названия счета у всех связанных операций
-        transactionDao.saveAccountNameSnapshot(accountId, account.name)
-        transactionDao.saveTargetAccountNameSnapshot(accountId, account.name)
-
-        // 2. Удаляем только скрытые вместе со счетом операции (оставленные в истории выживают)
-        transactionDao.deleteHiddenTransactionsByAccountId(accountId)
-
-        // 3. Удаляем счет - ForeignKey(SET_NULL) обнулит FK у выживших операций
-        accountDao.deleteAccountById(accountId)
+    override suspend fun purgeAllDeletedAccounts() = appDatabase.withTransaction {
+        accountDao.getDeletedAccountsList().forEach { account ->
+            purgeAccountInternal(account)
+        }
     }
 
     override suspend fun setDefaultAccount(id: String, isDefault: Boolean) {
@@ -131,5 +128,17 @@ class AccountRepositoryImpl(
         } else {
             accountDao.updateDefaultStatus(accountId, false)
         }
+    }
+
+    private suspend fun purgeAccountInternal(account: AccountEntity) {
+        // 1. Сохраняем снимок названия счета у всех связанных операций
+        transactionDao.saveAccountNameSnapshot(account.id, account.name)
+        transactionDao.saveTargetAccountNameSnapshot(account.id, account.name)
+
+        // 2. Удаляем только скрытые вместе со счетом операции (оставленные в истории выживают)
+        transactionDao.deleteHiddenTransactionsByAccountId(account.id)
+
+        // 3. Удаляем счет - ForeignKey(SET_NULL) обнулит FK у выживших операций
+        accountDao.deleteAccountById(account.id)
     }
 }

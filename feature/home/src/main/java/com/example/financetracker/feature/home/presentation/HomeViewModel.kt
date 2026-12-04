@@ -304,6 +304,12 @@ class HomeViewModel(
         }
     }
 
+    fun purgeAllDeletedTransactions() {
+        viewModelScope.launch(errorHandler) {
+            transactionRepository.purgeAllDeletedTransactions()
+        }
+    }
+
     /**
      * Обучает адаптивную память на основе подтвержденной транзакции из быстрого ввода
      */
@@ -431,6 +437,12 @@ class HomeViewModel(
     fun purgeAccount(accountId: String) {
         viewModelScope.launch(errorHandler) {
             accountRepository.purgeAccount(accountId)
+        }
+    }
+
+    fun purgeAllDeletedAccounts() {
+        viewModelScope.launch(errorHandler) {
+            accountRepository.purgeAllDeletedAccounts()
         }
     }
 

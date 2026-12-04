@@ -27,6 +27,8 @@ interface TransactionRepository {
     // Безвозвратное удаление из корзины
     suspend fun purgeTransaction(id: String)
 
+    suspend fun purgeAllDeletedTransactions()
+
     // Поток вручную удаленных операций для TrashScreen
     fun getDeletedTransactions(): Flow<List<Transaction>>
 }

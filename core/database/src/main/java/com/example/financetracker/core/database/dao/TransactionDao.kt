@@ -89,6 +89,9 @@ interface TransactionDao {
     )
     suspend fun deleteHiddenTransactionsByAccountId(accountId: Long)
 
+    @Query("DELETE FROM transactions WHERE isDeleted = 1 AND deletedAt IS NOT NULL")
+    suspend fun purgeAllDeletedTransactions()
+
     @Query("SELECT * FROM transactions WHERE isDeleted = 1 AND deletedAt IS NOT NULL ORDER BY deletedAt DESC")
     fun getDeletedTransactions(): Flow<List<TransactionEntity>>
 }

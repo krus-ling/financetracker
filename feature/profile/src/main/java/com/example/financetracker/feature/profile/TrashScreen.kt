@@ -21,6 +21,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -67,6 +68,7 @@ fun TrashScreen(
     onRestoreAccount: (String) -> Unit,
     onPurgeAccount: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onPurgeAllAccounts: () -> Unit = {},
     categories: List<Category> = emptyList(),
     onGetAccountTransactions: (suspend (String) -> List<Transaction>)? = null,
     onOpenAccountDetails: ((String) -> Unit)? = null,
@@ -74,6 +76,7 @@ fun TrashScreen(
     accounts: List<Account> = emptyList(),
     onRestoreTransaction: (String) -> Unit = {},
     onPurgeTransaction: (String) -> Unit = {},
+    onPurgeAllTransactions: () -> Unit = {},
     errorMessage: String? = null,
     onClearError: () -> Unit = {},
 ) {
@@ -82,6 +85,7 @@ fun TrashScreen(
         onBack = onBack,
         onRestoreAccount = onRestoreAccount,
         onPurgeAccount = onPurgeAccount,
+        onPurgeAllAccounts = onPurgeAllAccounts,
         modifier = modifier,
         categories = categories,
         onGetAccountTransactions = onGetAccountTransactions,
@@ -90,6 +94,7 @@ fun TrashScreen(
         accounts = accounts,
         onRestoreTransaction = onRestoreTransaction,
         onPurgeTransaction = onPurgeTransaction,
+        onPurgeAllTransactions = onPurgeAllTransactions,
         errorMessage = errorMessage,
         onClearError = onClearError,
     )
@@ -103,6 +108,7 @@ private fun TrashScreenContent(
     onRestoreAccount: (String) -> Unit,
     onPurgeAccount: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onPurgeAllAccounts: () -> Unit = {},
     categories: List<Category> = emptyList(),
     onGetAccountTransactions: (suspend (String) -> List<Transaction>)? = null,
     onOpenAccountDetails: ((String) -> Unit)? = null,
@@ -110,12 +116,14 @@ private fun TrashScreenContent(
     accounts: List<Account> = emptyList(),
     onRestoreTransaction: (String) -> Unit = {},
     onPurgeTransaction: (String) -> Unit = {},
+    onPurgeAllTransactions: () -> Unit = {},
     errorMessage: String? = null,
     onClearError: () -> Unit = {},
     initialTab: TrashTab = TrashTab.ACCOUNTS
 ) {
     var accountToPurge by remember { mutableStateOf<Account?>(null) }
     var expandedAccountId by rememberSaveable { mutableStateOf<String?>(null) }
+    var expandedTransactionId by rememberSaveable { mutableStateOf<String?>(null) }
     val categoriesMap = remember(categories) { categories.associateBy { it.id } }
     val accountsMap = remember(accounts) { accounts.associateBy { it.id } }
 
@@ -127,6 +135,12 @@ private fun TrashScreenContent(
     var transactionToPurge by remember { mutableStateOf<Transaction?>(null) }
 
     val snackbarHostState = remember { SnackbarHostState() }
+
+    var showPurgeAllDialog by remember { mutableStateOf(false) }
+    val canClearCurrentTab = when (selectedTab) {
+        TrashTab.ACCOUNTS -> deletedAccounts.isNotEmpty()
+        TrashTab.TRANSACTIONS -> deletedTransactions.isNotEmpty()
+    }
 
     LaunchedEffect(errorMessage) {
         if (errorMessage != null) {
@@ -157,6 +171,19 @@ private fun TrashScreenContent(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Назад"
                         )
+                    }
+                },
+                actions = {
+                    if (canClearCurrentTab) {
+                        TextButton(
+                            onClick = { showPurgeAllDialog = true }
+                        ) {
+                            Text(
+                                text = "Очистить",
+                                color = MaterialTheme.colorScheme.error,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -212,6 +239,7 @@ private fun TrashScreenContent(
                                     isExpanded = isExpanded,
                                     deletedDateText = deletedDateText,
                                     categoriesMap = categoriesMap,
+                                    accountsMap = accountsMap,
                                     onToggleExpand = { expandedAccountId =
                                         if (isExpanded) null else account.id
                                     },
@@ -241,13 +269,20 @@ private fun TrashScreenContent(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             items(deletedTransactions, key = { it.id }) { transaction ->
+                                val isExpanded = expandedTransactionId == transaction.id
                                 val deletedDateText = transaction.deletedAt?.let { dateFormat.format(Date(it)) }
+                                val transactionDateText = dateFormat.format(Date(transaction.dateTime))
                                 DeletedTransactionCard(
                                     transaction = transaction,
                                     category = categoriesMap[transaction.categoryId],
                                     account = accountsMap[transaction.accountId],
                                     targetAccount = accountsMap[transaction.targetAccountId],
+                                    isExpanded = isExpanded,
                                     deletedDateText = deletedDateText,
+                                    transactionDateText = transactionDateText,
+                                    onToggleExpand = {
+                                        expandedTransactionId = if (isExpanded) null else transaction.id
+                                    },
                                     onRestore = { onRestoreTransaction(transaction.id) },
                                     onPurge = { transactionToPurge = transaction }
                                 )
@@ -283,6 +318,38 @@ private fun TrashScreenContent(
                 transactionToPurge = null
             }
         )
+    }
+
+    if (showPurgeAllDialog) {
+        when (selectedTab) {
+            TrashTab.ACCOUNTS -> {
+                PurgeConfirmDialog(
+                    title = "Очистить счета (${deletedAccounts.size})?",
+                    description = "Все счета из корзины будут полностью удалены из памяти устройства.",
+                    warningText = "Скрытые операции этих счетов будут удалены безвозвратно, а оставленные в истории сохранят названия счетов. Это действие нельзя отменить.",
+                    onDismiss = { showPurgeAllDialog = false },
+                    onConfirm = {
+                        onPurgeAllAccounts()
+                        expandedAccountId = null
+                        showPurgeAllDialog = false
+                    }
+                )
+            }
+
+            TrashTab.TRANSACTIONS -> {
+                PurgeConfirmDialog(
+                    title = "Очистить операции (${deletedTransactions.size})?",
+                    description = "Все удалённые операции из корзины будут полностью удалены из памяти устройства.",
+                    warningText = "Балансы счетов уже пересчитаны при удалении в корзину. Это действие нельзя отменить.",
+                    onDismiss = { showPurgeAllDialog = false },
+                    onConfirm = {
+                        onPurgeAllTransactions()
+                        expandedTransactionId = null
+                        showPurgeAllDialog = false
+                    }
+                )
+            }
+        }
     }
 }
 

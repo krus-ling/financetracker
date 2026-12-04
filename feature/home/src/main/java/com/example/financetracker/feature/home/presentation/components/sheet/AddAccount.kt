@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -65,10 +64,11 @@ import com.example.financetracker.core.uikit.components.input.AppTextField
 import com.example.financetracker.core.uikit.components.sheet.AppFormBottomSheet
 import com.example.financetracker.core.uikit.components.sheet.LocalAppFormSheetDismiss
 import com.example.financetracker.core.uikit.components.transaction.AppSegmentedControl
+import com.example.financetracker.core.uikit.components.transaction.TransactionListRow
+import com.example.financetracker.core.uikit.components.transaction.TransactionTrailingMode
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.util.AmountFormatter
 import com.example.financetracker.core.uikit.util.toAmountOrNull
-import com.example.financetracker.feature.home.presentation.components.HomeTransactionRow
 import com.example.financetracker.feature.home.presentation.components.TransactionDayGroupView
 import com.example.financetracker.feature.home.util.groupTransactionByDay
 import kotlinx.coroutines.CoroutineScope
@@ -685,7 +685,8 @@ private fun DeletedAccountTransactionsContent(
                 categoriesMap = categoriesMap,
                 account = null,
                 accountsMap = accountsMap,
-                headerHorizontalPadding = 0.dp
+                headerHorizontalPadding = 0.dp,
+                trailingMode = TransactionTrailingMode.TIME,
             )
         }
     }
@@ -787,12 +788,13 @@ private fun DeletedAccountRestoreSection(
             ) {
                 Column {
                     recentTransactions.forEach { tx ->
-                        HomeTransactionRow(
+                        TransactionListRow(
                             transaction = tx,
                             category = categoriesMap[tx.categoryId],
                             account = accountsMap[tx.accountId] ?: account,
                             targetAccount = accountsMap[tx.targetAccountId],
-                            onClick = {}
+                            trailingMode = TransactionTrailingMode.DATE,
+                            onClick = null
                         )
                     }
                     HorizontalDivider(
