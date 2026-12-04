@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import com.example.financetracker.core.database.entity.TransactionEntity
 import com.example.financetracker.core.model.MonthlySummary
 import kotlinx.coroutines.flow.Flow
@@ -25,10 +26,17 @@ interface TransactionDao {
     @Query("UPDATE transactions SET isDeleted = 1 WHERE accountId = :accountId OR targetAccountId = :accountId")
     suspend fun softDeleteTransactionsByAccountId(accountId: Long)
 
-    @Query("UPDATE transactions SET isDeleted = 0 WHERE accountId = :accountId OR targetAccountId = :accountId")
+    // Восстанавливает только скрытые со счётом операции
+    @Query("""
+       UPDATE transactions SET isDeleted = 0 WHERE
+        (accountId = :accountId OR targetAccountId = :accountId) AND deletedAt IS NULL
+    """)
     suspend fun restoreTransactionsByAccountId(accountId: Long)
 
-    @Query("SELECT * FROM transactions WHERE accountId = :accountId OR targetAccountId = :accountId ORDER BY dateTime DESC LIMIT :limit")
+    @Query("""
+       SELECT * FROM transactions WHERE (accountId = :accountId OR targetAccountId = :accountId) AND
+        deletedAt IS NULL ORDER BY dateTime DESC LIMIT :limit 
+    """)
     suspend fun getTransactionsByAccountId(accountId: Long, limit: Int = 10): List<TransactionEntity>
 
     // Доходы и расходы за период по всем счетам (переводы не учитываются в доходах/расходах)
@@ -53,4 +61,22 @@ interface TransactionDao {
           AND (accountId = :accountId OR targetAccountId = :accountId)
     """)
     fun getMonthlySummaryByAccountId(accountId: Long, startTime: Long, endTime: Long): Flow<MonthlySummary>
+
+    @Query("SELECT * FROM transactions WHERE id = :id LIMIT 1")
+    suspend fun getTransactionById(id: Long): TransactionEntity?
+
+    @Update
+    suspend fun updateTransaction(transaction: TransactionEntity)
+
+    @Query("UPDATE transactions SET isDeleted = 1, deletedAt = :deletedAt WHERE id = :id")
+    suspend fun softDeleteTransaction(id: Long, deletedAt: Long = System.currentTimeMillis())
+
+    @Query("UPDATE transactions SET isDeleted = 0, deletedAt = NULL WHERE id = :id")
+    suspend fun restoreTransaction(id: Long)
+
+    @Query("DELETE FROM transactions WHERE id = :id")
+    suspend fun deletedTransactionById(id: Long)
+
+    @Query("SELECT * FROM transactions WHERE isDeleted = 1 AND deletedAt IS NOT NULL ORDER BY deletedAt DESC")
+    fun getDeletedTransactions(): Flow<List<TransactionEntity>>
 }

@@ -69,6 +69,8 @@ class HomeViewModel(
     /** Флаг активного процесса дозагрузки страницы истории */
     private val _isLoadingMore = MutableStateFlow(false)
 
+    private val _transactionRevision = MutableStateFlow(0)
+
     /** Единый перехватчик исключений корутин */
     private val errorHandler = CoroutineExceptionHandler { _, throwable ->
         _errorState.update { throwable.localizedMessage ?: "Произошла неизвестная ошибка" }
@@ -87,10 +89,11 @@ class HomeViewModel(
     // =========================================================================
 
     /** Поток активных и удалённых счетов */
-    private val accountFlow = combine(
+    private val accountsAndTrashFlow = combine(
         accountRepository.getAllAccounts().catch { emit(emptyList()) },
-        accountRepository.getDeletedAccounts().catch { emit(emptyList()) }
-    ) { active, deleted -> Pair(active, deleted) }
+        accountRepository.getDeletedAccounts().catch { emit(emptyList()) },
+        transactionRepository.getDeletedTransactions().catch { emit(emptyList()) }
+    ) { activeAccounts, deletedAccounts, deletedTransactions -> Triple(activeAccounts, deletedAccounts, deletedTransactions) }
 
     /** Реактивная сводка доходов и расходов за текущий календарный месяц */
     private val monthlySummaryFlow: Flow<MonthlySummary> = run {
@@ -135,18 +138,25 @@ class HomeViewModel(
         Triple(categories, catKeywords, accAliases)
     }
 
+    private val errorAndRevisionFlow = combine(
+        _errorState,
+        _transactionRevision
+    ) { error, revision ->
+        error to revision
+    }
+
     // =========================================================================
     // ЕДИНЫЙ ПУБЛИЧНЫЙ UI-СТАТУС (UDF)
     // =========================================================================
 
     /** Реактивное состояние экрана */
     val uiState: StateFlow<HomeUiState> = combine(
-        accountFlow,
+        accountsAndTrashFlow,
         transactionPagingFlow,
         catalogAndMemoryFlow,
         monthlySummaryFlow,
-        _errorState.asStateFlow()
-    ) { (accounts, deletedAccounts), paging, (categories, catKeywords, accAliases), summary, error ->
+        errorAndRevisionFlow
+    ) { (accounts, deletedAccounts, deletedTransactions), paging, (categories, catKeywords, accAliases), summary, (error, revision) ->
         val totalBalance = accounts.sumOf { it.balance }
         HomeUiState(
             isLoading = false,
@@ -163,7 +173,9 @@ class HomeViewModel(
             isLoadingMore = paging.isLoadingMore,
             hasMoreTransactions = paging.hasMore,
             learnedCategoryKeywords = catKeywords,
-            learnedAccountAliases = accAliases
+            learnedAccountAliases = accAliases,
+            deletedTransactions = deletedTransactions,
+            transactionRevision = revision,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -246,6 +258,50 @@ class HomeViewModel(
      */
     suspend fun getAccountTransactions(accountId: String, limit: Int = 100): List<Transaction> {
         return transactionRepository.getTransactionsByAccountId(accountId, limit)
+    }
+
+    fun updateTransaction(transaction: Transaction) {
+        if (!transaction.amount.isFinite() || transaction.amount <= 0.0) {
+            _errorState.update { "Сумма операции должна быть больше нуля." }
+            return
+        }
+        if (transaction.accountId.isNullOrBlank()) {
+            _errorState.update { "Не выбран счет для операции." }
+            return
+        }
+        if (transaction.type == TransactionType.TRANSFER &&
+            (transaction.targetAccountId == null || transaction.accountId == transaction.targetAccountId)) {
+            _errorState.update { "Для перевода выберите два разных счета." }
+            return
+        }
+        viewModelScope.launch(errorHandler) {
+            transactionRepository.updateTransaction(transaction)
+            _transactionRevision.update { it + 1 }
+        }
+    }
+
+    fun deleteTransaction(transactionId: String) {
+        viewModelScope.launch(errorHandler) {
+            transactionRepository.deleteTransaction(transactionId)
+            _transactionRevision.update { it + 1 }
+        }
+    }
+
+    fun restoreTransaction(transactionId: String) {
+        viewModelScope.launch(errorHandler) {
+            val restored = transactionRepository.restoreTransaction(transactionId)
+            if (restored) {
+                _transactionRevision.update { it + 1 }
+            } else {
+                _errorState.update { "Сначала восстановите счет этой операции из корзины" }
+            }
+        }
+    }
+
+    fun purgeTransaction(transactionId: String) {
+        viewModelScope.launch(errorHandler) {
+            transactionRepository.purgeTransaction(transactionId)
+        }
     }
 
     /**

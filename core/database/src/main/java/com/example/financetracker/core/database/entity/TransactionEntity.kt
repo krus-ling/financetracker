@@ -45,5 +45,6 @@ data class TransactionEntity (
     val type: TransactionType,
     val dateTime: Long = System.currentTimeMillis(),
     val note: String? = null,
-    val isDeleted: Boolean = false
+    val isDeleted: Boolean = false,
+    val deletedAt: Long? = null,
 )

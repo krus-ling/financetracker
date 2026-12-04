@@ -143,6 +143,7 @@ fun AccountDetailScreen(
     account: Account,
     onBack: () -> Unit,
     onSave: (Account) -> Unit,
+    modifier: Modifier = Modifier,
     onDelete: (String, Boolean) -> Unit = {_, _ ->},
     transactions: List<Transaction> = emptyList(),
     categories: List<Category> = emptyList(),
@@ -153,7 +154,7 @@ fun AccountDetailScreen(
     onGetAccountMonthlySummary: ((accountId: String) -> Flow<MonthlySummary>)? = null,
     onToggleDefaultAccount: ((accountId: String, isDefault: Boolean) -> Unit)? = null,
     onTransactionClick: (Transaction) -> Unit = {},
-    modifier: Modifier = Modifier,
+    transactionRefreshKey: Int = 0,
 ) {
     var isEditing by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -176,7 +177,7 @@ fun AccountDetailScreen(
     val isInitialLoading = onGetAccountTransactions != null && loadedTransactions == null
 
     // Загрузка операций при смене счёта, расширении лимита или обновлении транзакций
-    LaunchedEffect(account.id, transactionLimit, transactions,onGetAccountTransactions) {
+    LaunchedEffect(account.id, transactionLimit, transactions, transactionRefreshKey, onGetAccountTransactions) {
         val fetcher = onGetAccountTransactions ?: return@LaunchedEffect
         try {
             val list = fetcher(account.id, transactionLimit)

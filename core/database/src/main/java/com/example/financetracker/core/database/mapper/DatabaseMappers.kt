@@ -66,6 +66,7 @@ fun TransactionEntity.toDomain(): Transaction {
         dateTime = dateTime,
         note = note,
         isDeleted = isDeleted,
+        deletedAt = deletedAt,
     )
 }
 
@@ -79,6 +80,7 @@ fun Transaction.toEntity(): TransactionEntity {
         type = type,
         dateTime = dateTime,
         note = note,
-        isDeleted = isDeleted
+        isDeleted = isDeleted,
+        deletedAt = deletedAt,
     )
 }

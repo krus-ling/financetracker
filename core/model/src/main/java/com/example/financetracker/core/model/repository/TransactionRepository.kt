@@ -14,4 +14,19 @@ interface TransactionRepository {
 
     // Подсчет доходов/расходов за период для конкретного счета
     fun getMonthlySummaryByAccountId(accountId: String, startTime: Long, endTime: Long): Flow<MonthlySummary>
+
+    // Обновление операции с атомарным пересчетом баланса
+    suspend fun updateTransaction(transaction: Transaction)
+
+    // Мягкое удаление операции в корзину isDeleted=true, deletedAt=now
+    suspend fun deleteTransaction(id: String)
+
+    // Возвращает true, если операция восстановлена
+    suspend fun restoreTransaction(id: String): Boolean
+
+    // Безвозвратное удаление из корзины
+    suspend fun purgeTransaction(id: String)
+
+    // Поток вручную удаленных операций для TrashScreen
+    fun getDeletedTransactions(): Flow<List<Transaction>>
 }

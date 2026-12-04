@@ -1,0 +1,522 @@
+package com.example.financetracker.feature.home.presentation.components.sheet
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.example.financetracker.core.model.Account
+import com.example.financetracker.core.model.Category
+import com.example.financetracker.core.model.CategoryType
+import com.example.financetracker.core.model.Transaction
+import com.example.financetracker.core.model.TransactionType
+import com.example.financetracker.core.uikit.components.sheet.AppFormBottomSheet
+import com.example.financetracker.core.uikit.components.transaction.TransactionTypeSelector
+import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
+import com.example.financetracker.core.uikit.util.AmountFormatter
+import com.example.financetracker.core.uikit.util.rememberHalfWidth
+import com.example.financetracker.core.uikit.util.toAmountOrNull
+import com.example.financetracker.feature.home.presentation.components.transaction.AccountSelectorSection
+import com.example.financetracker.feature.home.presentation.components.transaction.TransactionAccountCardSpacing
+import com.example.financetracker.feature.home.presentation.components.transaction.TransactionAmountField
+import com.example.financetracker.feature.home.presentation.components.transaction.TransactionCategoryOrSourceSection
+import com.example.financetracker.feature.home.presentation.components.transaction.TransactionDateAndNoteRow
+import com.example.financetracker.feature.home.presentation.components.transaction.TransactionDatePickerDialog
+import com.example.financetracker.feature.home.presentation.components.transaction.TransactionMaxNoteLength
+import com.example.financetracker.feature.home.presentation.components.transaction.TransactionSheetHorizontalPadding
+
+/**
+ * Модальная шторка редактирования существующей финансовой операции (Расход, Доход или Перевод).
+ *
+ * Позволяет изменить тип, сумму, категорию, счёт (или маршрут перевода), дату и заметку,
+ * сбросить несохранённые правки или переместить операцию в корзину с пересчётом балансов.
+ * Кнопка «Сохранить» активна только при валидных полях и наличии изменений относительно исходной операции.
+ *
+ * @param transaction Исходная модель редактируемой операции.
+ * @param categories Список доступных категорий пользователя.
+ * @param accounts Список активных счетов пользователя.
+ * @param onDismiss Закрытие шторки без сохранения.
+ * @param onSave Сохранение обновлённой модели операции.
+ * @param onDelete Перемещение операции в корзину (soft-delete).
+ */
+@Composable
+fun EditTransactionSheet(
+    transaction: Transaction,
+    categories: List<Category>,
+    accounts: List<Account>,
+    onDismiss: () -> Unit,
+    onSave: (Transaction) -> Unit,
+    onDelete: (transactionId: String) -> Unit
+) {
+    EditTransactionContent(
+        transaction = transaction,
+        categories = categories,
+        accounts = accounts,
+        onDismiss = onDismiss,
+        onSave = onSave,
+        onDelete = onDelete
+    )
+}
+
+@Composable
+private fun EditTransactionContent(
+    transaction: Transaction,
+    categories: List<Category>,
+    accounts: List<Account>,
+    onDismiss: () -> Unit,
+    onSave: (Transaction) -> Unit,
+    onDelete: (transactionId: String) -> Unit
+) {
+    val initialAmountText = remember(transaction.id) {
+        AmountFormatter.formatForInput(transaction.amount)
+    }
+    val initialNote = transaction.note.orEmpty()
+    val initialExpenseCategoryId = remember(transaction.id, categories) {
+        if (transaction.type == TransactionType.EXPENSE) {
+            transaction.categoryId.ifBlank { null }
+        } else {
+            categories.firstOrNull { it.type == CategoryType.EXPENSE }?.id
+        }
+    }
+    val initialIncomeCategoryId = remember(transaction.id) {
+        if (transaction.type == TransactionType.INCOME) {
+            transaction.categoryId.ifBlank { null }
+        } else {
+            null
+        }
+    }
+    val initialTargetAccountId = remember(transaction.id, accounts) {
+        transaction.targetAccountId ?: accounts.firstOrNull { it.id != transaction.accountId }?.id
+    }
+
+    // Поля формы
+    var selectedType by rememberSaveable(transaction.id) { mutableStateOf(transaction.type) }
+    var amountText by rememberSaveable(transaction.id) { mutableStateOf(initialAmountText) }
+    var note by rememberSaveable(transaction.id) { mutableStateOf(initialNote) }
+    var selectedDateTime by rememberSaveable(transaction.id) { mutableLongStateOf(transaction.dateTime) }
+    var selectedAccountId by rememberSaveable(transaction.id) { mutableStateOf(transaction.accountId) }
+    var selectedTargetAccountId by rememberSaveable(transaction.id) { mutableStateOf(initialTargetAccountId) }
+    var selectedExpenseCategoryId by rememberSaveable(transaction.id) { mutableStateOf(initialExpenseCategoryId) }
+    var selectedIncomeCategoryId by rememberSaveable(transaction.id) { mutableStateOf(initialIncomeCategoryId) }
+
+    var showDatePicker by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var isSubmitting by remember { mutableStateOf(false) }
+
+    val amountFocusRequester = remember { FocusRequester() }
+    val accountListState = rememberLazyListState()
+    val targetAccountListState = rememberLazyListState()
+    val halfWidth = rememberHalfWidth(
+        horizontalPadding = TransactionSheetHorizontalPadding,
+        spacing = TransactionAccountCardSpacing
+    )
+
+    val filteredCategories = remember(selectedType, categories) {
+        when (selectedType) {
+            TransactionType.EXPENSE -> categories.filter { it.type == CategoryType.EXPENSE }
+            TransactionType.INCOME -> categories.filter { it.type == CategoryType.INCOME }
+            TransactionType.TRANSFER -> emptyList()
+        }
+    }
+    val targetAccounts = remember(accounts, selectedAccountId) {
+        accounts.filter { it.id != selectedAccountId }
+    }
+
+    val parsedAmount = remember(amountText) { amountText.toAmountOrNull() }
+    val isAmountValid = parsedAmount != null && parsedAmount.isFinite() && parsedAmount > 0.0
+
+    val effectiveCategoryId = when (selectedType) {
+        TransactionType.TRANSFER -> null
+        TransactionType.INCOME -> selectedIncomeCategoryId
+        TransactionType.EXPENSE -> selectedExpenseCategoryId
+    }
+    val effectiveTargetAccountId =
+        if (selectedType == TransactionType.TRANSFER) selectedTargetAccountId else null
+
+    val isSourceAccountValid = accounts.any { it.id == selectedAccountId }
+    val isTransferValid = selectedType != TransactionType.TRANSFER ||
+            (effectiveTargetAccountId != null &&
+                    effectiveTargetAccountId != selectedAccountId &&
+                    accounts.any { it.id == effectiveTargetAccountId })
+    val isCategoryValid = selectedType != TransactionType.EXPENSE ||
+            (effectiveCategoryId != null && filteredCategories.any { it.id == effectiveCategoryId })
+
+    val accountErrorMessage = when {
+        !isSourceAccountValid -> "Исходный счёт удалён — выберите другой"
+        selectedType == TransactionType.TRANSFER && accounts.size < 2 ->
+            "Для перевода нужно минимум два счёта"
+        selectedType == TransactionType.TRANSFER && !isTransferValid ->
+            "Выберите счёт зачисления"
+        else -> null
+    }
+
+    val hasDataChanges = selectedType != transaction.type ||
+            (isAmountValid && parsedAmount != transaction.amount) ||
+            (effectiveCategoryId ?: "") != transaction.categoryId ||
+            selectedAccountId != transaction.accountId ||
+            effectiveTargetAccountId != transaction.targetAccountId ||
+            note.trim() != initialNote.trim() ||
+            selectedDateTime != transaction.dateTime
+
+    val hasUnsavedChanges = hasDataChanges ||
+            amountText != initialAmountText ||
+            note != initialNote
+
+    val canSave = isAmountValid &&
+            isSourceAccountValid &&
+            isCategoryValid &&
+            isTransferValid &&
+            hasDataChanges &&
+            !isSubmitting
+
+    val resetToInitial: () -> Unit = {
+        selectedType = transaction.type
+        amountText = initialAmountText
+        note = initialNote
+        selectedDateTime = transaction.dateTime
+        selectedAccountId = transaction.accountId
+        selectedTargetAccountId = initialTargetAccountId
+        selectedExpenseCategoryId = initialExpenseCategoryId
+        selectedIncomeCategoryId = initialIncomeCategoryId
+    }
+
+    AppFormBottomSheet(
+        title = "Редактирование",
+        hasUnsavedChanges = hasUnsavedChanges,
+        fillMaxHeight = true,
+        titleTrailingContent = {
+            EditTransactionHeaderActions(
+                canReset = hasUnsavedChanges,
+                onReset = resetToInitial,
+                onDeleteClick = { showDeleteDialog = true }
+            )
+        },
+        primaryButtonText = "Сохранить",
+        isPrimaryEnabled = canSave,
+        onPrimaryClick = {
+            if (!canSave) {
+                false
+            } else {
+                isSubmitting = true
+                onSave(
+                    transaction.copy(
+                        amount = parsedAmount,
+                        type = selectedType,
+                        categoryId = effectiveCategoryId ?: "",
+                        accountId = selectedAccountId,
+                        targetAccountId = effectiveTargetAccountId,
+                        note = note.trim(),
+                        dateTime = selectedDateTime
+                    )
+                )
+                true
+            }
+        },
+        onDismiss = onDismiss
+    ) { clearFocus ->
+        // 1. Селектор типа операции
+        TransactionTypeSelector(
+            selectedType = selectedType,
+            onTypeSelected = { newType ->
+                selectedType = newType
+                if (newType == TransactionType.TRANSFER &&
+                    (selectedTargetAccountId == null || selectedTargetAccountId == selectedAccountId)
+                ) {
+                    selectedTargetAccountId = accounts.firstOrNull { it.id != selectedAccountId }?.id
+                }
+            }
+        )
+
+        // 2. Поле суммы (без мини-кнопки быстрого сохранения)
+        TransactionAmountField(
+            amountText = amountText,
+            isAmountError = !isAmountValid,
+            isAmountValid = isAmountValid,
+            focusRequester = amountFocusRequester,
+            onAmountChange = { amountText = it },
+            onDone = clearFocus,
+            onQuickSubmit = null
+        )
+
+        // 3. Сетка категорий (Расход/Доход) или счёт «Откуда» (Перевод)
+        TransactionCategoryOrSourceSection(
+            selectedType = selectedType,
+            categories = filteredCategories,
+            selectedCategoryId = effectiveCategoryId,
+            accounts = accounts,
+            selectedSourceAccountId = selectedAccountId,
+            cardWidth = halfWidth,
+            accountListState = accountListState,
+            onCategoryClick = { categoryId ->
+                if (selectedType == TransactionType.INCOME) {
+                    selectedIncomeCategoryId = categoryId
+                } else {
+                    selectedExpenseCategoryId = categoryId
+                }
+            },
+            onSourceAccountSelected = { id ->
+                selectedAccountId = id
+                if (selectedTargetAccountId == id) {
+                    selectedTargetAccountId = accounts.firstOrNull { it.id != id }?.id
+                }
+            },
+            onAddNewAccount = {}
+        )
+
+        // 4. Основной счёт (Расход/Доход) или счёт зачисления «Куда» (Перевод)
+        AccountSelectorSection(
+            title = if (selectedType == TransactionType.TRANSFER) "Куда" else "Счёт",
+            accounts = if (selectedType == TransactionType.TRANSFER) targetAccounts else accounts,
+            selectedAccountId = if (selectedType == TransactionType.TRANSFER) {
+                selectedTargetAccountId
+            } else {
+                selectedAccountId
+            },
+            cardWidth = halfWidth,
+            onAccountSelected = { id ->
+                if (selectedType == TransactionType.TRANSFER) {
+                    selectedTargetAccountId = id
+                } else {
+                    selectedAccountId = id
+                    if (selectedTargetAccountId == id) {
+                        selectedTargetAccountId = accounts.firstOrNull { it.id != id }?.id
+                    }
+                }
+            },
+            onAddNewAccount = {},
+            lazyListState = if (selectedType == TransactionType.TRANSFER) {
+                targetAccountListState
+            } else {
+                accountListState
+            },
+            showAddAccountButton = false,
+            errorMessage = accountErrorMessage
+        )
+
+        // 5. Дата и заметка
+        TransactionDateAndNoteRow(
+            selectedDateTime = selectedDateTime,
+            note = note,
+            dateWidth = halfWidth,
+            onDateClick = { showDatePicker = true },
+            onNoteChange = { if (it.length <= TransactionMaxNoteLength) note = it },
+            onDone = clearFocus
+        )
+    }
+
+    if (showDatePicker) {
+        TransactionDatePickerDialog(
+            currentDateTime = selectedDateTime,
+            onDateSelected = { selectedDateTime = it },
+            onDismiss = { showDatePicker = false }
+        )
+    }
+
+    if (showDeleteDialog) {
+        DeleteTransactionConfirmDialog(
+            onDismiss = { showDeleteDialog = false },
+            onConfirm = {
+                showDeleteDialog = false
+                onDelete(transaction.id)
+                onDismiss()
+            }
+        )
+    }
+}
+
+@Composable
+private fun EditTransactionHeaderActions(
+    canReset: Boolean,
+    onReset: () -> Unit,
+    onDeleteClick: () -> Unit
+) {
+    val focusManager = LocalFocusManager.current
+
+    Row(
+        modifier = Modifier.heightIn(min = 36.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        AnimatedVisibility(
+            visible = canReset,
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            TextButton(
+                onClick = {
+                    focusManager.clearFocus(force = true)
+                    onReset()
+                },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                modifier = Modifier.height(34.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.RestartAlt,
+                    contentDescription = "Сбросить изменения",
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "Сбросить",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+
+        IconButton(
+            onClick = {
+                focusManager.clearFocus(force = true)
+                onDeleteClick()
+            },
+            modifier = Modifier.size(36.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Delete,
+                contentDescription = "Удалить операцию",
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun DeleteTransactionConfirmDialog(
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Удалить операцию?") },
+        text = {
+            Text("Операция переместится в корзину, а баланс счёта будет пересчитан.")
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(
+                    text = "Удалить",
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Отмена")
+            }
+        }
+    )
+}
+
+// =========================================================================
+// PREVIEWS & ТЕСТОВЫЕ ДАННЫЕ
+// =========================================================================
+
+private val previewEditAccounts = listOf(
+    Account(id = "1", name = "Основная карта", balance = 86700.0, isDefault = true),
+    Account(id = "2", name = "Наличные", balance = 12500.0),
+    Account(id = "3", name = "Накопления", balance = 250000.0)
+)
+
+private val previewEditCategories = listOf(
+    Category(id = "cat1", name = "Продукты", type = CategoryType.EXPENSE, iconRes = "ic_category_groceries"),
+    Category(id = "cat2", name = "Кафе", type = CategoryType.EXPENSE, iconRes = "ic_category_cafe"),
+    Category(id = "cat3", name = "Транспорт", type = CategoryType.EXPENSE, iconRes = "ic_category_transport"),
+    Category(id = "cat4", name = "Зарплата", type = CategoryType.INCOME, iconRes = "ic_category_salary"),
+)
+
+private val previewExpenseTransaction = Transaction(
+    id = "tx1",
+    amount = 1450.50,
+    type = TransactionType.EXPENSE,
+    categoryId = "cat1",
+    accountId = "1",
+    dateTime = 1764000000000L,
+    note = "Пятёрочка"
+)
+
+private val previewTransferTransaction = Transaction(
+    id = "tx2",
+    amount = 15000.0,
+    type = TransactionType.TRANSFER,
+    categoryId = "",
+    accountId = "1",
+    targetAccountId = "3",
+    dateTime = 1764000000000L,
+    note = "Отложил на отпуск"
+)
+
+@Preview(name = "1. Расход - Светлая", showBackground = true)
+@Composable
+private fun EditTransactionExpenseLightPreview() {
+    FinancetrackerTheme(darkTheme = false) {
+        EditTransactionContent(
+            transaction = previewExpenseTransaction,
+            categories = previewEditCategories,
+            accounts = previewEditAccounts,
+            onDismiss = {},
+            onSave = {},
+            onDelete = {}
+        )
+    }
+}
+
+@Preview(name = "2. Перевод - Тёмная", showBackground = true)
+@Composable
+private fun EditTransactionTransferDarkPreview() {
+    FinancetrackerTheme(darkTheme = true) {
+        EditTransactionContent(
+            transaction = previewTransferTransaction,
+            categories = previewEditCategories,
+            accounts = previewEditAccounts,
+            onDismiss = {},
+            onSave = {},
+            onDelete = {}
+        )
+    }
+}
+
+@Preview(name = "3. Исходный счёт удалён - Светлая", showBackground = true)
+@Composable
+private fun EditTransactionDeletedAccountPreview() {
+    FinancetrackerTheme(darkTheme = false) {
+        EditTransactionContent(
+            transaction = previewExpenseTransaction.copy(accountId = "deleted_acc"),
+            categories = previewEditCategories,
+            accounts = previewEditAccounts,
+            onDismiss = {},
+            onSave = {},
+            onDelete = {}
+        )
+    }
+}
