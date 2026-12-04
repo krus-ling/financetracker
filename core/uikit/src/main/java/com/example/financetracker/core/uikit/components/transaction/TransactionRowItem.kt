@@ -2,10 +2,12 @@ package com.example.financetracker.core.uikit.components.transaction
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.HorizontalDivider
@@ -13,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -21,7 +24,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.TransactionType
+import com.example.financetracker.core.uikit.components.account.AccountLabel
+import com.example.financetracker.core.uikit.components.account.TransferRouteTitle
 import com.example.financetracker.core.uikit.components.category.CategoryIcon
 import com.example.financetracker.core.uikit.components.icon.AppCircleIcon
 import com.example.financetracker.core.uikit.components.text.AmountText
@@ -43,6 +49,8 @@ fun TransactionRowItem(
     categoryIcon: ImageVector? = null,
     iconBackgroundColor: Color? = null,
     iconTint: Color? = null,
+    titleContent: (@Composable () -> Unit)? = null,
+    trailingSubtitle: (@Composable () -> Unit)? = null,
 ) {
 
     Row( // выстаивает все компоненты по горизонтали
@@ -76,19 +84,23 @@ fun TransactionRowItem(
                 .weight(1f)
                 .padding(horizontal = 12.dp),
             verticalArrangement = if (!categoryDetails.isNullOrBlank()) {
-                Arrangement.spacedBy(4.dp)
+                Arrangement.spacedBy(2.dp)
             } else {
                 Arrangement.Center
             }
         ) {
-            Text(
-                text = categoryName,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (titleContent != null) {
+                titleContent()
+            } else {
+                Text(
+                    text = categoryName,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             if (!categoryDetails.isNullOrBlank()) {
                 Text(
                     text = categoryDetails,
@@ -101,72 +113,109 @@ fun TransactionRowItem(
         }
 
         // Справа: сумма операции
-        AmountText(
-            amount = amount,
-            type = type,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-        )
+        Column(
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            AmountText(
+                amount = amount,
+                type = type,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+            )
+            if (trailingSubtitle != null) {
+                Box(
+                    modifier = Modifier.widthIn(max = 136.dp),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    trailingSubtitle()
+                }
+            }
+        }
+
     }
 }
 
 @Composable
 private fun TransactionPreviewList() {
+    val activeAcc = remember { Account(id = "1", name = "Тинькофф Black", balance = 15000.0) }
+    val trashAcc = remember { Account(id = "2", name = "Альфа-Банк", balance = 3000.0, isDeleted = true) }
+    val targetAcc = remember { Account(id = "3", name = "ВТБ", balance = 5000.0) }
+
     Column(modifier = Modifier.fillMaxWidth()) {
-        // 1. Расход с описанием
+        // 1. Расход с активным счётом и заметкой
         TransactionRowItem(
             categoryName = "Продукты",
-            categoryDetails = "Перекрёсток · Основная карта",
+            categoryDetails = "Перекрёсток на Ленина",
             amount = 2450.00,
             type = TransactionType.EXPENSE,
             iconRes = "ic_category_groceries",
+            trailingSubtitle = { AccountLabel(account = activeAcc) },
             onClick = {}
         )
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
 
-        // 2. Кафе
+        // 2. Расход со счётом в корзине
         TransactionRowItem(
             categoryName = "Кафе и рестораны",
-            categoryDetails = "Додо Пицца · Основная карта",
+            categoryDetails = null,
             amount = 890.00,
             type = TransactionType.EXPENSE,
             iconRes = "ic_category_cafe",
+            trailingSubtitle = { AccountLabel(account = trashAcc) },
             onClick = {}
         )
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
 
-        // 3. Перевод между счетами
+        // 3. Перевод между активными счетами с заметкой
         TransactionRowItem(
-            categoryName = "Перевод между счетами",
-            categoryDetails = "Основная карта -> Накопительный",
+            categoryName = "",
+            categoryDetails = "На подарок к дню рождения",
             amount = 15000.00,
             type = TransactionType.TRANSFER,
             categoryIcon = Icons.Default.SwapHoriz,
+            titleContent = {
+                TransferRouteTitle(
+                    sourceAccount = activeAcc,
+                    sourceNameSnapshot = null,
+                    targetAccount = targetAcc,
+                    targetNameSnapshot = null
+                )
+            },
             onClick = {}
         )
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
 
-        // 4. Доход с описанием
+        // 4. Перевод с удалённого счёта
+        TransactionRowItem(
+            categoryName = "",
+            categoryDetails = null,
+            amount = 5000.00,
+            type = TransactionType.TRANSFER,
+            categoryIcon = Icons.Default.SwapHoriz,
+            titleContent = {
+                TransferRouteTitle(
+                    sourceAccount = null,
+                    sourceNameSnapshot = "Сбербанк",
+                    targetAccount = targetAcc,
+                    targetNameSnapshot = null
+                )
+            },
+            onClick = {}
+        )
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+
+        // 5. Доход со счётом, удалённым навсегда
         TransactionRowItem(
             categoryName = "Зарплата",
-            categoryDetails = "Аванс за ноябрь · Основная карта",
+            categoryDetails = null,
             amount = 55000.00,
             type = TransactionType.INCOME,
             iconRes = "ic_category_salary",
-            onClick = {}
-        )
-
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-
-        // 5. Доход без описания (по центру)
-        TransactionRowItem(
-            categoryName = "Кешбэк",
-            categoryDetails = null,
-            amount = 1250.50,
-            type = TransactionType.INCOME,
-            iconRes = "ic_category_cashback",
+            trailingSubtitle = { AccountLabel(account = null, nameSnapshot = "Райффайзен") },
             onClick = {}
         )
     }

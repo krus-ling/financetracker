@@ -103,7 +103,8 @@ fun LazyListScope.transactionDayItems(
     accountsMap: Map<String, Account>,
     account: Account? = null,
     itemHorizontalPadding: Dp = 20.dp,
-    onTransactionClick: (Transaction) -> Unit = {}
+    onTransactionClick: (Transaction) -> Unit = {},
+    showTimeInsteadOfAccount: Boolean = false,
 ) {
     item(
         key = "header_${dayGroup.dateTitle}"
@@ -135,7 +136,8 @@ fun LazyListScope.transactionDayItems(
                 category = category,
                 account = txAccount,
                 targetAccount = txTargetAccount,
-                onClick = { onTransactionClick(transaction) }
+                onClick = { onTransactionClick(transaction) },
+                showTimeInsteadOfAccount = showTimeInsteadOfAccount,
             )
         }
     }

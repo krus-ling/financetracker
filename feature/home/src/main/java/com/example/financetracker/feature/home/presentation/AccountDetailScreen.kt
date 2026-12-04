@@ -353,6 +353,7 @@ fun AccountDetailScreen(
                             account = null,
                             itemHorizontalPadding = AccountDetailHorizontalPadding,
                             onTransactionClick = onTransactionClick,
+                            showTimeInsteadOfAccount = true,
                         )
                     }
                 }

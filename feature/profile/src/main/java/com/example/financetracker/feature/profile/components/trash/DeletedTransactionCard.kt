@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -21,12 +23,14 @@ import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
+import com.example.financetracker.core.uikit.components.account.AccountLabel
+import com.example.financetracker.core.uikit.components.account.TransferRouteTitle
 import com.example.financetracker.core.uikit.components.button.AppPrimaryButton
 import com.example.financetracker.core.uikit.components.button.AppSecondaryButton
 import com.example.financetracker.core.uikit.components.transaction.TransactionRowItem
-import com.example.financetracker.core.uikit.theme.Expense
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
-import com.example.financetracker.core.uikit.util.formatTransactionAccountName
+import com.example.financetracker.core.uikit.theme.TransferBlue
+import com.example.financetracker.core.uikit.theme.TransferSoft
 
 /**
  * Карточка мягко удалённой операции в корзине.
@@ -45,28 +49,7 @@ internal fun DeletedTransactionCard(
     onRestore: () -> Unit = {},
     onPurge: () -> Unit = {},
 ) {
-    val title = when(transaction.type) {
-        TransactionType.EXPENSE -> category?.name ?: "Расход"
-        TransactionType.INCOME -> category?.name ?: "Доход"
-        TransactionType.TRANSFER -> "Перевод"
-    }
 
-    val accountName = formatTransactionAccountName(account, transaction.accountNameSnapshot)
-    val accountRoute = if (transaction.type == TransactionType.TRANSFER) {
-        val targetName = formatTransactionAccountName(targetAccount, transaction.targetAccountNameSnapshot)
-        "$accountName → $targetName"
-    } else {
-        accountName
-    }
-
-    val details = buildString {
-        append(accountRoute)
-        val trimmedNote = transaction.note?.trim().orEmpty()
-        if (trimmedNote.isNotEmpty()) {
-            append(" · ")
-            append(trimmedNote)
-        }
-    }
 
     val isAccountPurged = account == null ||
             (transaction.type == TransactionType.TRANSFER && targetAccount == null)
@@ -77,6 +60,23 @@ internal fun DeletedTransactionCard(
         isAccountInTrash -> "Счёт в корзине — операция вернётся в общую историю"
         else -> null
     }
+    val note = transaction.note?.trim()?.takeIf { it.isNotEmpty() }
+    val rightSubtitle: @Composable () -> Unit = {
+        if (transaction.type == TransactionType.TRANSFER) {
+            Text(
+                text = "Перевод",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        } else {
+            AccountLabel(
+                account = account,
+                nameSnapshot = transaction.accountNameSnapshot
+            )
+        }
+    }
+    val isTransfer = transaction.type == TransactionType.TRANSFER
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -88,12 +88,40 @@ internal fun DeletedTransactionCard(
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             TransactionRowItem(
-                categoryName = title,
-                categoryDetails = details,
+                categoryName = category?.name ?: if (transaction.type == TransactionType.INCOME) {
+                    "Пополнение"
+                } else {
+                    "Разное"
+                },
+                categoryDetails = note,
                 amount = transaction.amount,
                 type = transaction.type,
-                iconRes = category?.iconRes,
-                onClick = {}
+                iconRes = if (isTransfer) {
+                    null
+                } else {
+                    category?.iconRes ?: if (transaction.type == TransactionType.INCOME) {
+                        "ic_category_salary"
+                    } else {
+                        "ic_category_other"
+                    }
+                },
+                categoryIcon = if (isTransfer) Icons.Default.SwapHoriz else null,
+                iconBackgroundColor = if (isTransfer) TransferSoft else null,
+                iconTint = if (isTransfer) TransferBlue else null,
+                onClick = {},
+                titleContent = if (isTransfer) {
+                    {
+                        TransferRouteTitle(
+                            sourceAccount = account,
+                            sourceNameSnapshot = transaction.accountNameSnapshot,
+                            targetAccount = targetAccount,
+                            targetNameSnapshot = transaction.targetAccountNameSnapshot
+                        )
+                    }
+                } else {
+                    null
+                },
+                trailingSubtitle = rightSubtitle
             )
 
             HorizontalDivider(
