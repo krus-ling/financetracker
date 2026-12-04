@@ -168,8 +168,8 @@ fun HomeScreenContent(
     val snackbarHostState = remember { SnackbarHostState() }
 
     /** Быстрый O(1) доступ к счетам и категориям по их уникальному id */
-    val accountsMap = remember(uiState.accounts) {
-        uiState.accounts.associateBy { it.id }
+    val accountsMap = remember(uiState.accounts, uiState.deletedAccounts) {
+        (uiState.accounts + uiState.deletedAccounts).associateBy { it.id }
     }
     val categoriesMap = remember(uiState.categories) {
         uiState.categories.associateBy { it.id }

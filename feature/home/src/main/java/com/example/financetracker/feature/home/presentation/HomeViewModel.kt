@@ -293,7 +293,7 @@ class HomeViewModel(
             if (restored) {
                 _transactionRevision.update { it + 1 }
             } else {
-                _errorState.update { "Сначала восстановите счет этой операции из корзины" }
+                _errorState.update { "Не удалось восстановить операцию" }
             }
         }
     }

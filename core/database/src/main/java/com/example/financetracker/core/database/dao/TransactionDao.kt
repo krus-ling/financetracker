@@ -19,9 +19,6 @@ interface TransactionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTransaction(transaction: TransactionEntity): Long
 
-    @Query("DELETE FROM transactions WHERE accountId = :accountId OR targetAccountId = :accountId")
-    suspend fun deleteTransactionsByAccountId(accountId: Long)
-
     // Мягкое удаление и восстановление связанных операций счёта
     @Query("UPDATE transactions SET isDeleted = 1 WHERE accountId = :accountId OR targetAccountId = :accountId")
     suspend fun softDeleteTransactionsByAccountId(accountId: Long)
@@ -76,6 +73,21 @@ interface TransactionDao {
 
     @Query("DELETE FROM transactions WHERE id = :id")
     suspend fun deletedTransactionById(id: Long)
+
+    @Query("UPDATE transactions SET accountNameSnapshot = :accountName WHERE accountId = :accountId")
+    suspend fun saveAccountNameSnapshot(accountId: Long, accountName: String)
+
+    @Query("UPDATE transactions SET targetAccountNameSnapshot = :accountName WHERE targetAccountId = :accountId")
+    suspend fun saveTargetAccountNameSnapshot(accountId: Long, accountName: String)
+
+    @Query(
+        """
+        DELETE FROM transactions
+        WHERE (accountId = :accountId OR targetAccountId = :accountId)
+          AND isDeleted = 1 AND deletedAt IS NULL
+    """
+    )
+    suspend fun deleteHiddenTransactionsByAccountId(accountId: Long)
 
     @Query("SELECT * FROM transactions WHERE isDeleted = 1 AND deletedAt IS NOT NULL ORDER BY deletedAt DESC")
     fun getDeletedTransactions(): Flow<List<TransactionEntity>>

@@ -47,4 +47,6 @@ data class TransactionEntity (
     val note: String? = null,
     val isDeleted: Boolean = false,
     val deletedAt: Long? = null,
+    val accountNameSnapshot: String? = null,
+    val targetAccountNameSnapshot: String? = null,
 )

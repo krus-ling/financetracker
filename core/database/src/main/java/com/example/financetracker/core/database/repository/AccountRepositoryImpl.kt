@@ -1,5 +1,7 @@
 package com.example.financetracker.core.database.repository
 
+import androidx.room.withTransaction
+import com.example.financetracker.core.database.AppDatabase
 import com.example.financetracker.core.database.dao.AccountDao
 import com.example.financetracker.core.database.dao.TransactionDao
 import com.example.financetracker.core.database.entity.AccountEntity
@@ -13,7 +15,8 @@ import kotlinx.coroutines.flow.map
 
 class AccountRepositoryImpl(
     private val accountDao: AccountDao,
-    private val transactionDao: TransactionDao
+    private val transactionDao: TransactionDao,
+    private val appDatabase: AppDatabase
 ) : AccountRepository {
     override fun getAllAccounts(): Flow<List<Account>> {
         return accountDao.getAllAccounts().map { entities ->
@@ -106,9 +109,18 @@ class AccountRepositoryImpl(
         transactionDao.restoreTransactionsByAccountId(accountId)
     }
 
-    override suspend fun purgeAccount(id: String) {
-        val accountId = id.toLongOrNull() ?: return
-        transactionDao.deleteTransactionsByAccountId(accountId)
+    override suspend fun purgeAccount(id: String) = appDatabase.withTransaction {
+        val accountId = id.toLongOrNull() ?: return@withTransaction
+        val account = accountDao.getAccountById(accountId) ?: return@withTransaction
+
+        // 1. Сохраняем снимок названия счета у всех связанных операций
+        transactionDao.saveAccountNameSnapshot(accountId, account.name)
+        transactionDao.saveTargetAccountNameSnapshot(accountId, account.name)
+
+        // 2. Удаляем только скрытые вместе со счетом операции (оставленные в истории выживают)
+        transactionDao.deleteHiddenTransactionsByAccountId(accountId)
+
+        // 3. Удаляем счет - ForeignKey(SET_NULL) обнулит FK у выживших операций
         accountDao.deleteAccountById(accountId)
     }
 

@@ -26,6 +26,7 @@ import com.example.financetracker.core.uikit.components.button.AppSecondaryButto
 import com.example.financetracker.core.uikit.components.transaction.TransactionRowItem
 import com.example.financetracker.core.uikit.theme.Expense
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
+import com.example.financetracker.core.uikit.util.formatTransactionAccountName
 
 /**
  * Карточка мягко удалённой операции в корзине.
@@ -50,10 +51,12 @@ internal fun DeletedTransactionCard(
         TransactionType.TRANSFER -> "Перевод"
     }
 
+    val accountName = formatTransactionAccountName(account, transaction.accountNameSnapshot)
     val accountRoute = if (transaction.type == TransactionType.TRANSFER) {
-        "${account?.name ?: "Счет"} → ${targetAccount?.name ?: "Счет"}"
+        val targetName = formatTransactionAccountName(targetAccount, transaction.targetAccountNameSnapshot)
+        "$accountName → $targetName"
     } else {
-        account?.name ?: "Счет"
+        accountName
     }
 
     val details = buildString {
@@ -65,7 +68,15 @@ internal fun DeletedTransactionCard(
         }
     }
 
+    val isAccountPurged = account == null ||
+            (transaction.type == TransactionType.TRANSFER && targetAccount == null)
     val isAccountInTrash = account?.isDeleted == true || targetAccount?.isDeleted == true
+
+    val accountStatusHint = when {
+        isAccountPurged -> "Счёт удалён — операция вернётся в общую историю"
+        isAccountInTrash -> "Счёт в корзине — операция вернётся в общую историю"
+        else -> null
+    }
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -104,11 +115,11 @@ internal fun DeletedTransactionCard(
                     )
                 }
 
-                if (isAccountInTrash) {
+                if (accountStatusHint != null) {
                     Text(
-                        text = "Счёт в корзине — сначала восстановите счёт",
+                        text = accountStatusHint,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Expense
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 

@@ -48,7 +48,7 @@ class TransactionRepositoryTest {
             .build()
 
         transactionRepo = TransactionRepositoryImpl(db, db.transactionDao(), db.accountDao())
-        accountRepo = AccountRepositoryImpl(db.accountDao(), db.transactionDao())
+        accountRepo = AccountRepositoryImpl(db.accountDao(), db.transactionDao(), db)
 
         accountAId = db.accountDao().insertAccount(
             AccountEntity(
@@ -223,7 +223,7 @@ class TransactionRepositoryTest {
     }
 
     @Test
-    fun restoreAccount_doesNotResurrectManuallyDeletedTransaction_andRestoreTxBlockedWhenAccountDeleted() = runBlocking {
+    fun restoreAccount_doesNotResurrectManuallyDeletedTransaction() = runBlocking {
         val tx1 = Transaction(
             id = "0",
             amount = 300.0,
@@ -258,14 +258,10 @@ class TransactionRepositoryTest {
         // 3. Мягко удаляем Счёт А вместе с его операциями
         accountRepo.deleteAccount(accountAId.toString(), deleteTransactions = true)
 
-        // 4. Попытка восстановить tx1, пока Счёт А в корзине, должна вернуть false
-        val restoreTx1WhileAccountDeleted = transactionRepo.restoreTransaction(tx1Id.toString())
-        assertFalse(restoreTx1WhileAccountDeleted)
-
-        // 5. Восстанавливаем Счёт А
+        // 4. Восстанавливаем Счёт А
         accountRepo.restoreAccount(accountAId.toString())
 
-        // 6. Проверяем результаты после восстановления счёта:
+        // 5. Проверяем результаты после восстановления счёта:
         // Активные операции счёта содержат только tx2
         val activeTransactions = transactionRepo.getTransactionsByAccountId(accountAId.toString(), 10)
         assertTrue(activeTransactions.any { it.id == tx2Id.toString() })
@@ -312,6 +308,94 @@ class TransactionRepositoryTest {
         // Баланс Счёта А остался 10 000.0 (не изменился повторно)
         val balanceAfterPurge = accountRepo.getAccountById(accountAId)?.balance
         assertEquals(10000.0, balanceAfterPurge ?: 0.0, 0.001)
+    }
+
+    @Test
+    fun restoreTransaction_whenAccountInTrash_restoresAndRecalculatesBalance() = runBlocking {
+        val txId = transactionRepo.addTransaction(
+            Transaction(
+                id = "0",
+                amount = 300.0,
+                type = TransactionType.EXPENSE,
+                categoryId = expenseCategoryId.toString(),
+                accountId = accountAId.toString(),
+                dateTime = System.currentTimeMillis()
+            )
+        )
+        // Удаляем Счёт А без удаления операций (баланс 9 700)
+        accountRepo.deleteAccount(accountAId.toString(), deleteTransactions = false)
+
+        // Удаляем операцию вручную -> баланс счёта в корзине становится 10 000
+        transactionRepo.deleteTransaction(txId.toString())
+        assertEquals(10_000.0, accountRepo.getAccountById(accountAId)?.balance ?: 0.0, 0.001)
+
+        // Восстанавливаем операцию -> разрешено, баланс снова 9 700
+        val restored = transactionRepo.restoreTransaction(txId.toString())
+        assertTrue(restored)
+        assertEquals(9_700.0, accountRepo.getAccountById(accountAId)?.balance ?: 0.0, 0.001)
+    }
+
+    @Test
+    fun purgeAccount_savesNameSnapshot_deletesHiddenOnly_andKeepsTransferBalanceAccurate() = runBlocking {
+        val activeExpenseId = transactionRepo.addTransaction(
+            Transaction(
+                id = "0",
+                amount = 500.0,
+                type = TransactionType.EXPENSE,
+                categoryId = expenseCategoryId.toString(),
+                accountId = accountAId.toString(),
+                dateTime = System.currentTimeMillis()
+            )
+        )
+        val transferId = transactionRepo.addTransaction(
+            Transaction(
+                id = "0",
+                amount = 1_000.0,
+                type = TransactionType.TRANSFER,
+                categoryId = "",
+                accountId = accountAId.toString(),
+                targetAccountId = accountBId.toString(),
+                dateTime = System.currentTimeMillis()
+            )
+        )
+        // Скрытая вместе со счётом операция (isDeleted = true, deletedAt = null)
+        val hiddenId = db.transactionDao().insertTransaction(
+            com.example.financetracker.core.database.entity.TransactionEntity(
+                accountId = accountAId,
+                categoryId = expenseCategoryId,
+                amount = 200.0,
+                type = TransactionType.EXPENSE,
+                isDeleted = true,
+                deletedAt = null
+            )
+        )
+        // Баланс живого Счёта Б = 5 000 + 1 000 = 6 000
+        assertEquals(6_000.0, accountRepo.getAccountById(accountBId)?.balance ?: 0.0, 0.001)
+
+        // Окончательно удаляем Счёт А
+        accountRepo.purgeAccount(accountAId.toString())
+
+        // 1. Скрытая операция удалена физически
+        assertNull(db.transactionDao().getTransactionById(hiddenId))
+
+        // 2. Активный расход выжил со снимком имени и accountId == null
+        val survivedExpense = db.transactionDao().getTransactionById(activeExpenseId)
+        assertNull(survivedExpense?.accountId)
+        assertEquals("Счёт А", survivedExpense?.accountNameSnapshot)
+
+        // 3. Перевод выжил: accountId == null, snapshot == "Счёт А", targetAccountId == accountBId
+        val survivedTransfer = db.transactionDao().getTransactionById(transferId)
+        assertNull(survivedTransfer?.accountId)
+        assertEquals("Счёт А", survivedTransfer?.accountNameSnapshot)
+        assertEquals(accountBId, survivedTransfer?.targetAccountId)
+        assertNull(survivedTransfer?.targetAccountNameSnapshot)
+
+        // 4. Удаление и восстановление такого перевода корректно пересчитывает баланс живого Счёта Б
+        transactionRepo.deleteTransaction(transferId.toString())
+        assertEquals(5_000.0, accountRepo.getAccountById(accountBId)?.balance ?: 0.0, 0.001)
+
+        assertTrue(transactionRepo.restoreTransaction(transferId.toString()))
+        assertEquals(6_000.0, accountRepo.getAccountById(accountBId)?.balance ?: 0.0, 0.001)
     }
 
     @After

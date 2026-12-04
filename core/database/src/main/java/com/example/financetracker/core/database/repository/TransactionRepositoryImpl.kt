@@ -78,7 +78,9 @@ class TransactionRepositoryImpl(
             categoryId = if (isTransfer) null else transaction.categoryId.toLongOrNull(),
             targetAccountId = if (isTransfer) transaction.targetAccountId?.toLongOrNull() else null,
             isDeleted = false,
-            deletedAt = null
+            deletedAt = null,
+            accountNameSnapshot = null,
+            targetAccountNameSnapshot = null,
         )
 
         val newAccountId = newEntity.accountId ?: return@withTransaction
@@ -111,16 +113,6 @@ class TransactionRepositoryImpl(
         val entity = transactionDao.getTransactionById(txId) ?: return@withTransaction false
         if (!entity.isDeleted || entity.deletedAt == null) return@withTransaction false
 
-        entity.accountId?.let { accountId ->
-            val sourceAccount = accountDao.getAccountById(accountId)
-            if (sourceAccount == null || sourceAccount.isDeleted) return@withTransaction false
-        }
-        if (entity.type == TransactionType.TRANSFER) {
-            val targetId = entity.targetAccountId ?: return@withTransaction false
-            val targetAccount = accountDao.getAccountById(targetId)
-            if (targetAccount == null || targetAccount.isDeleted) return@withTransaction false
-        }
-
         transactionDao.restoreTransaction(txId)
         applyBalanceDelta(entity, sign = 1)
         true
@@ -142,15 +134,17 @@ class TransactionRepositoryImpl(
 
     // Применяет операцию к балансу
     private suspend fun applyBalanceDelta(entity: TransactionEntity, sign: Int) {
-        val accountId = entity.accountId ?: return
         val delta = entity.amount * sign
         when (entity.type) {
-            TransactionType.EXPENSE -> accountDao.updateBalance(accountId, -delta)
-            TransactionType.INCOME -> accountDao.updateBalance(accountId, delta)
+            TransactionType.EXPENSE ->{
+                entity.accountId?.let { accountDao.updateBalance(it, -delta) }
+            }
+            TransactionType.INCOME -> {
+                entity.accountId?.let { accountDao.updateBalance(it, delta) }
+            }
             TransactionType.TRANSFER -> {
-                accountDao.updateBalance(accountId, -delta)
-                entity.targetAccountId?.let { targetId ->
-                    accountDao.updateBalance(targetId, delta)
+                entity.accountId?.let { accountDao.updateBalance(it, -delta) }
+                entity.targetAccountId?.let { accountDao.updateBalance(it, delta)
                 }
             }
         }

@@ -263,7 +263,7 @@ private fun TrashScreenContent(
         PurgeConfirmDialog(
             title = "Удалить счёт навсегда?",
             description = "Счёт «${account.name}» будет полностью удалён из памяти устройства.",
-            warningText = "Связанные с этим счётом операции также будут безвозвратно удалены. Это действие нельзя отменить.",
+            warningText = "Скрытые операции этого счёта будут удалены безвозвратно, а оставленные в истории сохранят его название. Это действие нельзя отменить.",
             onDismiss = { accountToPurge = null },
             onConfirm = {
                 onPurgeAccount(account.id)

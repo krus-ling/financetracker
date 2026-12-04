@@ -26,7 +26,8 @@ val databaseModule = module {
     single<AccountRepository> {
         AccountRepositoryImpl(
             accountDao = get(),
-            transactionDao = get()
+            transactionDao = get(),
+            appDatabase = get()
         )
     }
     single<TransactionRepository> {

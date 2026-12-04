@@ -14,6 +14,7 @@ import com.example.financetracker.core.uikit.components.account.getIconRes
 import com.example.financetracker.core.uikit.components.transaction.TransactionRowItem
 import com.example.financetracker.core.uikit.theme.TransferBlue
 import com.example.financetracker.core.uikit.theme.TransferSoft
+import com.example.financetracker.core.uikit.util.formatTransactionAccountName
 
 @Composable
 fun HomeAccountCard(
@@ -40,8 +41,10 @@ fun HomeTransactionRow(
     modifier: Modifier = Modifier,
     targetAccount: Account? = null,
 ) {
-    val accountName = account?.name ?: "Счёт удален"
-    val targetAccountName = targetAccount?.name
+    val accountName = formatTransactionAccountName(account, transaction.accountNameSnapshot)
+    val targetAccountName = if (transaction.type == TransactionType.TRANSFER) {
+        formatTransactionAccountName(targetAccount, transaction.targetAccountNameSnapshot)
+    } else null
     val note = transaction.note?.trim()
 
     val title: String
