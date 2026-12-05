@@ -19,7 +19,8 @@ val homeModule = module {
             transactionRepository = get(),
             categoryRepository = get(),
             keywordRepository = get(),
-            textEmbedder = get()
+            textEmbedder = get(),
+            userPreferencesRepository = get(),
         )
     }
 }

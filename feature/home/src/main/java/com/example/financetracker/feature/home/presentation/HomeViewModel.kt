@@ -14,6 +14,7 @@ import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionDayGroup
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.model.repository.KeywordRepository
+import com.example.financetracker.core.model.repository.UserPreferencesRepository
 import com.example.financetracker.feature.home.domain.parser.extractor.KeywordExtractor
 import com.example.financetracker.feature.home.util.DateTimeUtils
 import com.example.financetracker.feature.home.util.groupTransactionByDay
@@ -54,6 +55,7 @@ class HomeViewModel(
     private val categoryRepository: CategoryRepository,
     private val keywordRepository: KeywordRepository,
     private val textEmbedder: TextEmbedder = FastTextCharEmbedder(),
+    private val userPreferencesRepository: UserPreferencesRepository
 ) : ViewModel() {
 
     // =========================================================================
@@ -140,9 +142,10 @@ class HomeViewModel(
 
     private val errorAndRevisionFlow = combine(
         _errorState,
-        _transactionRevision
-    ) { error, revision ->
-        error to revision
+        _transactionRevision,
+        userPreferencesRepository.isBalanceHidden.catch { emit(false) }
+    ) { error, revision, isBalanceHidden ->
+        Triple(error, revision, isBalanceHidden)
     }
 
     // =========================================================================
@@ -156,7 +159,7 @@ class HomeViewModel(
         catalogAndMemoryFlow,
         monthlySummaryFlow,
         errorAndRevisionFlow
-    ) { (accounts, deletedAccounts, deletedTransactions), paging, (categories, catKeywords, accAliases), summary, (error, revision) ->
+    ) { (accounts, deletedAccounts, deletedTransactions), paging, (categories, catKeywords, accAliases), summary, (error, revision, isBalanceHidden) ->
         val totalBalance = accounts.sumOf { it.balance }
         HomeUiState(
             isLoading = false,
@@ -176,6 +179,7 @@ class HomeViewModel(
             learnedAccountAliases = accAliases,
             deletedTransactions = deletedTransactions,
             transactionRevision = revision,
+            isBalanceHidden = isBalanceHidden,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -307,6 +311,13 @@ class HomeViewModel(
     fun purgeAllDeletedTransactions() {
         viewModelScope.launch(errorHandler) {
             transactionRepository.purgeAllDeletedTransactions()
+        }
+    }
+
+    fun toggleBalanceVisibility() {
+        val newHidden = !uiState.value.isBalanceHidden
+        viewModelScope.launch(errorHandler) {
+            userPreferencesRepository.setBalanceHidden(newHidden)
         }
     }
 

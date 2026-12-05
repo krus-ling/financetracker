@@ -56,6 +56,7 @@ fun TransactionListRow(
     targetAccount: Account? = null,
     trailingMode: TransactionTrailingMode = TransactionTrailingMode.ACCOUNT,
     onClick: (() -> Unit)? = null,
+    isAmountHidden: Boolean = false,
 ) {
     val note = transaction.note?.trim()?.takeIf { it.isNotEmpty() }
     val isTransfer = transaction.type == TransactionType.TRANSFER
@@ -135,7 +136,8 @@ fun TransactionListRow(
         } else {
             null
         },
-        trailingSubtitle = rightSubtitle
+        trailingSubtitle = rightSubtitle,
+        isAmountHidden = isAmountHidden,
     )
 }
 

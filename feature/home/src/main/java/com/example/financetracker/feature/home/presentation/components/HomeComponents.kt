@@ -11,7 +11,8 @@ import com.example.financetracker.core.uikit.components.account.getIconRes
 fun HomeAccountCard(
     account: Account,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isBalanceHidden: Boolean = false
 ) {
     AccountCardItem(
         title = account.name,
@@ -19,6 +20,7 @@ fun HomeAccountCard(
         accountIcon = account.type.getIconRes(),
         isDefault = account.isDefault,
         modifier = modifier,
-        onClick = onClick
+        onClick = onClick,
+        isBalanceHidden = isBalanceHidden,
     )
 }

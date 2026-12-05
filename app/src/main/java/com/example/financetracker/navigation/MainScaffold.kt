@@ -141,6 +141,7 @@ fun MainScaffold(
         onToggleDefaultAccount = { id, isDefault ->
             homeViewModel.setDefaultAccount(id, isDefault)
         },
+        onToggleBalanceVisibility = { homeViewModel.toggleBalanceVisibility() },
         onLearnFromFastInput = { rawText, categoryId, accountId, catChanged, accChanged ->
             homeViewModel.learnFromFastInput(rawText, categoryId, accountId, catChanged, accChanged)
         },
@@ -178,6 +179,7 @@ fun MainScaffoldContent(
     onToggleDefaultAccount: (String, Boolean) -> Unit = { _, _ -> },
     onLearnFromFastInput: (String, String?, String?, Boolean, Boolean) -> Unit = { _, _, _, _, _ -> },
     onParseFastInput: (suspend (text: String, defaultAccountId: String?) -> ParsedTransactionDraft)? = null,
+    onToggleBalanceVisibility: () -> Unit = {},
     onClearError: () -> Unit = {}
 ) {
 
@@ -252,6 +254,7 @@ fun MainScaffoldContent(
                         showQuickAdd = true
                     },
                     onTransactionClick = { editingTransaction = it },
+                    onToggleBalanceVisibility = onToggleBalanceVisibility,
                 )
             }
 
@@ -455,6 +458,7 @@ private fun MainTabsContent(
     onOpenTrash: () -> Unit,
     onAddTransactionClick: () -> Unit,
     onTransactionClick: (Transaction) -> Unit,
+    onToggleBalanceVisibility: () -> Unit,
 ) {
     // Пейджер для горизонтального свайпа между тремя вкладками
     val pagerState = rememberPagerState(
@@ -522,6 +526,7 @@ private fun MainTabsContent(
                     onLoadMore = onLoadMore,
                     onClearError = onClearError,
                     onTransactionsClick = onTransactionClick,
+                    onToggleBalanceVisibility = onToggleBalanceVisibility,
                 )
 
                 1 -> AnalyticsScreen(

@@ -33,6 +33,12 @@
 - [x] Декомпозиция экрана корзины в пакет `feature/profile/components/trash/` (`DeletedAccountCard`, `DeletedTransactionCard`, единый `PurgeConfirmDialog` с модификатором `internal`), вынос `TrashEmptyState` и добавление `@Preview` для всех компонентов.
 - [x] Улучшение UI-темы, кнопок и UX корзины: расширение `Theme.kt` семантическими токенами (`error`/`errorContainer`, `secondaryContainer` для тёмной темы, `MaterialTheme.appColors` через `CompositionLocalProvider` без `isDark`-проверок), добавление `leadingIcon` в `AppPrimaryButton`/`AppSecondaryButton` и новой `AppDangerButton`; унификация всех лент и превью операций через `TransactionListRow` (`TransactionTrailingMode.ACCOUNT/TIME/DATE`) в `:core:uikit` (`HomeScreen`, `AccountDetailScreen`, «Дежавю» в `AddAccount`, `DeletedAccountCard` и `DeletedTransactionCard`); раскрывающиеся карточки корзины в едином стиле (`surfaceVariant`-инсеты, `TrashCardActionsRow`, клик по шапке без ripple) и массовая очистка активной вкладки корзины (`purgeAllDeletedAccounts` / `purgeAllDeletedTransactions`).
 
+### 5. Финализация и закрытие хвостов итерации (`:core:model`, `:core:database`, `:core:uikit`, `:feature:home`, `:app`, `docs/`)
+- [x] Обёртка составных операций `AccountRepositoryImpl` (`checkAndSeedDefaultAccount`, `createAccount`, `updateAccount`, `deleteAccount`, `restoreAccount`) в `appDatabase.withTransaction`.
+- [x] Удаление неиспользуемой кнопки «Все операции» и мёртвого колбэка `onViewAllTransactions` с `HomeScreen` (до реализации экрана поиска и фильтров в Итерации 7).
+- [x] Персистентное скрытие баланса и всех сумм на Главной («глазик»): подключение `androidx.datastore:datastore-preferences` (`1.3.0`), `UserPreferencesRepository` / `UserPreferencesRepositoryImpl`, поддержка `isHidden` / `isBalanceHidden` / `isAmountHidden` в `:core:uikit` (`AmountText`, `AccountBalanceCard`, `AccountCardItem`, `DateHeader`, `TransactionRowItem`, `TransactionListRow`) и проброс через `HomeViewModel` / `MainScaffold` / `HomeScreen` (без скрытия на `AccountDetailScreen`, с сохранением состояния после перезапуска и возврата назад).
+- [x] Актуализация проектной документации (`README.md`, `PROJECT_STRUCTURE.md`, `docs/app-architecture.md`, `docs/database-architecture.md`, `docs/uikit-components.md`).
+
 ---
 
 ## 🛠 Технологические решения и архитектурные находки

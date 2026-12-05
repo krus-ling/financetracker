@@ -29,6 +29,9 @@ dependencies {
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
 
+    // DataStore
+    implementation(libs.androidx.datastore.preferences)
+
     // Koin
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.android)

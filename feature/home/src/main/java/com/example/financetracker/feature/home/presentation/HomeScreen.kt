@@ -1,6 +1,5 @@
 package com.example.financetracker.feature.home.presentation
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -85,7 +85,6 @@ private val SnackbarBottomClearance = 80.dp
  * @param onAccountClick Вызывается при нажатии на карточку счёта для перехода к экрану деталей.
  * @param modifier Модификатор контейнера.
  * @param contentPadding Внешние отступы (например, от системных баров или Scaffold).
- * @param onViewAllTransactions Переход на полный экран истории операций.
  * @param onTransactionsClick Вызывается при нажатии на строку операции в ленте.
  * @param viewModel Экземпляр [HomeViewModel], по умолчанию предоставляется через Koin.
  */
@@ -94,7 +93,6 @@ fun HomeScreen(
     onAccountClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
-    onViewAllTransactions: () -> Unit = {},
     onTransactionsClick: (Transaction) -> Unit = {},
     viewModel: HomeViewModel = koinViewModel()
 ) {
@@ -108,12 +106,12 @@ fun HomeScreen(
             viewModel.createAccount(name, initialBalance, isDefault = isDefault, type = type)
         },
         onAccountClick = onAccountClick,
-        onViewAllTransactions = onViewAllTransactions,
         onTransactionsClick = onTransactionsClick,
         onCheckDeletedAccount = { viewModel.findDeletedAccountByName(it) },
         onRestoreDeletedAccount = { viewModel.restoreAccount(it) },
         onPurgeDeletedAccount = { viewModel.purgeAccount(it) },
         onGetAccountTransactions = { id -> viewModel.getAccountTransactions(id, 100) },
+        onToggleBalanceVisibility = { viewModel.toggleBalanceVisibility() },
         onClearError = { viewModel.clearError() },
         onLoadMore = { viewModel.loadMoreTransactions() },
     )
@@ -137,12 +135,12 @@ fun HomeScreenContent(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     onAddAccount: (name: String, initialBalance: Double, isDefault: Boolean, type: AccountType) -> Unit = { _, _, _, _ -> },
     onAccountClick: (String) -> Unit = {},
-    onViewAllTransactions: () -> Unit = {},
     onTransactionsClick: (Transaction) -> Unit = {},
     onCheckDeletedAccount: (suspend (String) -> Account?)? = null,
     onRestoreDeletedAccount: ((String) -> Unit)? = null,
     onPurgeDeletedAccount: ((String) -> Unit)? = null,
     onGetAccountTransactions: (suspend (String) -> List<Transaction>)? = null,
+    onToggleBalanceVisibility: () -> Unit = {},
     onClearError: () -> Unit = {},
     onLoadMore: () -> Unit = {}
 ) {
@@ -238,17 +236,26 @@ fun HomeScreenContent(
                         AccountBalanceCard(
                             title = "Общий баланс",
                             balance = uiState.totalBalance,
+                            isHidden = uiState.isBalanceHidden,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = HomeScreenHorizontalPadding, vertical = 8.dp),
                             trailingContent = {
                                 IconButton(
-                                    onClick = { /* TODO скрытие баланса */},
+                                    onClick = onToggleBalanceVisibility,
                                     modifier = Modifier.size(24.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Outlined.Visibility,
-                                        contentDescription = "Скрыть баланс",
+                                        imageVector = if (uiState.isBalanceHidden) {
+                                            Icons.Outlined.VisibilityOff
+                                        } else {
+                                            Icons.Outlined.Visibility
+                                        },
+                                        contentDescription = if (uiState.isBalanceHidden) {
+                                            "Показать баланс"
+                                        } else {
+                                            "Скрыть баланс"
+                                        },
                                         tint = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
                                     )
                                 }
@@ -269,14 +276,14 @@ fun HomeScreenContent(
                             cardSpacing = AccountCardSpacing,
                             horizontalPadding = HomeScreenHorizontalPadding,
                             onAccountClick = onAccountClick,
-                            onAddAccountClick = { showAddAccountSheet = true }
+                            onAddAccountClick = { showAddAccountSheet = true },
+                            isBalanceHidden = uiState.isBalanceHidden,
                         )
                     }
 
                     // Заголовок ленты операций
                     item {
                         HomeTransactionsHeader(
-                            onViewAllClick = onViewAllTransactions,
                             horizontalPadding = HomeScreenHorizontalPadding
                         )
                     }
@@ -296,7 +303,8 @@ fun HomeScreenContent(
                                     categoriesMap = categoriesMap,
                                     accountsMap = accountsMap,
                                     onTransactionClick = onTransactionsClick,
-                                    itemHorizontalPadding = HomeScreenHorizontalPadding
+                                    itemHorizontalPadding = HomeScreenHorizontalPadding,
+                                    isAmountHidden = uiState.isBalanceHidden
                                 )
                             }
                         }
@@ -416,7 +424,8 @@ private fun HomeAccountsSection(
     horizontalPadding: Dp,
     onAccountClick: (String) -> Unit,
     onAddAccountClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isBalanceHidden: Boolean = false,
 ) {
     Column(modifier = modifier) {
         Text(
@@ -433,7 +442,8 @@ private fun HomeAccountsSection(
                 HomeAccountCard(
                     account = account,
                     modifier = Modifier.width(cardWidth),
-                    onClick = { onAccountClick(account.id) }
+                    onClick = { onAccountClick(account.id) },
+                    isBalanceHidden = isBalanceHidden,
                 )
             }
             item {
@@ -449,13 +459,11 @@ private fun HomeAccountsSection(
 /**
  * Заголовок ленты последних операций со ссылкой перехода ко всей истории.
  *
- * @param onViewAllClick Колбэк нажатия на кнопку «Все операции».
  * @param horizontalPadding Горизонтальный отступ заголовка.
  * @param modifier Модификатор контейнера строки.
  */
 @Composable
 private fun HomeTransactionsHeader(
-    onViewAllClick: () -> Unit,
     horizontalPadding: Dp,
     modifier: Modifier = Modifier
 ) {
@@ -467,16 +475,9 @@ private fun HomeTransactionsHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "Последние операции",
+            text = "История",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            text = "Все операции",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.clickable(onClick = onViewAllClick)
         )
     }
 }

@@ -50,6 +50,7 @@ fun TransactionRowItem(
     iconTint: Color? = null,
     titleContent: (@Composable () -> Unit)? = null,
     trailingSubtitle: (@Composable () -> Unit)? = null,
+    isAmountHidden: Boolean = false,
 ) {
 
     Row(
@@ -119,7 +120,8 @@ fun TransactionRowItem(
             AmountText(
                 amount = amount,
                 type = type,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                isHidden = isAmountHidden,
             )
             if (trailingSubtitle != null) {
                 Box(

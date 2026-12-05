@@ -28,7 +28,7 @@ class AccountRepositoryImpl(
         return accountDao.getAccountById(id)?.toDomain()
     }
 
-    override suspend fun checkAndSeedDefaultAccount() {
+    override suspend fun checkAndSeedDefaultAccount() = appDatabase.withTransaction {
         if (accountDao.getCount() == 0) {
             accountDao.insertAccount(
                 AccountEntity(
@@ -54,13 +54,13 @@ class AccountRepositoryImpl(
         currency: String,
         isDefault: Boolean,
         type: AccountType,
-    ): Long {
+    ): Long = appDatabase.withTransaction {
         val isFirst = accountDao.getCount() == 0
         val shouldBeDefault = isDefault || isFirst
         if (shouldBeDefault) {
             accountDao.clearDefaultAccount()
         }
-        return accountDao.insertAccount(
+        return@withTransaction accountDao.insertAccount(
             AccountEntity(
                 name = name,
                 balance = initialBalance,
@@ -71,7 +71,7 @@ class AccountRepositoryImpl(
         )
     }
 
-    override suspend fun updateAccount(account: Account) {
+    override suspend fun updateAccount(account: Account) = appDatabase.withTransaction {
         if (account.isDefault) {
             accountDao.clearDefaultAccount()
         }
@@ -84,10 +84,12 @@ class AccountRepositoryImpl(
 
     override suspend fun deleteAccount(id: String, deleteTransactions: Boolean) {
         val accountId = id.toLongOrNull() ?: return
-        if (deleteTransactions) {
-            transactionDao.softDeleteTransactionsByAccountId(accountId)
+        appDatabase.withTransaction {
+            if (deleteTransactions) {
+                transactionDao.softDeleteTransactionsByAccountId(accountId)
+            }
+            accountDao.softDeleteAccount(accountId)
         }
-        accountDao.softDeleteAccount(accountId)
     }
 
     override fun getDeletedAccounts(): Flow<List<Account>> {
@@ -105,8 +107,10 @@ class AccountRepositoryImpl(
 
     override suspend fun restoreAccount(id: String) {
         val accountId = id.toLongOrNull() ?: return
-        accountDao.restoreAccount(accountId)
-        transactionDao.restoreTransactionsByAccountId(accountId)
+        appDatabase.withTransaction {
+            accountDao.restoreAccount(accountId)
+            transactionDao.restoreTransactionsByAccountId(accountId)
+        }
     }
 
     override suspend fun purgeAccount(id: String) = appDatabase.withTransaction {

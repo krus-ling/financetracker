@@ -61,6 +61,7 @@ fun TransactionDayGroupView(
     headerHorizontalPadding: Dp = 0.dp,
     trailingMode: TransactionTrailingMode = TransactionTrailingMode.ACCOUNT,
     onTransactionClick: ((Transaction) -> Unit)? = null,
+    isAmountHidden: Boolean = false
 ) {
     Column(
         modifier = modifier.fillMaxWidth()
@@ -69,7 +70,8 @@ fun TransactionDayGroupView(
         DateHeader(
             title = dayGroup.dateTitle,
             dailyTotal = dayGroup.dailyTotal,
-            horizontalPadding = headerHorizontalPadding
+            horizontalPadding = headerHorizontalPadding,
+            isAmountHidden = isAmountHidden,
         )
 
         // Карточки операций
@@ -91,7 +93,8 @@ fun TransactionDayGroupView(
                     account = txAccount,
                     targetAccount = txTargetAccount,
                     trailingMode = trailingMode,
-                    onClick = onTransactionClick?.let { click -> { click(transaction) } }
+                    onClick = onTransactionClick?.let { click -> { click(transaction) } },
+                    isAmountHidden = isAmountHidden,
                 )
             }
         }
@@ -109,6 +112,7 @@ fun LazyListScope.transactionDayItems(
     itemHorizontalPadding: Dp = 20.dp,
     onTransactionClick: (Transaction) -> Unit = {},
     trailingMode: TransactionTrailingMode = TransactionTrailingMode.ACCOUNT,
+    isAmountHidden: Boolean = false,
 ) {
     item(
         key = "header_${dayGroup.dateTitle}"
@@ -116,7 +120,8 @@ fun LazyListScope.transactionDayItems(
         DateHeader(
             title = dayGroup.dateTitle,
             dailyTotal = dayGroup.dailyTotal,
-            horizontalPadding = itemHorizontalPadding
+            horizontalPadding = itemHorizontalPadding,
+            isAmountHidden = isAmountHidden,
         )
     }
 
@@ -142,7 +147,8 @@ fun LazyListScope.transactionDayItems(
                 account = txAccount,
                 targetAccount = txTargetAccount,
                 onClick = { onTransactionClick(transaction) },
-                trailingMode = trailingMode
+                trailingMode = trailingMode,
+                isAmountHidden = isAmountHidden
             )
         }
     }
