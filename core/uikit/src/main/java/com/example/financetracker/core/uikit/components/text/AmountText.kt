@@ -31,6 +31,7 @@ fun AmountText(
     modifier: Modifier = Modifier,
     style: TextStyle = TextStyle.Default,
     currencySymbol: String = "₽",
+    isHidden: Boolean = false,
     color: Color = Color.Unspecified
 ) {
     val formattedNumber = remember(amount) {
@@ -67,7 +68,11 @@ fun AmountText(
         }
     }
 
-    val displayText = "$prefix$formattedNumber $currencySymbol"
+    val displayText = if (isHidden) {
+        "•••• $currencySymbol"
+    } else {
+        "$prefix$formattedNumber $currencySymbol"
+    }
 
     Text(
         text = displayText,
@@ -127,7 +132,8 @@ fun AmountTextDarkPreview() {
             )
             AmountText(
                 amount = 45200.0,
-                type = null
+                type = null,
+                isHidden = true
             )
         }
     }

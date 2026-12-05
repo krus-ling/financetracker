@@ -25,6 +25,8 @@ import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionDayGroup
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.text.DateHeader
+import com.example.financetracker.core.uikit.components.transaction.TransactionListRow
+import com.example.financetracker.core.uikit.components.transaction.TransactionTrailingMode
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import kotlin.collections.get
 
@@ -57,7 +59,9 @@ fun TransactionDayGroupView(
     targetAccount: Account? = null,
     accountsMap: Map<String, Account>? = null,
     headerHorizontalPadding: Dp = 0.dp,
-    onTransactionClick: (Transaction) -> Unit = {}
+    trailingMode: TransactionTrailingMode = TransactionTrailingMode.ACCOUNT,
+    onTransactionClick: ((Transaction) -> Unit)? = null,
+    isAmountHidden: Boolean = false
 ) {
     Column(
         modifier = modifier.fillMaxWidth()
@@ -66,7 +70,8 @@ fun TransactionDayGroupView(
         DateHeader(
             title = dayGroup.dateTitle,
             dailyTotal = dayGroup.dailyTotal,
-            horizontalPadding = headerHorizontalPadding
+            horizontalPadding = headerHorizontalPadding,
+            isAmountHidden = isAmountHidden,
         )
 
         // Карточки операций
@@ -82,12 +87,14 @@ fun TransactionDayGroupView(
                 val txTargetAccount = targetAccount ?: accountsMap?.get(transaction.targetAccountId)
                 val category = categoriesMap[transaction.categoryId]
 
-                HomeTransactionRow(
+                TransactionListRow(
                     transaction = transaction,
                     category = category,
                     account = txAccount,
                     targetAccount = txTargetAccount,
-                    onClick = { onTransactionClick(transaction) }
+                    trailingMode = trailingMode,
+                    onClick = onTransactionClick?.let { click -> { click(transaction) } },
+                    isAmountHidden = isAmountHidden,
                 )
             }
         }
@@ -103,7 +110,9 @@ fun LazyListScope.transactionDayItems(
     accountsMap: Map<String, Account>,
     account: Account? = null,
     itemHorizontalPadding: Dp = 20.dp,
-    onTransactionClick: (Transaction) -> Unit = {}
+    onTransactionClick: (Transaction) -> Unit = {},
+    trailingMode: TransactionTrailingMode = TransactionTrailingMode.ACCOUNT,
+    isAmountHidden: Boolean = false,
 ) {
     item(
         key = "header_${dayGroup.dateTitle}"
@@ -111,7 +120,8 @@ fun LazyListScope.transactionDayItems(
         DateHeader(
             title = dayGroup.dateTitle,
             dailyTotal = dayGroup.dailyTotal,
-            horizontalPadding = itemHorizontalPadding
+            horizontalPadding = itemHorizontalPadding,
+            isAmountHidden = isAmountHidden,
         )
     }
 
@@ -130,12 +140,15 @@ fun LazyListScope.transactionDayItems(
             val txAccount = account ?: accountsMap[transaction.accountId]
             val txTargetAccount = accountsMap[transaction.targetAccountId]
             val category = categoriesMap[transaction.categoryId]
-            HomeTransactionRow(
+
+            TransactionListRow(
                 transaction = transaction,
                 category = category,
                 account = txAccount,
                 targetAccount = txTargetAccount,
-                onClick = { onTransactionClick(transaction) }
+                onClick = { onTransactionClick(transaction) },
+                trailingMode = trailingMode,
+                isAmountHidden = isAmountHidden
             )
         }
     }

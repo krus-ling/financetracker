@@ -5,10 +5,12 @@ import com.example.financetracker.core.database.repository.AccountRepositoryImpl
 import com.example.financetracker.core.database.repository.CategoryRepositoryImpl
 import com.example.financetracker.core.database.repository.KeywordRepositoryImpl
 import com.example.financetracker.core.database.repository.TransactionRepositoryImpl
+import com.example.financetracker.core.database.repository.UserPreferencesRepositoryImpl
 import com.example.financetracker.core.model.repository.AccountRepository
 import com.example.financetracker.core.model.repository.CategoryRepository
 import com.example.financetracker.core.model.repository.KeywordRepository
 import com.example.financetracker.core.model.repository.TransactionRepository
+import com.example.financetracker.core.model.repository.UserPreferencesRepository
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
@@ -26,7 +28,8 @@ val databaseModule = module {
     single<AccountRepository> {
         AccountRepositoryImpl(
             accountDao = get(),
-            transactionDao = get()
+            transactionDao = get(),
+            appDatabase = get()
         )
     }
     single<TransactionRepository> {
@@ -44,6 +47,11 @@ val databaseModule = module {
     single<KeywordRepository> {
         KeywordRepositoryImpl(
             keywordDao = get()
+        )
+    }
+    single<UserPreferencesRepository> {
+        UserPreferencesRepositoryImpl(
+            context = androidContext()
         )
     }
 }

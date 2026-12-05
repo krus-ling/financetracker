@@ -1,59 +1,27 @@
 package com.example.financetracker.feature.home.presentation.components.sheet
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -61,50 +29,25 @@ import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.TransactionType
-import com.example.financetracker.core.uikit.components.account.AccountCardItem
-import com.example.financetracker.core.uikit.components.account.AddAccountCardItem
-import com.example.financetracker.core.uikit.components.account.getIconRes
-import com.example.financetracker.core.uikit.components.button.AppMiniActionButton
-import com.example.financetracker.core.uikit.components.category.CategoryIconChip
-import com.example.financetracker.core.uikit.components.input.AmountInputField
-import com.example.financetracker.core.uikit.components.input.AppTextField
-import com.example.financetracker.core.uikit.components.input.DateTimePickerRow
 import com.example.financetracker.core.uikit.components.sheet.AppFormBottomSheet
 import com.example.financetracker.core.uikit.components.sheet.LocalAppFormSheetDismiss
 import com.example.financetracker.core.uikit.components.transaction.TransactionTypeSelector
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
-import com.example.financetracker.core.uikit.theme.InkPrimary
-import com.example.financetracker.core.uikit.theme.Primary
-import com.example.financetracker.core.uikit.theme.PrimaryTint
 import com.example.financetracker.core.uikit.util.AmountFormatter
 import com.example.financetracker.core.uikit.util.rememberHalfWidth
 import com.example.financetracker.core.uikit.util.toAmountOrNull
 import com.example.financetracker.feature.home.domain.model.ParsedTransactionDraft
 import com.example.financetracker.feature.home.presentation.components.fastinput.FastInputSection
 import com.example.financetracker.feature.home.presentation.components.fastinput.FastInputTriggerChip
-import java.util.Calendar
-import java.util.TimeZone
-
-/** Горизонтальный отступ контента шторки */
-private val SheetHorizontalPadding = 20.dp
-
-/** Расстояние между карточками в карусели счетов */
-private val AccountCardSpacing = 10.dp
-
-/** Расстояние между элементами в сетке категорий */
-private val CategoryGridSpacing = 8.dp
-
-/** Количество колонок на одной странице сетки категорий */
-private const val CategoryGridColumns = 4
-
-/** Количество рядов на одной странице сетки категорий */
-private const val CategoryGridRows = 2
-
-/** Количество категорий на одной странице */
-private const val CategoryPageSize = CategoryGridColumns * CategoryGridRows
-
-/** Максимальная длина текста заметки */
-private const val MaxNoteLength = 100
+import com.example.financetracker.feature.home.presentation.components.transaction.AccountSelectorSection
+import com.example.financetracker.feature.home.presentation.components.transaction.TransactionAccountCardSpacing
+import com.example.financetracker.feature.home.presentation.components.transaction.TransactionAmountField
+import com.example.financetracker.feature.home.presentation.components.transaction.TransactionCategoryOrSourceSection
+import com.example.financetracker.feature.home.presentation.components.transaction.TransactionDateAndNoteRow
+import com.example.financetracker.feature.home.presentation.components.transaction.TransactionDatePickerDialog
+import com.example.financetracker.feature.home.presentation.components.transaction.TransactionMaxNoteLength
+import com.example.financetracker.feature.home.presentation.components.transaction.TransactionSheetHorizontalPadding
+import com.example.financetracker.feature.home.presentation.components.transaction.resolvePreferredAccountId
 
 // =========================================================================
 // 1. ОСНОВНЫЕ КОМПОНЕНТЫ ЭКРАНА (ENTRY POINTS)
@@ -176,7 +119,6 @@ fun QuickAddTransactionSheet(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QuickAddTransactionContent(
     categories: List<Category>,
@@ -225,44 +167,69 @@ private fun QuickAddTransactionContent(
         onLearnFromFastInput = onLearnFromFastInput
     )
 
+    val chipAlpha by animateFloatAsState(
+        targetValue = if (state.isFastInputExpanded) 0f else 1f,
+        label = "fastInputChipAlpha"
+    )
+
     AppFormBottomSheet(
         title = "Новая операция",
+        hasUnsavedChanges = state.hasUnsavedChanges,
+        fillMaxHeight = true,
         titleTrailingContent = {
-            AnimatedVisibility(
-                visible = !state.isFastInputExpanded,
-                enter = fadeIn(),
-                exit = fadeOut()
-            ) {
-                FastInputTriggerChip(onClick = { state.isFastInputExpanded = true })
-            }
+            val focusManager = LocalFocusManager.current
+            // Гасим прозрачностью без удаления из Row, чтобы высота строки заголовка не прыгала
+            FastInputTriggerChip(
+                onClick = {
+                    focusManager.clearFocus()
+                    state.isFastInputExpanded = true
+                },
+                enabled = !state.isFastInputExpanded,
+                modifier = Modifier
+                    .alpha(chipAlpha)
+                    .then(
+                        if (state.isFastInputExpanded) {
+                            Modifier.clearAndSetSemantics {}
+                        } else {
+                            Modifier
+                        }
+                    )
+            )
         },
         primaryButtonText = "Добавить",
         cancelButtonText = "Назад",
         onPrimaryClick = { state.submit() },
         onDismiss = onDismiss,
-        onSheetOpened = { state.amountFocusRequester.requestFocus() },
-        modifier = Modifier.fillMaxHeight()
+        onSheetOpened = {
+            if (!state.isFastInputExpanded) {
+                state.amountFocusRequester.requestFocus()
+            }
+        },
     ) { clearFocus ->
         val dismissSheet = LocalAppFormSheetDismiss.current
 
-        // 0. Быстрый ввод
-        FastInputSection(
-            isExpanded = state.isFastInputExpanded,
-            onExpandedChange = { state.isFastInputExpanded = it },
-            categories = categories,
-            accounts = accounts,
-            defaultAccountId = state.effectiveDefaultAccountId,
-            onDraftParsed = state::applyFastInputDraft,
-            learnedCategoryKeywords = learnedCategoryKeywords,
-            learnedAccountAliases = learnedAccountAliases,
-            onParseFastInput = onParseFastInput,
-        )
+        // 1. Быстрый ввод и селектор типа в одном контейнере
+        Column(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            FastInputSection(
+                isExpanded = state.isFastInputExpanded,
+                onExpandedChange = { state.isFastInputExpanded = it },
+                categories = categories,
+                accounts = accounts,
+                defaultAccountId = state.effectiveDefaultAccountId,
+                onDraftParsed = state::applyFastInputDraft,
+                bottomSpacing = 12.dp,
+                learnedCategoryKeywords = learnedCategoryKeywords,
+                learnedAccountAliases = learnedAccountAliases,
+                onParseFastInput = onParseFastInput,
+            )
 
-        // 1. Селектор типа операции
-        TransactionTypeSelector(
-            selectedType = state.selectedType,
-            onTypeSelected = { state.selectedType = it }
-        )
+            TransactionTypeSelector(
+                selectedType = state.selectedType,
+                onTypeSelected = { state.selectedType = it }
+            )
+        }
 
         // 2. Поле ввода суммы и кнопка быстрого сохранения
         TransactionAmountField(
@@ -326,7 +293,7 @@ private fun QuickAddTransactionContent(
             note = state.note,
             dateWidth = state.halfWidth,
             onDateClick = { state.showDatePicker = true },
-            onNoteChange = { if (it.length <= MaxNoteLength) state.note = it },
+            onNoteChange = { if (it.length <= TransactionMaxNoteLength) state.note = it },
             onDone = clearFocus
         )
     }
@@ -379,8 +346,8 @@ private fun rememberQuickAddTransactionState(
     val accountListState = rememberLazyListState()
     val targetAccountListState = rememberLazyListState()
     val halfWidth = rememberHalfWidth(
-        horizontalPadding = SheetHorizontalPadding,
-        spacing = AccountCardSpacing
+        horizontalPadding = TransactionSheetHorizontalPadding,
+        spacing = TransactionAccountCardSpacing
     )
     val initialDateTime = remember { System.currentTimeMillis() }
     val fastInputExpandedState = rememberSaveable { mutableStateOf(initialFastInputExpanded) }
@@ -512,6 +479,16 @@ private class QuickAddTransactionState(
     /** Признак корректно введённой положительной суммы. */
     val isAmountValid: Boolean by derivedStateOf {
         parsedAmount?.let { it.isFinite() && it > 0.0 } == true
+    }
+
+    /** Признак наличия введённых пользователем данных в форме операции. */
+    val hasUnsavedChanges: Boolean by derivedStateOf {
+        amountText.isNotBlank() ||
+                note.isNotBlank() ||
+                lastFastInputText.isNotBlank() ||
+                userChangedDate ||
+                isDateFromFastInput ||
+                selectedIncomeCategoryId != null
     }
 
     /** Показывать ли ошибку в поле суммы. */
@@ -681,515 +658,6 @@ private class QuickAddTransactionState(
             )
         }
         return true
-    }
-}
-
-/**
- * Выбирает предпочтительный счёт по умолчанию: сначала [preferredAccountId] (если существует),
- * затем счёт с флагом `isDefault`, затем первый доступный.
- */
-private fun resolvePreferredAccountId(
-    accounts: List<Account>,
-    preferredAccountId: String?
-): String? =
-    preferredAccountId?.takeIf { id -> accounts.any { it.id == id } }
-        ?: accounts.find { it.isDefault }?.id
-        ?: accounts.firstOrNull()?.id
-
-// =========================================================================
-// 3. ВСПОМОГАТЕЛЬНЫЕ ПОДКОМПОНЕНТЫ (SUB-COMPOSABLES)
-// =========================================================================
-
-/**
- * Постраничная сетка выбора категории (2 ряда по 4 элемента на странице).
- *
- * @param categories Отфильтрованный по типу операции список категорий.
- * @param selectedCategoryId Идентификатор выбранной категории или `null`.
- * @param isIncome Режим дохода (позволяет снять выбор повторным тапом).
- * @param onCategoryClick Вызывается при выборе или снятии категории.
- * @param modifier Модификатор контейнера секции.
- */
-@Composable
-private fun CategoryGridSection(
-    categories: List<Category>,
-    selectedCategoryId: String?,
-    isIncome: Boolean,
-    onCategoryClick: (String?) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(CategoryGridSpacing)
-    ) {
-        Text(
-            text = if (isIncome) "Категория (необязательно)" else "Категория",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        // Заранее группируем категории на страницы (8) и ряды (по 4)
-        val pages = remember(categories) {
-            categories
-                .chunked(CategoryPageSize)
-                .map { page -> page.chunked(CategoryGridColumns) }
-        }
-
-        if (pages.isNotEmpty()) {
-            // Автоматический скролл к странице, где находится выбранная категория
-            val selectedPageIndex = remember(categories, selectedCategoryId) {
-                val index = categories.indexOfFirst { it.id == selectedCategoryId }
-                if (index >= 0) index / CategoryPageSize else 0
-            }
-
-            key(isIncome) {
-                val pagerState = rememberPagerState(
-                    initialPage = selectedPageIndex.coerceIn(pages.indices),
-                    pageCount = { pages.size }
-                )
-
-                // Прокручиваем только при явной смене выбранной категории (например, из FastInput)
-                LaunchedEffect(selectedCategoryId) {
-                    if (selectedPageIndex in pages.indices && pagerState.currentPage != selectedPageIndex) {
-                        pagerState.animateScrollToPage(selectedPageIndex)
-                    }
-                }
-
-                HorizontalPager(
-                    state = pagerState,
-                    verticalAlignment = Alignment.Top,
-                    modifier = Modifier.fillMaxWidth()
-                ) { pageIndex ->
-                    val pageRows = pages[pageIndex]
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(CategoryGridSpacing)
-                    ) {
-                        repeat(CategoryGridRows) { rowIndex ->
-                            val rowCategories = pageRows.getOrNull(rowIndex).orEmpty()
-                            if (rowCategories.isNotEmpty()) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(CategoryGridSpacing)
-                                ) {
-                                    rowCategories.forEach { category ->
-                                        val isSelected = category.id == selectedCategoryId
-                                        Box(modifier = Modifier.weight(1f)) {
-                                            CategoryIconChip(
-                                                iconRes = category.iconRes,
-                                                title = category.name,
-                                                isSelected = isSelected,
-                                                onClick = {
-                                                    if (isIncome) {
-                                                        onCategoryClick(if (isSelected) null else category.id)
-                                                    } else {
-                                                        onCategoryClick(category.id)
-                                                    }
-                                                }
-                                            )
-                                        }
-                                    }
-                                    repeat(CategoryGridColumns - rowCategories.size) {
-                                        Spacer(modifier = Modifier.weight(1f))
-                                    }
-                                }
-                            } else {
-                                // Сохраняем фиксированную высоту второго ряда без кликов и TalkBack-фокуса
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(CategoryGridSpacing)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .alpha(0f)
-                                            .clearAndSetSemantics {}
-                                    ) {
-                                        CategoryIconChip(
-                                            iconRes = null,
-                                            title = " ",
-                                            isSelected = false,
-                                            enabled = false,
-                                            onClick = {}
-                                        )
-                                    }
-                                    repeat(CategoryGridColumns - 1) {
-                                        Spacer(modifier = Modifier.weight(1f))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (pages.size > 1) {
-                    CategoryPagerIndicator(
-                        pageCount = pages.size,
-                        currentPage = pagerState.currentPage
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * Точки-индикаторы текущей страницы для сетки категорий.
- *
- * @param pageCount Общее количество страниц.
- * @param currentPage Индекс активной страницы.
- * @param modifier Модификатор контейнера индикатора.
- */
-@Composable
-private fun CategoryPagerIndicator(
-    pageCount: Int,
-    currentPage: Int,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        repeat(pageCount) { iteration ->
-            val isCurrentPage = currentPage == iteration
-            val color = if (isCurrentPage) {
-                Primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
-            }
-            val indicatorWidth = if (isCurrentPage) 16.dp else 6.dp
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = 3.dp)
-                    .height(6.dp)
-                    .width(indicatorWidth)
-                    .clip(CircleShape)
-                    .background(color)
-            )
-        }
-    }
-}
-
-/**
- * Горизонтальная карусель выбора счёта с кнопкой быстрого создания нового счёта.
- *
- * @param title Заголовок секции («Счёт», «Откуда» или «Куда»).
- * @param accounts Список отображаемых счетов.
- * @param selectedAccountId Идентификатор выбранного счёта.
- * @param cardWidth Рассчитанная ширина карточки счёта.
- * @param onAccountSelected Вызывается при выборе счёта из списка.
- * @param onAddNewAccount Вызывается при нажатии на карточку создания/добавления счёта.
- * @param modifier Модификатор контейнера секции.
- * @param lazyListState Состояние прокрутки горизонтального списка.
- * @param showAddAccountButton Показывать ли карточку добавления нового счёта в конце списка.
- * @param errorMessage Текст ошибки валидации под каруселью или `null`.
- */
-@Composable
-private fun AccountSelectorSection(
-    title: String,
-    accounts: List<Account>,
-    selectedAccountId: String?,
-    cardWidth: Dp,
-    onAccountSelected: (String) -> Unit,
-    onAddNewAccount: () -> Unit,
-    modifier: Modifier = Modifier,
-    lazyListState: LazyListState = rememberLazyListState(),
-    showAddAccountButton: Boolean = true,
-    errorMessage: String? = null,
-) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        if (accounts.isEmpty()) {
-            AddAccountCardItem(
-                title = if (title == "Счёт") "Создать счёт" else "Добавить счёт",
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                modifier = Modifier.width(cardWidth),
-                onClick = onAddNewAccount
-            )
-        } else {
-            LazyRow(
-                state = lazyListState,
-                horizontalArrangement = Arrangement.spacedBy(AccountCardSpacing)
-            ) {
-                items(accounts, key = { it.id }) { account ->
-                    val isSelected = account.id == selectedAccountId
-                    AccountCardItem(
-                        title = account.name,
-                        balance = account.balance,
-                        accountIcon = account.type.getIconRes(),
-                        isSelected = isSelected,
-                        isDefault = account.isDefault,
-                        containerColor = if (isSelected) {
-                            PrimaryTint
-                        } else {
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                        },
-                        contentColor = if (isSelected) {
-                            InkPrimary
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                        modifier = Modifier.width(cardWidth),
-                        onClick = { onAccountSelected(account.id) }
-                    )
-                }
-                if (showAddAccountButton) {
-                    item(key = "add_account_button") {
-                        AddAccountCardItem(
-                            title = "Добавить счёт",
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                            modifier = Modifier.width(cardWidth),
-                            onClick = onAddNewAccount
-                        )
-                    }
-                }
-            }
-        }
-
-        if (!errorMessage.isNullOrBlank()) {
-            Text(
-                text = errorMessage,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error
-            )
-        }
-    }
-}
-
-/**
- * Диалог выбора календарной даты операции с корректным преобразованием UTC <-> локальной даты
- * и сохранением текущего времени.
- *
- * @param currentDateTime Текущая выбранная дата и время операции (мс).
- * @param onDateSelected Возвращает обновлённый timestamp с новой датой.
- * @param onDismiss Закрытие диалога без сохранения.
- */
-@Composable
-private fun TransactionDatePickerDialog(
-    currentDateTime: Long,
-    onDateSelected: (Long) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val initialUtcDateMillis = remember(currentDateTime) {
-        val localCal = Calendar.getInstance().apply { timeInMillis = currentDateTime }
-        Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
-            clear()
-            set(
-                localCal.get(Calendar.YEAR),
-                localCal.get(Calendar.MONTH),
-                localCal.get(Calendar.DAY_OF_MONTH)
-            )
-        }.timeInMillis
-    }
-    val datePickerState = rememberDatePickerState(
-        initialSelectedDateMillis = initialUtcDateMillis
-    )
-
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    datePickerState.selectedDateMillis?.let { utcPickerMillis ->
-                        val utcPicked = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
-                            timeInMillis = utcPickerMillis
-                        }
-                        val currentCalendar = Calendar.getInstance().apply {
-                            timeInMillis = currentDateTime
-                        }
-                        currentCalendar.set(
-                            utcPicked.get(Calendar.YEAR),
-                            utcPicked.get(Calendar.MONTH),
-                            utcPicked.get(Calendar.DAY_OF_MONTH)
-                        )
-                        onDateSelected(currentCalendar.timeInMillis)
-                    }
-                    onDismiss()
-                }
-            ) {
-                Text("OK")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Отмена")
-            }
-        }
-    ) {
-        DatePicker(state = datePickerState)
-    }
-}
-
-/**
- * Строка выбора даты и ввода заметки. При фокусе на заметку кнопка даты плавно скрывается,
- * освобождая всё доступное пространство под текст.
- *
- * @param selectedDateTime Текущая дата и время операции (мс).
- * @param note Текущий текст заметки.
- * @param dateWidth Ширина блока выбора даты в свёрнутом состоянии заметки.
- * @param onDateClick Открытие диалога выбора даты.
- * @param onNoteChange Изменение текста заметки.
- * @param onDone Действие по кнопке «Готово» на клавиатуре.
- * @param modifier Модификатор контейнера строки.
- */
-@Composable
-private fun TransactionDateAndNoteRow(
-    selectedDateTime: Long,
-    note: String,
-    dateWidth: Dp,
-    onDateClick: () -> Unit,
-    onNoteChange: (String) -> Unit,
-    onDone: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var isNoteFocused by remember { mutableStateOf(false) }
-
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(if (!isNoteFocused) AccountCardSpacing else 0.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        AnimatedVisibility(
-            visible = !isNoteFocused,
-            enter = expandHorizontally(animationSpec = tween(200)) +
-                    fadeIn(animationSpec = tween(200)),
-            exit = shrinkHorizontally(animationSpec = tween(200)) +
-                    fadeOut(animationSpec = tween(50))
-        ) {
-            DateTimePickerRow(
-                dateTime = selectedDateTime,
-                onClick = onDateClick,
-                modifier = Modifier
-                    .width(dateWidth)
-                    .padding(top = 8.dp)
-            )
-        }
-
-        AppTextField(
-            value = note,
-            onValueChange = onNoteChange,
-            label = "Заметка",
-            placeholder = "Необязательно",
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { onDone() }),
-            modifier = Modifier
-                .weight(1f)
-                .onFocusChanged { isNoteFocused = it.isFocused }
-        )
-    }
-}
-
-/**
- * Поле ввода суммы операции с анимированной кнопкой быстрого сохранения справа.
- * Вынесено отдельно, чтобы ввод каждой цифры не рекомпозировал всю шторку целиком.
- *
- * @param amountText Текущая строка суммы.
- * @param isAmountError Флаг отображения ошибки валидации.
- * @param isAmountValid Валидна ли сумма для быстрого сохранения.
- * @param focusRequester Контроллер фокуса для автофокуса при открытии шторки.
- * @param onAmountChange Вызывается при изменении текста суммы.
- * @param onDone Действие по кнопке «Готово» на клавиатуре.
- * @param onQuickSubmit Мгновенное сохранение и закрытие шторки по мини-кнопке.
- * @param modifier Модификатор контейнера поля.
- */
-@Composable
-private fun TransactionAmountField(
-    amountText: String,
-    isAmountError: Boolean,
-    isAmountValid: Boolean,
-    focusRequester: FocusRequester,
-    onAmountChange: (String) -> Unit,
-    onDone: () -> Unit,
-    onQuickSubmit: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    AmountInputField(
-        value = amountText,
-        onValueChange = onAmountChange,
-        isError = isAmountError,
-        errorMessage = "Введите сумму больше нуля",
-        focusRequester = focusRequester,
-        onDone = onDone,
-        modifier = modifier,
-        trailingIcon = {
-            AnimatedVisibility(
-                visible = isAmountValid,
-                enter = fadeIn() + expandHorizontally(expandFrom = Alignment.End),
-                exit = fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.End)
-            ) {
-                AppMiniActionButton(
-                    onClick = onQuickSubmit,
-                    modifier = Modifier.padding(horizontal = 6.dp)
-                )
-            }
-        }
-    )
-}
-
-/**
- * Адаптивная секция выбора категории (для Расхода/Дохода) либо счёта списания «Откуда» (для Перевода).
- *
- * @param selectedType Текущий тип операции.
- * @param categories Отфильтрованный список категорий для активного типа.
- * @param selectedCategoryId Идентификатор выбранной категории.
- * @param accounts Список активных счетов пользователя.
- * @param selectedSourceAccountId Идентификатор выбранного счёта списания.
- * @param cardWidth Ширина карточки счёта в карусели «Откуда».
- * @param accountListState Состояние скролла списка счетов.
- * @param onCategoryClick Выбор или снятие категории.
- * @param onSourceAccountSelected Выбор счёта списания.
- * @param onAddNewAccount Переход к созданию нового счёта.
- * @param modifier Модификатор контейнера секции.
- */
-@Composable
-private fun TransactionCategoryOrSourceSection(
-    selectedType: TransactionType,
-    categories: List<Category>,
-    selectedCategoryId: String?,
-    accounts: List<Account>,
-    selectedSourceAccountId: String?,
-    cardWidth: Dp,
-    accountListState: LazyListState,
-    onCategoryClick: (String?) -> Unit,
-    onSourceAccountSelected: (String) -> Unit,
-    onAddNewAccount: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .animateContentSize(),
-        verticalArrangement = Arrangement.spacedBy(CategoryGridSpacing)
-    ) {
-        if (selectedType == TransactionType.TRANSFER && accounts.isNotEmpty()) {
-            AccountSelectorSection(
-                title = "Откуда",
-                accounts = accounts,
-                selectedAccountId = selectedSourceAccountId,
-                cardWidth = cardWidth,
-                onAccountSelected = onSourceAccountSelected,
-                onAddNewAccount = onAddNewAccount,
-                lazyListState = accountListState,
-                showAddAccountButton = false
-            )
-        } else if (selectedType != TransactionType.TRANSFER) {
-            CategoryGridSection(
-                categories = categories,
-                selectedCategoryId = selectedCategoryId,
-                isIncome = selectedType == TransactionType.INCOME,
-                onCategoryClick = onCategoryClick
-            )
-        }
     }
 }
 

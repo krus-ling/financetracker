@@ -32,7 +32,8 @@ fun DateHeader(
     title: String,
     dailyTotal: Double,
     modifier: Modifier = Modifier,
-    horizontalPadding: Dp = 20.dp
+    horizontalPadding: Dp = 20.dp,
+    isAmountHidden: Boolean = false,
 ) {
     Row(
         modifier = modifier
@@ -54,7 +55,8 @@ fun DateHeader(
             AmountText(
                 amount = abs(dailyTotal),
                 type = type,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                isHidden = isAmountHidden,
             )
         }
     }

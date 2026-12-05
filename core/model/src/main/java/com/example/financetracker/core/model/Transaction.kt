@@ -9,5 +9,8 @@ data class Transaction(
     val targetAccountId: String? = null,
     val dateTime: Long, // timestamp в миллисекундах или Instant
     val note: String? = null,
-    val isDeleted: Boolean = false
+    val isDeleted: Boolean = false,
+    val deletedAt: Long? = null,
+    val accountNameSnapshot: String? = null,
+    val targetAccountNameSnapshot: String? = null,
 )

@@ -25,4 +25,5 @@ interface AccountRepository {
     suspend fun purgeAccount(id: String) // удалить навсегда
     // Установка счета по умолчанию
     suspend fun setDefaultAccount(id: String, isDefault: Boolean = true)
+    suspend fun purgeAllDeletedAccounts()
 }

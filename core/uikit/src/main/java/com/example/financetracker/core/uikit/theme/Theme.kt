@@ -8,6 +8,11 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val LightColorScheme = lightColorScheme(
@@ -15,6 +20,9 @@ private val LightColorScheme = lightColorScheme(
     onPrimary = OnPrimary,
     primaryContainer = PrimarySoft,
     onPrimaryContainer = PrimaryStrong,
+
+    secondaryContainer = PrimarySoft,
+    onSecondaryContainer = PrimaryStrong,
 
     background = SurfaceBgLight,        // фирменный светлый фон экрана
     onBackground = InkPrimary,          // темный текст на фоне экрана
@@ -25,7 +33,12 @@ private val LightColorScheme = lightColorScheme(
 
     surfaceVariant = Surface2Light,     // мягкие подложки
     outline = Line,                     // границы
-    outlineVariant = Line               // границы вариантов
+    outlineVariant = Line,              // границы вариантов
+
+    error = Expense,
+    onError = OnPrimary,
+    errorContainer = ExpenseSoft,
+    onErrorContainer = Expense,
 )
 
 private val DarkColorScheme = darkColorScheme(
@@ -33,6 +46,9 @@ private val DarkColorScheme = darkColorScheme(
     onPrimary = OnPrimary,
     primaryContainer = PrimaryStrong,
     onPrimaryContainer = PrimarySoft,
+
+    secondaryContainer = Surface3Dark,
+    onSecondaryContainer = InkPrimaryDark,
 
     background = SurfaceBgDark,         // глубокий темный фон
     onBackground = InkPrimaryDark,      // светлый текст на фоне
@@ -43,7 +59,12 @@ private val DarkColorScheme = darkColorScheme(
 
     surfaceVariant = Surface2Dark,
     outline = LineDark,
-    outlineVariant = LineDark
+    outlineVariant = LineDark,
+
+    error = Expense,
+    onError = OnPrimary,
+    errorContainer = Expense.copy(alpha = 0.16f),
+    onErrorContainer = Expense,
 
     /* Other default colors to override
     background = Color(0xFFFFFBFE),
@@ -73,9 +94,48 @@ fun FinancetrackerTheme(
         else -> LightColorScheme
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    val extendedColors = if (darkTheme) DarkExtendedColors else LightExtendedColors
+
+    CompositionLocalProvider(LocalAppExtendedColors provides extendedColors) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            content = content
+        )
+    }
 }
+
+@Immutable
+data class AppExtendedColors(
+    val income: Color,
+    val incomeContainer: Color,
+    val transfer: Color,
+    val transferContainer: Color,
+    val warn: Color,
+    val warnContainer: Color,
+)
+
+private val LightExtendedColors = AppExtendedColors(
+    income = IncomeGreen,
+    incomeContainer = IncomeSoft,
+    transfer = TransferBlue,
+    transferContainer = TransferSoft,
+    warn = Warn,
+    warnContainer = WarnSoft,
+)
+
+private val DarkExtendedColors = AppExtendedColors(
+    income = IncomeGreen,
+    incomeContainer = IncomeGreen.copy(alpha = 0.16f),
+    transfer = TransferBlue,
+    transferContainer = TransferBlue.copy(alpha = 0.16f),
+    warn = Warn,
+    warnContainer = Warn.copy(alpha = 0.16f),
+)
+
+private val LocalAppExtendedColors = staticCompositionLocalOf { LightExtendedColors }
+
+val MaterialTheme.appColors: AppExtendedColors
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalAppExtendedColors.current

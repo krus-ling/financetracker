@@ -41,6 +41,7 @@ fun AccountBalanceCard(
     balance: Double,
     modifier: Modifier = Modifier,
     trailingContent: (@Composable () -> Unit)? = null,
+    isHidden: Boolean = false,
     subtitle: String? = null,
     incomeTitle: String? = null,
     incomeAmount: Double? = null,
@@ -81,7 +82,8 @@ fun AccountBalanceCard(
                 amount = balance,
                 type = null,
                 style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onPrimary
+                color = MaterialTheme.colorScheme.onPrimary,
+                isHidden = isHidden,
             )
 
             // Подпись под суммой
@@ -124,7 +126,8 @@ fun AccountBalanceCard(
                                 amount = incomeAmount,
                                 type = TransactionType.INCOME,
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onPrimary
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                isHidden = isHidden
                             )
                         }
                     }
@@ -145,7 +148,8 @@ fun AccountBalanceCard(
                                 amount = expenseAmount,
                                 type = TransactionType.EXPENSE,
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onPrimary
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                isHidden = isHidden
                             )
                         }
                     }

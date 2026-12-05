@@ -7,12 +7,14 @@ import com.example.financetracker.core.model.repository.CategoryRepository
 import com.example.financetracker.core.model.repository.TransactionRepository
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
+import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.MonthlySummary
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionDayGroup
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.model.repository.KeywordRepository
+import com.example.financetracker.core.model.repository.UserPreferencesRepository
 import com.example.financetracker.feature.home.domain.parser.extractor.KeywordExtractor
 import com.example.financetracker.feature.home.util.DateTimeUtils
 import com.example.financetracker.feature.home.util.groupTransactionByDay
@@ -53,6 +55,7 @@ class HomeViewModel(
     private val categoryRepository: CategoryRepository,
     private val keywordRepository: KeywordRepository,
     private val textEmbedder: TextEmbedder = FastTextCharEmbedder(),
+    private val userPreferencesRepository: UserPreferencesRepository
 ) : ViewModel() {
 
     // =========================================================================
@@ -67,6 +70,8 @@ class HomeViewModel(
 
     /** Флаг активного процесса дозагрузки страницы истории */
     private val _isLoadingMore = MutableStateFlow(false)
+
+    private val _transactionRevision = MutableStateFlow(0)
 
     /** Единый перехватчик исключений корутин */
     private val errorHandler = CoroutineExceptionHandler { _, throwable ->
@@ -86,10 +91,11 @@ class HomeViewModel(
     // =========================================================================
 
     /** Поток активных и удалённых счетов */
-    private val accountFlow = combine(
+    private val accountsAndTrashFlow = combine(
         accountRepository.getAllAccounts().catch { emit(emptyList()) },
-        accountRepository.getDeletedAccounts().catch { emit(emptyList()) }
-    ) { active, deleted -> Pair(active, deleted) }
+        accountRepository.getDeletedAccounts().catch { emit(emptyList()) },
+        transactionRepository.getDeletedTransactions().catch { emit(emptyList()) }
+    ) { activeAccounts, deletedAccounts, deletedTransactions -> Triple(activeAccounts, deletedAccounts, deletedTransactions) }
 
     /** Реактивная сводка доходов и расходов за текущий календарный месяц */
     private val monthlySummaryFlow: Flow<MonthlySummary> = run {
@@ -134,18 +140,26 @@ class HomeViewModel(
         Triple(categories, catKeywords, accAliases)
     }
 
+    private val errorAndRevisionFlow = combine(
+        _errorState,
+        _transactionRevision,
+        userPreferencesRepository.isBalanceHidden.catch { emit(false) }
+    ) { error, revision, isBalanceHidden ->
+        Triple(error, revision, isBalanceHidden)
+    }
+
     // =========================================================================
     // ЕДИНЫЙ ПУБЛИЧНЫЙ UI-СТАТУС (UDF)
     // =========================================================================
 
     /** Реактивное состояние экрана */
     val uiState: StateFlow<HomeUiState> = combine(
-        accountFlow,
+        accountsAndTrashFlow,
         transactionPagingFlow,
         catalogAndMemoryFlow,
         monthlySummaryFlow,
-        _errorState.asStateFlow()
-    ) { (accounts, deletedAccounts), paging, (categories, catKeywords, accAliases), summary, error ->
+        errorAndRevisionFlow
+    ) { (accounts, deletedAccounts, deletedTransactions), paging, (categories, catKeywords, accAliases), summary, (error, revision, isBalanceHidden) ->
         val totalBalance = accounts.sumOf { it.balance }
         HomeUiState(
             isLoading = false,
@@ -162,7 +176,10 @@ class HomeViewModel(
             isLoadingMore = paging.isLoadingMore,
             hasMoreTransactions = paging.hasMore,
             learnedCategoryKeywords = catKeywords,
-            learnedAccountAliases = accAliases
+            learnedAccountAliases = accAliases,
+            deletedTransactions = deletedTransactions,
+            transactionRevision = revision,
+            isBalanceHidden = isBalanceHidden,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -245,6 +262,63 @@ class HomeViewModel(
      */
     suspend fun getAccountTransactions(accountId: String, limit: Int = 100): List<Transaction> {
         return transactionRepository.getTransactionsByAccountId(accountId, limit)
+    }
+
+    fun updateTransaction(transaction: Transaction) {
+        if (!transaction.amount.isFinite() || transaction.amount <= 0.0) {
+            _errorState.update { "Сумма операции должна быть больше нуля." }
+            return
+        }
+        if (transaction.accountId.isNullOrBlank()) {
+            _errorState.update { "Не выбран счет для операции." }
+            return
+        }
+        if (transaction.type == TransactionType.TRANSFER &&
+            (transaction.targetAccountId == null || transaction.accountId == transaction.targetAccountId)) {
+            _errorState.update { "Для перевода выберите два разных счета." }
+            return
+        }
+        viewModelScope.launch(errorHandler) {
+            transactionRepository.updateTransaction(transaction)
+            _transactionRevision.update { it + 1 }
+        }
+    }
+
+    fun deleteTransaction(transactionId: String) {
+        viewModelScope.launch(errorHandler) {
+            transactionRepository.deleteTransaction(transactionId)
+            _transactionRevision.update { it + 1 }
+        }
+    }
+
+    fun restoreTransaction(transactionId: String) {
+        viewModelScope.launch(errorHandler) {
+            val restored = transactionRepository.restoreTransaction(transactionId)
+            if (restored) {
+                _transactionRevision.update { it + 1 }
+            } else {
+                _errorState.update { "Не удалось восстановить операцию" }
+            }
+        }
+    }
+
+    fun purgeTransaction(transactionId: String) {
+        viewModelScope.launch(errorHandler) {
+            transactionRepository.purgeTransaction(transactionId)
+        }
+    }
+
+    fun purgeAllDeletedTransactions() {
+        viewModelScope.launch(errorHandler) {
+            transactionRepository.purgeAllDeletedTransactions()
+        }
+    }
+
+    fun toggleBalanceVisibility() {
+        val newHidden = !uiState.value.isBalanceHidden
+        viewModelScope.launch(errorHandler) {
+            userPreferencesRepository.setBalanceHidden(newHidden)
+        }
     }
 
     /**
@@ -377,6 +451,12 @@ class HomeViewModel(
         }
     }
 
+    fun purgeAllDeletedAccounts() {
+        viewModelScope.launch(errorHandler) {
+            accountRepository.purgeAllDeletedAccounts()
+        }
+    }
+
     /**
      * Назначает счёт счётом по умолчанию.
      */
@@ -414,6 +494,12 @@ class HomeViewModel(
                 iconRes = iconRes,
                 budgetLimit = budgetLimit
             )
+        }
+    }
+
+    fun updateCategory(category: Category) {
+        viewModelScope.launch(errorHandler) {
+            categoryRepository.updateCategory(category)
         }
     }
 

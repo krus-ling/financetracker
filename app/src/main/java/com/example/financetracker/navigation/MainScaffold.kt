@@ -40,6 +40,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
+import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.MonthlySummary
 import com.example.financetracker.core.model.Transaction
@@ -53,6 +54,7 @@ import com.example.financetracker.feature.home.presentation.HomeScreenContent
 import com.example.financetracker.feature.home.presentation.HomeUiState
 import com.example.financetracker.feature.home.presentation.HomeViewModel
 import com.example.financetracker.feature.home.presentation.components.sheet.AddAccount
+import com.example.financetracker.feature.home.presentation.components.sheet.EditTransactionSheet
 import com.example.financetracker.feature.home.presentation.components.sheet.QuickAddTransactionSheet
 import com.example.financetracker.feature.profile.CategoriesScreen
 import com.example.financetracker.feature.profile.ProfileScreen
@@ -88,8 +90,8 @@ fun MainScaffold(
         onUpdateAccount = { account ->
             homeViewModel.updateAccount(account)
         },
-        onSaveCategoryBudget = { categoryId, limit ->
-            homeViewModel.updateCategoryBudget(categoryId, limit)
+        onUpdateCategory = { category ->
+            homeViewModel.updateCategory(category)
         },
         onCreateCategory = { name, type, iconRes, limit ->
             homeViewModel.createCategory(name, type, iconRes, limit)
@@ -109,8 +111,26 @@ fun MainScaffold(
         onPurgeAccount = {
             homeViewModel.purgeAccount(it)
         },
+        onPurgeAllAccounts = {
+            homeViewModel.purgeAllDeletedAccounts()
+        },
         onGetAccountTransactions = { accountId, limit ->
             homeViewModel.getAccountTransactions(accountId, limit)
+        },
+        onUpdateTransaction = { transaction ->
+            homeViewModel.updateTransaction(transaction)
+        },
+        onDeleteTransaction = { transactionId ->
+            homeViewModel.deleteTransaction(transactionId)
+        },
+        onRestoreTransaction = { transactionId ->
+            homeViewModel.restoreTransaction(transactionId)
+        },
+        onPurgeTransaction = { transactionId ->
+            homeViewModel.purgeTransaction(transactionId)
+        },
+        onPurgeAllTransactions = {
+            homeViewModel.purgeAllDeletedTransactions()
         },
         onGetAccountMonthlySummary = { accountId ->
             homeViewModel.getAccountMonthlySummary(accountId)
@@ -121,6 +141,7 @@ fun MainScaffold(
         onToggleDefaultAccount = { id, isDefault ->
             homeViewModel.setDefaultAccount(id, isDefault)
         },
+        onToggleBalanceVisibility = { homeViewModel.toggleBalanceVisibility() },
         onLearnFromFastInput = { rawText, categoryId, accountId, catChanged, accChanged ->
             homeViewModel.learnFromFastInput(rawText, categoryId, accountId, catChanged, accChanged)
         },
@@ -133,26 +154,32 @@ fun MainScaffold(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScaffoldContent(
     homeUiState: HomeUiState,
     onAddTransaction: (Double, String?, String, String?, TransactionType, String, Long) -> Unit,
     onCreateAccount: (String, Double, Boolean, AccountType) -> Unit = { _, _, _, _ -> },
     onUpdateAccount: (Account) -> Unit,
-    onSaveCategoryBudget: (categoryId: String, limit: Double?) -> Unit = { _, _ -> },
+    onUpdateCategory: (Category) -> Unit = {},
     onCreateCategory: (name: String, type: CategoryType, iconRes: String, limit: Double?) -> Unit = { _, _, _, _ -> },
     onDeleteCategory: (categoryId: String) -> Unit = {},
     onDeleteAccount: (accountId: String, deleteTransactions: Boolean) -> Unit = { _, _ ->},
     onCheckDeletedAccount: suspend (String) -> Account? = { null },
     onRestoreAccount: (String) -> Unit = {},
     onPurgeAccount: (String) -> Unit = {},
+    onPurgeAllAccounts: () -> Unit = {},
     onGetAccountTransactions: suspend (String, Int) -> List<Transaction> = { _, _ -> emptyList() },
+    onUpdateTransaction: (Transaction) -> Unit = {},
+    onDeleteTransaction: (String) -> Unit = {},
+    onRestoreTransaction: (String) -> Unit = {},
+    onPurgeTransaction: (String) -> Unit = {},
+    onPurgeAllTransactions: () -> Unit = {},
     onGetAccountMonthlySummary: (String) -> Flow<MonthlySummary> = { flowOf(MonthlySummary()) },
     onLoadMore: () -> Unit = {},
     onToggleDefaultAccount: (String, Boolean) -> Unit = { _, _ -> },
     onLearnFromFastInput: (String, String?, String?, Boolean, Boolean) -> Unit = { _, _, _, _, _ -> },
     onParseFastInput: (suspend (text: String, defaultAccountId: String?) -> ParsedTransactionDraft)? = null,
+    onToggleBalanceVisibility: () -> Unit = {},
     onClearError: () -> Unit = {}
 ) {
 
@@ -186,6 +213,7 @@ fun MainScaffoldContent(
     var quickAddType by rememberSaveable { mutableStateOf(TransactionType.EXPENSE) }
     var quickAddAccountId by rememberSaveable { mutableStateOf<String?>(null) }
     var showAddAccountSheet by rememberSaveable { mutableStateOf(false) }
+    var editingTransaction by remember { mutableStateOf<Transaction?>(null) }
 
     // NavDisplay отрисовывает экраны, задаёт общие переходы и управляет системным "Назад"
     NavDisplay(
@@ -224,7 +252,9 @@ fun MainScaffoldContent(
                         quickAddType = TransactionType.EXPENSE
                         quickAddAccountId = null
                         showQuickAdd = true
-                    }
+                    },
+                    onTransactionClick = { editingTransaction = it },
+                    onToggleBalanceVisibility = onToggleBalanceVisibility,
                 )
             }
 
@@ -269,6 +299,12 @@ fun MainScaffoldContent(
                             },
                             onGetAccountTransactions = onGetAccountTransactions,
                             onGetAccountMonthlySummary = onGetAccountMonthlySummary,
+                            transactionRefreshKey = currentHomeUiState.transactionRevision,
+                            onTransactionClick = { transaction ->
+                                if (!displayAccount.isDeleted) {
+                                    editingTransaction = transaction
+                                }
+                            }
                         )
                     }
 
@@ -298,23 +334,37 @@ fun MainScaffoldContent(
                 CategoriesScreen(
                     categories = currentHomeUiState.categories,
                     onBack = { popScreen(key) },
-                    onSaveBudgetLimit = onSaveCategoryBudget,
+                    onSaveCategory  = { updated -> onUpdateCategory(updated) },
                     onCreateCategory = onCreateCategory,
                     onDeleteCategory = onDeleteCategory
                 )
             }
 
             is ScreenKey.Trash -> NavEntry(key) {
+                val allAccounts = remember(
+                    currentHomeUiState.accounts,
+                    currentHomeUiState.deletedAccounts
+                ) {
+                    currentHomeUiState.accounts + currentHomeUiState.deletedAccounts
+                }
                 TrashScreen(
                     deletedAccounts = currentHomeUiState.deletedAccounts,
+                    deletedTransactions = currentHomeUiState.deletedTransactions,
+                    accounts = allAccounts,
                     categories = currentHomeUiState.categories,
                     onBack = { popScreen(key) },
                     onRestoreAccount = onRestoreAccount,
                     onPurgeAccount = onPurgeAccount,
+                    onRestoreTransaction = onRestoreTransaction,
+                    onPurgeAllAccounts = onPurgeAllAccounts,
+                    onPurgeAllTransactions = onPurgeAllTransactions,
+                    onPurgeTransaction = onPurgeTransaction,
                     onGetAccountTransactions = { id -> onGetAccountTransactions(id, 100) },
                     onOpenAccountDetails = { accountId ->
                         navigateTo(ScreenKey.AccountDetail(accountId))
-                    }
+                    },
+                    errorMessage = currentHomeUiState.errorMessage,
+                    onClearError = onClearError,
                 )
             }
 
@@ -379,6 +429,17 @@ fun MainScaffoldContent(
             accounts = currentHomeUiState.accounts,
         )
     }
+
+    editingTransaction?.let { transaction ->
+        EditTransactionSheet(
+            transaction = transaction,
+            categories = homeUiState.categories,
+            accounts = homeUiState.accounts,
+            onDismiss = { editingTransaction = null },
+            onSave = onUpdateTransaction,
+            onDelete = onDeleteTransaction
+        )
+    }
 }
 
 @Composable
@@ -395,7 +456,9 @@ private fun MainTabsContent(
     onClearError: () -> Unit,
     onOpenCategories: () -> Unit,
     onOpenTrash: () -> Unit,
-    onAddTransactionClick: () -> Unit
+    onAddTransactionClick: () -> Unit,
+    onTransactionClick: (Transaction) -> Unit,
+    onToggleBalanceVisibility: () -> Unit,
 ) {
     // Пейджер для горизонтального свайпа между тремя вкладками
     val pagerState = rememberPagerState(
@@ -462,6 +525,8 @@ private fun MainTabsContent(
                     onGetAccountTransactions = { id -> onGetAccountTransactions(id, 100) },
                     onLoadMore = onLoadMore,
                     onClearError = onClearError,
+                    onTransactionsClick = onTransactionClick,
+                    onToggleBalanceVisibility = onToggleBalanceVisibility,
                 )
 
                 1 -> AnalyticsScreen(

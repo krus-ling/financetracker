@@ -45,14 +45,15 @@ import com.example.financetracker.core.uikit.util.AmountFormatter
  */
 @Composable
 fun AccountCardItem(
-    title: String, // Текстовое название счёта
-    balance: Double, // Числовое значение баланса
+    title: String,
+    balance: Double,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier.width(160.dp),
+    isBalanceHidden: Boolean = false,
     @DrawableRes accountIcon: Int = R.drawable.ic_account_card,
     isSelected: Boolean = false,
-    containerColor: Color = MaterialTheme.colorScheme.surface, // Цвет фона самой карточки
-    contentColor: Color? = null, // параметр для цвета текста
-    onClick: () -> Unit, // Функция обратного вызова
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+    contentColor: Color? = null,
     isDefault: Boolean = false,
 ) {
     val formattedBalance = remember(balance) {
@@ -64,27 +65,24 @@ fun AccountCardItem(
     val resolvedBalanceColor = contentColor ?: MaterialTheme.colorScheme.onSurface
 
     Card(
-        onClick = onClick, // делает интерактивной
+        onClick = onClick,
         modifier = modifier.height(100.dp),
-        shape = RoundedCornerShape(16.dp), // скругление углов
-        colors = CardDefaults.cardColors(containerColor = containerColor), // цвет фона
-        // Добавляем обводку (рамку), если карточка выбрана
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
         border = if (isSelected) {
             BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
         } else {
-            // Если не выбрана, можно сделать тонкую  рамку
             BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
         }
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize() // все пространство занять
+                .fillMaxSize()
                 .padding(12.dp),
-            verticalArrangement = Arrangement.SpaceBetween // распределить расстояние между 1 и последним компонентом
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Делаем фон иконки темнее/насыщеннее, если карточка выбрана, чтобы она не сливалась
             val iconBgColor = if (isSelected) {
-                Primary.copy(alpha = 0.2f) // зелёный оттенок для выбранной карточки
+                Primary.copy(alpha = 0.2f)
             } else {
                 PrimaryTint
             }
@@ -127,7 +125,7 @@ fun AccountCardItem(
                     maxLines = 1 // текст занимает не больше 1 строки
                 )
                 Text(
-                    text = "$formattedBalance ₽", // передаем строку с балансом
+                    text = if (isBalanceHidden) "•••• ₽" else "$formattedBalance ₽",
                     style = TextStyle(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold, // жирный

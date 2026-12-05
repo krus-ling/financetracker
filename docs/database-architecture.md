@@ -1,33 +1,45 @@
 # 🗄️ Слой данных и архитектура базы данных (`:core:database`)
 
-Модуль `:core:database` отвечает за надёжное локальное хранение, реактивное чтение и транзакционную модификацию данных приложения на базе **Room** и **SQLite**.
+Модуль `:core:database` отвечает за надёжное локальное хранение, реактивное чтение, транзакционную модификацию финансовых данных (Room / SQLite) и сохранение пользовательских настроек (Jetpack Preferences DataStore).
 
 ---
 
 ## 🏗️ Общая схема базы данных
 
-База данных `finance_tracker.db` управляется классом `AppDatabase` (актуальная версия схемы — **2**).
+База данных `finance_tracker.db` управляется классом [AppDatabase.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/AppDatabase.kt) (актуальная версия схемы — **11**, история явных миграций `MIGRATION_7_8` → `MIGRATION_8_9` → `MIGRATION_9_10` → `MIGRATION_10_11`).
 
-```
- ┌────────────────┐          ┌──────────────────────┐
- │    accounts    │ 1      * │     transactions     │
- ├────────────────┤◄─────────┼──────────────────────┤
- │ id (PK)        │          │ id (PK)              │
- │ name           │          │ accountId (FK)       │────► accounts.id (CASCADE)
- │ balance        │          │ targetAccountId (FK) │────► accounts.id (SET_NULL)
- │ currency       │          │ categoryId (FK)      │────► categories.id (SET_NULL)
- │ colorHex       │          │ amount               │
- └────────────────┘          │ type (ENUM)          │
-                             │ dateTime             │
- ┌────────────────┐          │ note                 │
- │   categories   │ 1      * │                      │
- ├────────────────┤◄─────────┘                      │
- │ id (PK)        │                                 │
- │ name           │                                 │
- │ type (ENUM)    │                                 │
- │ iconRes        │                                 │
- │ budgetLimit    │                                 │
- └────────────────┘                                 │
+```text
+ ┌──────────────────────┐          ┌──────────────────────────────┐
+ │       accounts       │ 1      * │         transactions         │
+ ├──────────────────────┤◄─────────┼──────────────────────────────┤
+ │ id (PK)              │          │ id (PK)                      │
+ │ name                 │          │ accountId (FK, SET_NULL)     │────► accounts.id
+ │ balance              │          │ targetAccountId (FK,SET_NULL)│────► accounts.id
+ │ currency             │          │ categoryId (FK, SET_NULL)    │────► categories.id
+ │ type (AccountType)   │          │ amount                       │
+ │ colorHex             │          │ type (TransactionType)       │
+ │ isDefault            │          │ dateTime                     │
+ │ isDeleted, deletedAt │          │ note                         │
+ └──────────┬───────────┘          │ isDeleted, deletedAt         │
+            │ 1                    │ accountNameSnapshot          │
+            ▼ *                    │ targetAccountNameSnapshot    │
+ ┌──────────────────────┐          └──────────────┬───────────────┘
+ │   account_aliases    │                         │ *
+ ├──────────────────────┤                         ▼ 1
+ │ aliasStem (PK)       │          ┌──────────────────────────────┐
+ │ accountId (PK, FK)   │          │          categories          │
+ │ usageCount           │          ├──────────────────────────────┤
+ │ lastUsedAt           │          │ id (PK)                      │
+ └──────────────────────┘          │ name, type (CategoryType)    │
+                                   │ iconRes, budgetLimit         │
+ ┌──────────────────────┐          │ isSystem                     │
+ │  category_keywords   │ *      1 └──────────────▲───────────────┘
+ ├──────────────────────┤─────────────────────────┘
+ │ keywordStem (PK)     │
+ │ categoryId (PK, FK)  │
+ │ usageCount           │
+ │ lastUsedAt           │
+ └──────────────────────┘
 ```
 
 ---
@@ -39,107 +51,82 @@
 - `name: String` — наименование счёта («Основная карта», «Наличные»).
 - `balance: Double` — текущий остаток на счёте.
 - `currency: String` — валюта (по умолчанию `"RUB"`).
-- `colorHex: String` — цвет оформления карточки (HEX-код).
+- `type: AccountType` — тип счёта (`CARD`, `CASH`, `SAVINGS` и др.).
+- `colorHex: String` — цвет оформления карточки.
+- `isDefault: Boolean` — счёт по умолчанию при быстром вводе и создании операций.
+- `isDeleted: Boolean` / `deletedAt: Long?` — поля мягкого удаления (корзина счетов).
 
 ### 2. `CategoryEntity` (Таблица `categories`)
 - `id: Long` — первичный автоинкрементный ключ.
-- `name: String` — название категории («Продукты», «Кафе», «Зарплата»).
+- `name: String` — название категории («Продукты», «Кафе и рестораны», «Зарплата»).
 - `type: CategoryType` — тип (`EXPENSE`, `INCOME`).
-- `iconRes: String` — идентификатор иконки (`"shopping_cart"`, `"restaurant"`).
+- `iconRes: String` — строковый ключ иконки или закодированный стиль `"<iconKey>|<BG_HEX>|<FG_HEX>"`.
 - `budgetLimit: Double?` — опциональный месячный лимит расходов.
+- `isSystem: Boolean` — защита предустановленных системных категорий от удаления.
 
 ### 3. `TransactionEntity` (Таблица `transactions`)
 - `id: Long` — первичный автоинкрементный ключ.
-- `accountId: Long` — счёт списания (внешний ключ к `accounts.id`).
-- `targetAccountId: Long?` — счёт зачисления для операций типа `TRANSFER` (внешний ключ к `accounts.id`).
-- `categoryId: Long?` — категория операции (внешний ключ к `categories.id`). Для перевода строго `null`.
-- `amount: Double` — сумма транзакции.
-- `type: TransactionType` — тип операции (`EXPENSE`, `INCOME`, `TRANSFER`).
-- `dateTime: Long` — метка времени в миллисекундах (UTC).
-- `note: String?` — текстовый комментарий к операции.
+- `accountId: Long?` — счёт списания/зачисления (внешний ключ к `accounts.id`, `onDelete = ForeignKey.SET_NULL`).
+- `targetAccountId: Long?` — счёт зачисления для `TRANSFER` (внешний ключ к `accounts.id`, `onDelete = ForeignKey.SET_NULL`).
+- `categoryId: Long?` — категория операции (внешний ключ к `categories.id`, `onDelete = ForeignKey.SET_NULL`).
+- `amount: Double`, `type: TransactionType`, `dateTime: Long`, `note: String?`.
+- `isDeleted: Boolean` / `deletedAt: Long?` — разделение двух сценариев мягкого удаления:
+  - `isDeleted = 1, deletedAt = NULL` — операция скрыта вместе с мягко удалённым счётом (баланс счёта не откатывался);
+  - `isDeleted = 1, deletedAt != NULL` — операция удалена пользователем вручную в корзину (баланс счёта откачен).
+- `accountNameSnapshot: String?` / `targetAccountNameSnapshot: String?` — снимки названий счетов, заполняемые перед физическим удалением счёта (`purgeAccount`), чтобы выжившие в истории операции сохраняли имя счёта.
+
+### 4. `CategoryKeywordEntity` (`category_keywords`) и `AccountAliasEntity` (`account_aliases`)
+- Таблицы самообучения быстрого ввода (`FastTransactionParser`).
+- Хранят пару `(stem, entityId)` с `usageCount` и `lastUsedAt`, каскадно удаляются при удалении связанной категории или счёта (`ForeignKey.CASCADE`).
 
 ---
 
-## 🔒 Внешние ключи и целостность данных (Foreign Keys)
+## 🔒 Внешние ключи, снимки и жизненный цикл в корзине
 
-В `AppDatabase.Callback` при каждом открытии базы принудительно активируется поддержка внешних ключей:
+В `AppDatabase.Callback` при каждом открытии базы включается проверка внешних ключей:
 ```sql
 PRAGMA foreign_keys = ON;
 ```
 
-### Правила каскадирования:
-1. **`accountId -> accounts.id` (`onDelete = CASCADE`):**
-   При удалении счёта все привязанные к нему операции автоматически удаляются из истории.
-2. **`categoryId -> categories.id` (`onDelete = SET_NULL`):**
-   При удалении категории операция сохраняется в истории, но её `categoryId` сбрасывается в `NULL` (отображается как «Разное» или «Без категории»).
-3. **`targetAccountId -> accounts.id` (`onDelete = SET_NULL`):**
-   При удалении целевого счёта операция перевода сохраняется в исходном счёте, а ссылка на второй счёт обнуляется.
+### Правила `ForeignKey.SET_NULL` и очистка счетов:
+1. **`accountId` / `targetAccountId` → `accounts.id` (`onDelete = SET_NULL`):**
+   При окончательном удалении счёта (`purgeAccount` / `purgeAllDeletedAccounts` в [AccountRepositoryImpl.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/repository/AccountRepositoryImpl.kt)) сначала сохраняются `accountNameSnapshot` и `targetAccountNameSnapshot`, затем физически удаляются только операции, скрытые вместе со счётом (`isDeleted = 1 AND deletedAt IS NULL`), и только после этого удаляется сам счёт. Активные и вручную удалённые операции выживают в истории с обнулённым FK и снимком имени.
+2. **`categoryId` → `categories.id` (`onDelete = SET_NULL`):**
+   При удалении категории операция остаётся в истории с `categoryId = NULL` (отображается как «Разное» / «Пополнение»).
+3. **Восстановление операций из корзины:**
+   Восстановление разрешено даже если связанный счёт в корзине или уже удалён навсегда: баланс живого счёта обновляется через `applyBalanceDelta`, а при `accountId == null` в переводе живой `targetAccountId` всё равно корректно пересчитывается.
 
 ---
 
 ## ⚡ Транзакционность и атомарность (ACID)
 
-Для операций изменения счетов и создания транзакций критически важна атомарность:
-В `TransactionRepositoryImpl.kt` все действия объединены в атомарный блок Room:
-
-```kotlin
-suspend fun addTransaction(transaction: Transaction): Long = appDatabase.withTransaction {
-    val entity = transaction.toEntity()
-
-    // 1. Вставляем запись об операции
-    val insertedId = transactionDao.insertTransaction(entity)
-
-    // 2. Корректируем балансы счетов
-    when (transaction.type) {
-        TransactionType.EXPENSE -> {
-            accountDao.updateBalance(entity.accountId, -transaction.amount)
-        }
-        TransactionType.INCOME -> {
-            accountDao.updateBalance(entity.accountId, transaction.amount)
-        }
-        TransactionType.TRANSFER -> {
-            accountDao.updateBalance(entity.accountId, -transaction.amount)
-            entity.targetAccountId?.let { targetId ->
-                accountDao.updateBalance(targetId, transaction.amount)
-            }
-        }
-    }
-
-    insertedId
-}
-```
+Все составные мутации в [TransactionRepositoryImpl.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/repository/TransactionRepositoryImpl.kt) (`addTransaction`, `updateTransaction`, `deleteTransaction`, `restoreTransaction`) и [AccountRepositoryImpl.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/repository/AccountRepositoryImpl.kt) (`checkAndSeedDefaultAccount`, `createAccount`, `updateAccount`, `deleteAccount`, `restoreAccount`, `purgeAccount`, `purgeAllDeletedAccounts`) обёрнуты в `appDatabase.withTransaction { ... }`.
 
 > [!IMPORTANT]
-> Благодаря `appDatabase.withTransaction`:
-> Если на этапе обновления баланса целевого счёта произойдёт ошибка или процесс будет завершён системой, SQLite автоматически выполнит **ROLLBACK** — ни транзакция, ни списание не сохранятся, гарантируя 100% целостность данных.
+> При любом сбое или отмене между обновлением счёта, сохранением снимка и изменением транзакций SQLite автоматически выполняет **ROLLBACK**, гарантируя согласованность балансов и флагов по умолчанию.
+
+---
+
+## ⚙️ Пользовательские настройки (Jetpack Preferences DataStore)
+
+Для лёгких локальных настроек (не требующих реляционной таблицы) используется **Jetpack DataStore Preferences (`1.3.0`)**:
+- Репозиторий: [UserPreferencesRepositoryImpl.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/repository/UserPreferencesRepositoryImpl.kt) (реализует [UserPreferencesRepository.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/model/src/main/java/com/example/financetracker/core/model/repository/UserPreferencesRepository.kt)).
+- Хранилище: top-level делегат `preferencesDataStore(name = "user_preferences")`.
+- Ключ `is_balance_hidden` (`booleanPreferencesKey`) отвечает за персистентное состояние кнопки скрытия баланса и сумм на Главной, с безопасной обработкой `IOException`.
 
 ---
 
 ## 🔄 Инициализация и автопосев данных (Data Seeding)
 
-1. **Создание дефолтного счёта (`onCreate`):**
-   Выполняется синхронно напрямую через `SQLiteConnection.execSQL` без использования корутин и `lateinit`:
-   ```sql
-   INSERT INTO accounts (name, balance, currency, colorHex) 
-   VALUES ('Основная карта', 0.0, 'RUB', '#0F5C4A');
-   ```
-2. **Динамический посев категорий (`CategoryRepository.checkAndSeedDefaultCategories`):**
-   При первом старте экрана `HomeViewModel` вызывает проверку: если таблица `categories` пуста (`getCount() == 0`), автоматически загружаются 9 предустановленных категорий. Это защищает базу от рассинхронизации при деструктивных миграциях.
+При первом запуске `HomeViewModel` асинхронно проверяет пустоту таблиц через `AccountRepository.checkAndSeedDefaultAccount()` (создаёт «Основная карта» с `isDefault = true`) и `CategoryRepository.checkAndSeedDefaultCategories()` (засевает предустановленные категории расходов и доходов с `isSystem = true`).
 
 ---
 
 ## 💉 Внедрение зависимостей (Koin DI)
 
-Модуль `databaseModule` предоставляет экземпляры базы и репозиториев как синглтоны:
-```kotlin
-val databaseModule = module {
-    single { AppDatabase.buildDatabase(androidContext()) }
-    single { get<AppDatabase>().accountDao() }
-    single { get<AppDatabase>().categoryDao() }
-    single { get<AppDatabase>().transactionDao() }
-
-    single { AccountRepository(accountDao = get()) }
-    single { TransactionRepository(appDatabase = get(), transactionDao = get(), accountDao = get()) }
-    single { CategoryRepository(categoryDao = get()) }
-}
-```
+Модуль [DatabaseModule.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/di/DatabaseModule.kt) регистрирует `AppDatabase`, 4 DAO и скрывает все реализации за доменными интерфейсами из `:core:model`:
+- `AccountRepository` → `AccountRepositoryImpl`
+- `TransactionRepository` → `TransactionRepositoryImpl`
+- `CategoryRepository` → `CategoryRepositoryImpl`
+- `KeywordRepository` → `KeywordRepositoryImpl`
+- `UserPreferencesRepository` → `UserPreferencesRepositoryImpl`

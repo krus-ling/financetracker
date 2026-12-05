@@ -16,7 +16,7 @@ fun AccountEntity.toDomain(): Account {
         type = type,
         isDefault = isDefault,
         isDeleted = isDeleted,
-        deletedAt = deletedAt
+        deletedAt = deletedAt,
     )
 }
 
@@ -66,6 +66,9 @@ fun TransactionEntity.toDomain(): Transaction {
         dateTime = dateTime,
         note = note,
         isDeleted = isDeleted,
+        deletedAt = deletedAt,
+        accountNameSnapshot = accountNameSnapshot,
+        targetAccountNameSnapshot = targetAccountNameSnapshot,
     )
 }
 
@@ -79,6 +82,9 @@ fun Transaction.toEntity(): TransactionEntity {
         type = type,
         dateTime = dateTime,
         note = note,
-        isDeleted = isDeleted
+        isDeleted = isDeleted,
+        deletedAt = deletedAt,
+        accountNameSnapshot = accountNameSnapshot,
+        targetAccountNameSnapshot = targetAccountNameSnapshot,
     )
 }
