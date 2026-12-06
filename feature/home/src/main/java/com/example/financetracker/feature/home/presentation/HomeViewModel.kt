@@ -10,11 +10,13 @@ import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.MonthlySummary
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionDayGroup
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.model.repository.KeywordRepository
+import com.example.financetracker.core.model.sumOfMoney
 import com.example.financetracker.feature.home.domain.parser.extractor.KeywordExtractor
 import com.example.financetracker.feature.home.util.DateTimeUtils
 import com.example.financetracker.feature.home.util.groupTransactionByDay
@@ -159,7 +161,7 @@ class HomeViewModel(
         monthlySummaryFlow,
         errorAndRevisionFlow
     ) { (accounts, deletedAccounts, deletedTransactions), paging, (categories, catKeywords, accAliases), summary, (error, revision, isBalanceHidden) ->
-        val totalBalance = accounts.sumOf { it.balance }
+        val totalBalance = accounts.sumOfMoney { it.balance }
         HomeUiState(
             isLoading = false,
             accounts = accounts,
@@ -209,7 +211,7 @@ class HomeViewModel(
      * Добавляет новую финансовую операцию (Расход, Доход или Перевод).
      */
     fun addTransaction(
-        amount: Double,
+        amount: Money,
         categoryId: String?,
         type: TransactionType,
         note: String,
@@ -264,7 +266,7 @@ class HomeViewModel(
     }
 
     fun updateTransaction(transaction: Transaction) {
-        if (!transaction.amount.isFinite() || transaction.amount <= 0.0) {
+        if (!transaction.amount.isPositive) {
             _errorState.update { "Сумма операции должна быть больше нуля." }
             return
         }
@@ -388,7 +390,7 @@ class HomeViewModel(
      */
     fun createAccount(
         name: String,
-        initialBalance: Double,
+        initialBalance: Money,
         currency: String = "RUB",
         isDefault: Boolean = false,
         type: AccountType = AccountType.CARD,
@@ -481,7 +483,7 @@ class HomeViewModel(
         name: String,
         type: CategoryType,
         iconRes: String = "more_horiz",
-        budgetLimit: Double? = null
+        budgetLimit: Money? = null
     ) {
         viewModelScope.launch(errorHandler) {
             categoryRepository.createCategory(
@@ -502,7 +504,7 @@ class HomeViewModel(
     /**
      * Обновляет бюджетный лимит категории.
      */
-    fun updateCategoryBudget(categoryId: String, budgetLimit: Double?) {
+    fun updateCategoryBudget(categoryId: String, budgetLimit: Money?) {
         viewModelScope.launch(errorHandler) {
             categoryRepository.updateBudgetLimit(categoryId, budgetLimit)
         }

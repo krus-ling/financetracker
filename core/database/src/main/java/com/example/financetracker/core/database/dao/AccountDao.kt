@@ -24,7 +24,7 @@ interface AccountDao {
     suspend fun insertAccount(account: AccountEntity): Long
 
     @Query("UPDATE accounts SET balance = balance + :amountDelta WHERE id = :accountId")
-    suspend fun updateBalance(accountId: Long, amountDelta: Double)
+    suspend fun updateBalance(accountId: Long, amountDelta: Long)
 
     @Update
     suspend fun updateAccount(account: AccountEntity)

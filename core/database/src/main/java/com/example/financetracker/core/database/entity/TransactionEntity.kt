@@ -41,7 +41,7 @@ data class TransactionEntity (
     val accountId: Long? = null,
     val targetAccountId: Long? = null,
     val categoryId: Long?,
-    val amount: Double,
+    val amount: Long,
     val type: TransactionType,
     val dateTime: Long = System.currentTimeMillis(),
     val note: String? = null,

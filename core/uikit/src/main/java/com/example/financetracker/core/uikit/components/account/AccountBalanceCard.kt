@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.text.AmountText
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
@@ -39,15 +40,15 @@ import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 @Composable
 fun AccountBalanceCard(
     title: String,
-    balance: Double,
+    balance: Money,
     modifier: Modifier = Modifier,
     trailingContent: (@Composable () -> Unit)? = null,
     isHidden: Boolean = false,
     subtitle: String? = null,
     incomeTitle: String? = null,
-    incomeAmount: Double? = null,
+    incomeAmount: Money? = null,
     expenseTitle: String? = null,
-    expenseAmount: Double? = null,
+    expenseAmount: Money? = null,
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -170,7 +171,7 @@ private fun AccountBalanceCardHomePreview() {
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.padding(16.dp)) {
             AccountBalanceCard(
                 title = "Общий баланс",
-                balance = 440293.0,
+                balance = Money(440_293_00L),
                 subtitle = "Валютные счета пересчитаны по демо-курсу",
                 trailingContent = {
                     Icon(
@@ -180,9 +181,9 @@ private fun AccountBalanceCardHomePreview() {
                     )
                 },
                 incomeTitle = "Доходы за май",
-                incomeAmount = 76625.0,
+                incomeAmount = Money(76_625_00L),
                 expenseTitle = "Расходы за май",
-                expenseAmount = 69830.0
+                expenseAmount = Money(69_830_00L)
             )
         }
     }
@@ -194,7 +195,7 @@ private fun AccountBalanceCardDetailPreview() {
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.padding(16.dp)) {
             AccountBalanceCard(
                 title = "Текущий баланс · Карта",
-                balance = 125000.0,
+                balance = Money(125_000_00L),
                 trailingContent = {
                     Text("⭐", style = MaterialTheme.typography.titleLarge)
                 }
@@ -209,7 +210,7 @@ private fun AccountBalanceCardDeletedPreview() {
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.padding(16.dp)) {
             AccountBalanceCard(
                 title = "Текущий баланс · Карта",
-                balance = 4000.0,
+                balance = Money(4_000_00L),
                 trailingContent = {
                     Surface(
                         shape = RoundedCornerShape(8.dp),

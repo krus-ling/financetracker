@@ -21,6 +21,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionDayGroup
 import com.example.financetracker.core.model.TransactionType
@@ -159,8 +160,8 @@ fun LazyListScope.transactionDayItems(
 }
 
 // --- ТЕСТОВЫЕ ДАННЫЕ ДЛЯ ПРЕВЬЮ ---
-private val sampleAccount = Account(id = "1", name = "Основная карта", balance = 86700.0)
-private val sampleTargetAccount = Account(id = "2", name = "Накопления", balance = 150000.0)
+private val sampleAccount = Account(id = "1", name = "Основная карта", balance = Money(86_700_00L))
+private val sampleTargetAccount = Account(id = "2", name = "Накопления", balance = Money(150_000_00L))
 private val sampleCategories = mapOf(
     "cat1" to Category(id = "cat1", name = "Продукты", type = CategoryType.EXPENSE, iconRes = "ic_category_groceries"),
     "cat2" to Category(id = "cat2", name = "Зарплата", type = CategoryType.INCOME, iconRes = "ic_category_salary"),
@@ -172,11 +173,11 @@ private val sampleDays = listOf(
     // День 1: несколько операций (скругления верх/низ)
     TransactionDayGroup(
         dateTitle = "Сегодня",
-        dailyTotal = 48500.0,
+        dailyTotal = Money(48_500_00L),
         transactions = listOf(
             Transaction(
                 id = "1",
-                amount = 1500.0,
+                amount = Money(1_500_00L),
                 type = TransactionType.EXPENSE,
                 categoryId = "cat1",
                 accountId = "1",
@@ -185,7 +186,7 @@ private val sampleDays = listOf(
             ),
             Transaction(
                 id = "2",
-                amount = 50000.0,
+                amount = Money(50_000_00L),
                 type = TransactionType.INCOME,
                 categoryId = "cat2",
                 accountId = "1",
@@ -197,11 +198,11 @@ private val sampleDays = listOf(
     // День 2: одиночная операция (скруглены все 4 угла)
     TransactionDayGroup(
         dateTitle = "Вчера",
-        dailyTotal = -350.0,
+        dailyTotal = Money(-350_00L),
         transactions = listOf(
             Transaction(
                 id = "3",
-                amount = 350.0,
+                amount = Money(350_00L),
                 type = TransactionType.EXPENSE,
                 categoryId = "cat3",
                 accountId = "1",
@@ -213,11 +214,11 @@ private val sampleDays = listOf(
     // День 3: перевод на другой счёт и расход
     TransactionDayGroup(
         dateTitle = "20 ноября, пятница",
-        dailyTotal = -10450.0,
+        dailyTotal = Money(-10_450_00L),
         transactions = listOf(
             Transaction(
                 id = "4",
-                amount = 10000.0,
+                amount = Money(10_000_00L),
                 type = TransactionType.TRANSFER,
                 categoryId = "",
                 accountId = "1",
@@ -227,7 +228,7 @@ private val sampleDays = listOf(
             ),
             Transaction(
                 id = "5",
-                amount = 450.0,
+                amount = Money(450_00L),
                 type = TransactionType.EXPENSE,
                 categoryId = "cat4",
                 accountId = "1",

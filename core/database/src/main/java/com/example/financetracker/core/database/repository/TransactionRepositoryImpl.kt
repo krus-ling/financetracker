@@ -53,7 +53,9 @@ class TransactionRepositoryImpl(
     }
 
     override fun getMonthlySummary(startTime: Long, endTime: Long): Flow<MonthlySummary> {
-        return transactionDao.getMonthlySummary(startTime, endTime)
+        return transactionDao
+            .getMonthlySummary(startTime, endTime)
+            .map { it.toDomain() }
     }
 
     override fun getMonthlySummaryByAccountId(
@@ -62,12 +64,14 @@ class TransactionRepositoryImpl(
         endTime: Long
     ): Flow<MonthlySummary> {
         val id = accountId.toLongOrNull() ?: return flowOf(MonthlySummary())
-        return transactionDao.getMonthlySummaryByAccountId(id, startTime, endTime)
+        return transactionDao
+            .getMonthlySummaryByAccountId(id, startTime, endTime)
+            .map { it.toDomain() }
     }
 
     override suspend fun updateTransaction(transaction: Transaction) = appDatabase.withTransaction  {
         val txId = transaction.id.toLongOrNull() ?: return@withTransaction
-        if (!transaction.amount.isFinite() || transaction.amount <= 0.0) return@withTransaction
+        if (!transaction.amount.isPositive) return@withTransaction
 
         val oldEntity = transactionDao.getTransactionById(txId) ?: return@withTransaction
         if (oldEntity.isDeleted) return@withTransaction

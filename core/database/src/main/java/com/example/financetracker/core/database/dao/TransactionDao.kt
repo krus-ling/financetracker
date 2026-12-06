@@ -6,8 +6,12 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import com.example.financetracker.core.database.entity.TransactionEntity
-import com.example.financetracker.core.model.MonthlySummary
 import kotlinx.coroutines.flow.Flow
+
+data class MonthlySummaryTuple(
+    val income: Long = 0L,
+    val expense: Long = 0L
+)
 
 @Dao
 interface TransactionDao {
@@ -39,25 +43,25 @@ interface TransactionDao {
     // Доходы и расходы за период по всем счетам (переводы не учитываются в доходах/расходах)
     @Query("""
         SELECT
-            COALESCE(SUM(CASE WHEN type = 'INCOME' THEN amount ELSE 0.0 END), 0.0) AS income,
-            COALESCE(SUM(CASE WHEN type = 'EXPENSE' THEN amount ELSE 0.0 END), 0.0) AS expense
+            COALESCE(SUM(CASE WHEN type = 'INCOME' THEN amount ELSE 0 END), 0) AS income,
+            COALESCE(SUM(CASE WHEN type = 'EXPENSE' THEN amount ELSE 0 END), 0) AS expense
         FROM transactions
         WHERE isDeleted = 0
             AND dateTime >= :startTime AND dateTime < :endTime
     """)
-    fun getMonthlySummary(startTime: Long, endTime: Long): Flow<MonthlySummary>
+    fun getMonthlySummary(startTime: Long, endTime: Long): Flow<MonthlySummaryTuple>
 
     // Доходы и расходы за период для конкретного счёта
     @Query("""
         SELECT 
-            COALESCE(SUM(CASE WHEN type = 'INCOME' THEN amount ELSE 0.0 END), 0.0) AS income,
-            COALESCE(SUM(CASE WHEN type = 'EXPENSE' THEN amount ELSE 0.0 END), 0.0) AS expense
+            COALESCE(SUM(CASE WHEN type = 'INCOME' THEN amount ELSE 0 END), 0) AS income,
+            COALESCE(SUM(CASE WHEN type = 'EXPENSE' THEN amount ELSE 0 END), 0) AS expense
         FROM transactions 
         WHERE isDeleted = 0 
           AND dateTime >= :startTime AND dateTime < :endTime
           AND (accountId = :accountId OR targetAccountId = :accountId)
     """)
-    fun getMonthlySummaryByAccountId(accountId: Long, startTime: Long, endTime: Long): Flow<MonthlySummary>
+    fun getMonthlySummaryByAccountId(accountId: Long, startTime: Long, endTime: Long): Flow<MonthlySummaryTuple>
 
     @Query("SELECT * FROM transactions WHERE id = :id LIMIT 1")
     suspend fun getTransactionById(id: Long): TransactionEntity?

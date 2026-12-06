@@ -28,7 +28,7 @@ import com.example.financetracker.core.database.entity.TransactionEntity
         CategoryKeywordEntity::class,
         AccountAliasEntity::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = false
 )
 @TypeConverters(DatabaseConverters::class)
@@ -110,6 +110,112 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Миграция с версии 11 на 12:
+         * Переводит денежные колонки (accounts.balance, categories.budgetLimit, transactions.amount)
+         * из REAL (рубли в Double) в Integer (копейки в Long) через пересоздание таблиц SQLite.
+         */
+        private val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(connection: SQLiteConnection) {
+                // 1. accounts: balance REAL -> INTEGER
+                connection.execSQL(
+                    """
+                    CREATE TABLE `accounts_new` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `balance` INTEGER NOT NULL,
+                        `currency` TEXT NOT NULL,
+                        `type` TEXT NOT NULL,
+                        `colorHex` TEXT NOT NULL,
+                        `isDefault` INTEGER NOT NULL,
+                        `isDeleted` INTEGER NOT NULL,
+                        `deletedAt` INTEGER
+                    )
+                    """.trimIndent()
+                )
+                connection.execSQL(
+                    """
+                    INSERT INTO `accounts_new` (
+                        `id`, `name`, `balance`, `currency`, `type`, `colorHex`, `isDefault`, `isDeleted`, `deletedAt`
+                    )
+                    SELECT
+                        `id`, `name`, CAST(ROUND(`balance` * 100.0) AS INTEGER), `currency`, `type`, `colorHex`, `isDefault`, `isDeleted`, `deletedAt`
+                    FROM `accounts`
+                    """.trimIndent()
+                )
+                connection.execSQL("DROP TABLE `accounts`")
+                connection.execSQL("ALTER TABLE `accounts_new` RENAME TO `accounts`")
+
+                // 2. categories: budgetLimit REAL -> INTEGER (NULL сохраняется)
+                connection.execSQL(
+                    """
+                    CREATE TABLE `categories_new` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `type` TEXT NOT NULL,
+                        `iconRes` TEXT NOT NULL,
+                        `budgetLimit` INTEGER,
+                        `isSystem` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                connection.execSQL(
+                    """
+                    INSERT INTO `categories_new` (
+                        `id`, `name`, `type`, `iconRes`, `budgetLimit`, `isSystem`
+                    )
+                    SELECT
+                        `id`, `name`, `type`, `iconRes`,
+                        CASE WHEN `budgetLimit` IS NULL THEN NULL ELSE CAST(ROUND(`budgetLimit` * 100.0) AS INTEGER) END,
+                        `isSystem`
+                    FROM `categories`
+                    """.trimIndent()
+                )
+                connection.execSQL("DROP TABLE `categories`")
+                connection.execSQL("ALTER TABLE `categories_new` RENAME TO `categories`")
+
+                // 3. transactions: amount REAL -> INTEGER + сохранение всех FK и индексов
+                connection.execSQL(
+                    """
+                    CREATE TABLE `transactions_new` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `accountId` INTEGER,
+                        `targetAccountId` INTEGER,
+                        `categoryId` INTEGER,
+                        `amount` INTEGER NOT NULL,
+                        `type` TEXT NOT NULL,
+                        `dateTime` INTEGER NOT NULL,
+                        `note` TEXT,
+                        `isDeleted` INTEGER NOT NULL,
+                        `deletedAt` INTEGER,
+                        `accountNameSnapshot` TEXT,
+                        `targetAccountNameSnapshot` TEXT,
+                        FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL,
+                        FOREIGN KEY(`categoryId`) REFERENCES `categories`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL,
+                        FOREIGN KEY(`targetAccountId`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL
+                    )
+                    """.trimIndent()
+                )
+                connection.execSQL(
+                    """
+                    INSERT INTO `transactions_new` (
+                        `id`, `accountId`, `targetAccountId`, `categoryId`, `amount`, `type`, `dateTime`, `note`, `isDeleted`, `deletedAt`, `accountNameSnapshot`, `targetAccountNameSnapshot`
+                    )
+                    SELECT
+                        `id`, `accountId`, `targetAccountId`, `categoryId`,
+                        CAST(ROUND(`amount` * 100.0) AS INTEGER),
+                        `type`, `dateTime`, `note`, `isDeleted`, `deletedAt`, `accountNameSnapshot`, `targetAccountNameSnapshot`
+                    FROM `transactions`
+                    """.trimIndent()
+                )
+                connection.execSQL("DROP TABLE `transactions`")
+                connection.execSQL("ALTER TABLE `transactions_new` RENAME TO `transactions`")
+                connection.execSQL("CREATE INDEX IF NOT EXISTS `index_transactions_accountId` ON `transactions` (`accountId`)")
+                connection.execSQL("CREATE INDEX IF NOT EXISTS `index_transactions_categoryId` ON `transactions` (`categoryId`)")
+                connection.execSQL("CREATE INDEX IF NOT EXISTS `index_transactions_targetAccountId` ON `transactions` (`targetAccountId`)")
+            }
+        }
+
         fun buildDatabase(context: Context): AppDatabase {
 
             val callback = object : Callback() {
@@ -126,7 +232,7 @@ abstract class AppDatabase : RoomDatabase() {
                 AppDatabase::class.java,
                 DATABASE_NAME
             )
-                .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
+                .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
                 .fallbackToDestructiveMigration(true)
                 .addCallback(callback)
                 .build()

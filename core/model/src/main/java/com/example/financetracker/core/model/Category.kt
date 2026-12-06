@@ -5,6 +5,6 @@ data class Category(
     val name: String,
     val type: CategoryType,
     val iconRes: String,
-    val budgetLimit: Double? = null,
+    val budgetLimit: Money? = null,
     val isSystem: Boolean = false
 )

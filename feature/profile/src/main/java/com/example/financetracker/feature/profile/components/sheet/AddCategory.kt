@@ -13,11 +13,12 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.financetracker.core.model.CategoryType
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.components.category.CategoryStyleRegistry
 import com.example.financetracker.core.uikit.components.sheet.AppFormBottomSheet
 import com.example.financetracker.core.uikit.components.transaction.CategoryTypeSelector
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
-import com.example.financetracker.core.uikit.util.toAmountOrNull
+import com.example.financetracker.core.uikit.util.toMoneyOrNull
 import com.example.financetracker.feature.profile.components.category.CategoryBudgetLimitSlot
 import com.example.financetracker.feature.profile.components.category.CategoryIconAndStyleSection
 import com.example.financetracker.feature.profile.components.category.CategoryNameWithPreviewRow
@@ -38,7 +39,7 @@ import com.example.financetracker.feature.profile.components.category.CategoryNa
 fun AddCategorySheet(
     initialType: CategoryType = CategoryType.EXPENSE,
     onDismiss: () -> Unit,
-    onAddCategory: (name: String, type: CategoryType, iconRes: String, budgetLimit: Double?) -> Unit
+    onAddCategory: (name: String, type: CategoryType, iconRes: String, budgetLimit: Money?) -> Unit
 ) {
     AddCategorySheetContent(
         initialType = initialType,
@@ -65,7 +66,7 @@ fun AddCategorySheet(
 private fun AddCategorySheetContent(
     initialType: CategoryType,
     onDismiss: () -> Unit,
-    onAddCategory: (name: String, type: CategoryType, iconRes: String, budgetLimit: Double?) -> Unit,
+    onAddCategory: (name: String, type: CategoryType, iconRes: String, budgetLimit: Money?) -> Unit,
     initialName: String = "",
     initialIconKey: String? = null,
     initialLimitText: String = "",
@@ -114,13 +115,13 @@ private fun AddCategorySheetContent(
 
     val parsedLimit = remember(selectedType, limitText) {
         if (selectedType == CategoryType.EXPENSE && limitText.isNotBlank()) {
-            limitText.toAmountOrNull()
+            limitText.toMoneyOrNull()
         } else null
     }
     val isLimitError = showValidationErrors &&
             selectedType == CategoryType.EXPENSE &&
             limitText.isNotBlank() &&
-            (parsedLimit == null || !parsedLimit.isFinite() || parsedLimit < 0.0)
+            (parsedLimit == null || !parsedLimit.isPositive)
 
     val hasUnsavedChanges = name.isNotBlank() ||
             limitText.isNotBlank() ||
@@ -139,7 +140,7 @@ private fun AddCategorySheetContent(
                 showValidationErrors = true
                 if (trimmedName.isNotEmpty() && !isLimitError) {
                     isSubmitting = true
-                    val finalLimit = parsedLimit?.takeIf { it > 0.0 }
+                    val finalLimit = parsedLimit?.takeIf { it.isPositive }
                     val encodedIconRes = CategoryStyleRegistry.encodeIconRes(
                         iconKey = selectedIconKey,
                         backgroundColor = backgroundColor,

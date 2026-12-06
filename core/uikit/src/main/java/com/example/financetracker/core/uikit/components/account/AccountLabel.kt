@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Account
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.TransferBlue
 import com.example.financetracker.core.uikit.theme.appColors
@@ -176,9 +177,9 @@ fun TransferRouteTitle(
 @Preview(name = "1. Светлая", showBackground = true)
 @Composable
 private fun AccountLabelLightPreview() {
-    val activeAcc = remember { Account(id = "1", name = "Тинькофф Black", balance = 15000.0) }
-    val trashAcc = remember { Account(id = "2", name = "Альфа-Банк", balance = 3000.0, isDeleted = true) }
-    val targetAcc = remember { Account(id = "3", name = "ВТБ", balance = 5000.0) }
+    val activeAcc = remember { Account(id = "1", name = "Тинькофф Black", balance = Money(15_000_00L)) }
+    val trashAcc = remember { Account(id = "2", name = "Альфа-Банк", balance = Money(3_000_00L), isDeleted = true) }
+    val targetAcc = remember { Account(id = "3", name = "ВТБ", balance = Money(5_000_00L)) }
 
     FinancetrackerTheme(darkTheme = false) {
         Surface {
@@ -212,9 +213,9 @@ private fun AccountLabelLightPreview() {
 @Preview(name = "2. Тёмная", showBackground = true)
 @Composable
 private fun AccountLabelDarkPreview() {
-    val activeAcc = remember { Account(id = "1", name = "Тинькофф Black", balance = 15000.0) }
-    val trashAcc = remember { Account(id = "2", name = "Альфа-Банк", balance = 3000.0, isDeleted = true) }
-    val targetAcc = remember { Account(id = "3", name = "ВТБ", balance = 5000.0) }
+    val activeAcc = remember { Account(id = "1", name = "Тинькофф Black", balance = Money(15_000_00L)) }
+    val trashAcc = remember { Account(id = "2", name = "Альфа-Банк", balance = Money(3_000_00L), isDeleted = true) }
+    val targetAcc = remember { Account(id = "3", name = "ВТБ", balance = Money(5_000_00L)) }
 
     FinancetrackerTheme(darkTheme = true) {
         Surface {

@@ -15,7 +15,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -42,6 +41,7 @@ import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.MonthlySummary
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
@@ -157,11 +157,11 @@ fun MainScaffold(
 @Composable
 fun MainScaffoldContent(
     homeUiState: HomeUiState,
-    onAddTransaction: (Double, String?, String, String?, TransactionType, String, Long) -> Unit,
-    onCreateAccount: (String, Double, Boolean, AccountType) -> Unit = { _, _, _, _ -> },
+    onAddTransaction: (Money, String?, String, String?, TransactionType, String, Long) -> Unit,
+    onCreateAccount: (String, Money, Boolean, AccountType) -> Unit = { _, _, _, _ -> },
     onUpdateAccount: (Account) -> Unit,
     onUpdateCategory: (Category) -> Unit = {},
-    onCreateCategory: (name: String, type: CategoryType, iconRes: String, limit: Double?) -> Unit = { _, _, _, _ -> },
+    onCreateCategory: (name: String, type: CategoryType, iconRes: String, limit: Money?) -> Unit = { _, _, _, _ -> },
     onDeleteCategory: (categoryId: String) -> Unit = {},
     onDeleteAccount: (accountId: String, deleteTransactions: Boolean) -> Unit = { _, _ ->},
     onCheckDeletedAccount: suspend (String) -> Account? = { null },
@@ -448,7 +448,7 @@ fun MainScaffoldContent(
 private fun MainTabsContent(
     homeUiState: HomeUiState,
     isBackHandlerEnabled: Boolean,
-    onCreateAccount: (String, Double, Boolean, AccountType) -> Unit,
+    onCreateAccount: (String, Money, Boolean, AccountType) -> Unit,
     onAccountClick: (String) -> Unit,
     onCheckDeletedAccount: suspend (String) -> Account?,
     onRestoreAccount: (String) -> Unit,
@@ -552,9 +552,9 @@ private fun MainScaffoldLightPreview() {
         MainScaffoldContent(
             homeUiState = HomeUiState(
                 isLoading = false,
-                totalBalance = 43965.72,
+                totalBalance = Money(43_965_72L),
                 accounts = listOf(
-                    Account(id = "1", name = "Основная карта", balance = 43965.72, currency = "RUB", isDefault = true)
+                    Account(id = "1", name = "Основная карта", balance = Money(43_965_72L), currency = "RUB", isDefault = true)
                 )
             ),
             onAddTransaction = { _, _, _, _, _, _, _ -> },
@@ -570,9 +570,9 @@ private fun MainScaffoldDarkPreview() {
         MainScaffoldContent(
             homeUiState = HomeUiState(
                 isLoading = false,
-                totalBalance = 43965.72,
+                totalBalance = Money(43_965_72L),
                 accounts = listOf(
-                    Account(id = "1", name = "Основная карта", balance = 43965.72, currency = "RUB", isDefault = true)
+                    Account(id = "1", name = "Основная карта", balance = Money(43_965_72L), currency = "RUB", isDefault = true)
                 )
             ),
             onAddTransaction = { _, _, _, _, _, _, _ -> },

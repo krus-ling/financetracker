@@ -3,6 +3,7 @@ package com.example.financetracker.feature.home.presentation
 import androidx.compose.runtime.Immutable
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Category
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionDayGroup
 
@@ -13,9 +14,9 @@ data class HomeUiState(
     val categories: List<Category> = emptyList(),
     val recentTransaction: List<Transaction> = emptyList(),
     val groupedDays: List<TransactionDayGroup> = emptyList(),
-    val totalBalance: Double = 0.0,
-    val monthlyIncome: Double = 0.0,
-    val monthlyExpense: Double = 0.0,
+    val totalBalance: Money = Money.ZERO,
+    val monthlyIncome: Money = Money.ZERO,
+    val monthlyExpense: Money = Money.ZERO,
     val currentMonthName: String = "",
     val deletedAccounts: List<Account> = emptyList(),
     val errorMessage: String? = null,

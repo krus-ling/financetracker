@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -37,12 +36,11 @@ import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.account.AccountLabel
-import com.example.financetracker.core.uikit.components.account.TransferRouteTitle
 import com.example.financetracker.core.uikit.components.transaction.TransactionListRow
-import com.example.financetracker.core.uikit.components.transaction.TransactionRowItem
 import com.example.financetracker.core.uikit.components.transaction.TransactionTrailingMode
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
@@ -327,7 +325,7 @@ private fun DeletedTransactionCardExpenseLightPreview() {
         DeletedTransactionCard(
             transaction = Transaction(
                 id = "1",
-                amount = 1450.0,
+                amount = Money(1_450_00L),
                 type = TransactionType.EXPENSE,
                 categoryId = "cat1",
                 accountId = "acc1",
@@ -342,7 +340,7 @@ private fun DeletedTransactionCardExpenseLightPreview() {
                 type = CategoryType.EXPENSE,
                 iconRes = "ic_category_groceries"
             ),
-            account = Account(id = "acc1", name = "Основная карта", balance = 50000.0),
+            account = Account(id = "acc1", name = "Основная карта", balance = Money(50_000_00L)),
             targetAccount = null,
             transactionDateText = "24 ноября 2026, 12:00",
             deletedDateText = "24 ноября 2026, 18:30",
@@ -359,7 +357,7 @@ private fun DeletedTransactionCardExpenseExpandedLightPreview() {
         DeletedTransactionCard(
             transaction = Transaction(
                 id = "1",
-                amount = 1450.0,
+                amount = Money(1_450_00L),
                 type = TransactionType.EXPENSE,
                 categoryId = "cat1",
                 accountId = "acc1",
@@ -374,7 +372,7 @@ private fun DeletedTransactionCardExpenseExpandedLightPreview() {
                 type = CategoryType.EXPENSE,
                 iconRes = "ic_category_groceries"
             ),
-            account = Account(id = "acc1", name = "Основная карта", balance = 50000.0),
+            account = Account(id = "acc1", name = "Основная карта", balance = Money(50_000_00L)),
             targetAccount = null,
             transactionDateText = "24 ноября 2026, 12:00",
             deletedDateText = "24 ноября 2026, 18:30",
@@ -391,7 +389,7 @@ private fun DeletedTransactionCardTransferDarkPreview() {
         DeletedTransactionCard(
             transaction = Transaction(
                 id = "2",
-                amount = 10000.0,
+                amount = Money(10_000_00L),
                 type = TransactionType.TRANSFER,
                 categoryId = "",
                 accountId = "acc1",
@@ -402,8 +400,8 @@ private fun DeletedTransactionCardTransferDarkPreview() {
                 deletedAt = 1764000000000L
             ),
             category = null,
-            account = Account(id = "acc1", name = "Основная карта", balance = 50000.0),
-            targetAccount = Account(id = "acc2", name = "Накопления", balance = 120000.0, isDeleted = true),
+            account = Account(id = "acc1", name = "Основная карта", balance = Money(50_000_00L)),
+            targetAccount = Account(id = "acc2", name = "Накопления", balance = Money(120_000_00L), isDeleted = true),
             transactionDateText = "24 ноября 2026, 15:00",
             deletedDateText = "24 ноября 2026, 19:00",
             modifier = Modifier.padding(16.dp),
@@ -419,7 +417,7 @@ private fun DeletedTransactionCardPurgedAccountDarkPreview() {
         DeletedTransactionCard(
             transaction = Transaction(
                 id = "3",
-                amount = 5000.0,
+                amount = Money(5_000_00L),
                 type = TransactionType.TRANSFER,
                 categoryId = "",
                 accountId = null,
@@ -432,7 +430,7 @@ private fun DeletedTransactionCardPurgedAccountDarkPreview() {
             ),
             category = null,
             account = null,
-            targetAccount = Account(id = "acc2", name = "Тинькофф Black", balance = 35000.0),
+            targetAccount = Account(id = "acc2", name = "Тинькофф Black", balance = Money(35_000_00L)),
             transactionDateText = "20 ноября 2026, 10:00",
             deletedDateText = "24 ноября 2026, 20:00",
             modifier = Modifier.padding(16.dp),
