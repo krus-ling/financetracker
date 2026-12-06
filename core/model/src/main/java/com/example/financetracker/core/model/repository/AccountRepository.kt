@@ -2,6 +2,7 @@ package com.example.financetracker.core.model.repository
 
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
+import com.example.financetracker.core.model.Money
 import kotlinx.coroutines.flow.Flow
 
 interface AccountRepository {
@@ -13,7 +14,7 @@ interface AccountRepository {
     suspend fun findDeletedAccountByName(name: String): Account?
     suspend fun createAccount(
         name: String,
-        initialBalance: Double,
+        initialBalance: Money,
         currency: String = "RUB",
         isDefault: Boolean = false,
         type: AccountType = AccountType.CARD,

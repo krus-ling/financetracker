@@ -6,7 +6,7 @@
 
 ## 🏗️ Общая схема базы данных
 
-База данных `finance_tracker.db` управляется классом [AppDatabase.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/AppDatabase.kt) (актуальная версия схемы — **11**, история явных миграций `MIGRATION_7_8` → `MIGRATION_8_9` → `MIGRATION_9_10` → `MIGRATION_10_11`).
+База данных `finance_tracker.db` управляется классом [AppDatabase.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/AppDatabase.kt) (актуальная версия схемы — **12**, история явных миграций `MIGRATION_7_8` → `MIGRATION_8_9` → `MIGRATION_9_10` → `MIGRATION_10_11` → `MIGRATION_11_12`).
 
 ```text
  ┌──────────────────────┐          ┌──────────────────────────────┐
@@ -49,7 +49,7 @@
 ### 1. `AccountEntity` (Таблица `accounts`)
 - `id: Long` — первичный автоинкрементный ключ.
 - `name: String` — наименование счёта («Основная карта», «Наличные»).
-- `balance: Double` — текущий остаток на счёте.
+- `balance: Long` — текущий остаток на счёте в копейках (`INTEGER`, маппится в `Money` на границе `DatabaseMappers`).
 - `currency: String` — валюта (по умолчанию `"RUB"`).
 - `type: AccountType` — тип счёта (`CARD`, `CASH`, `SAVINGS` и др.).
 - `colorHex: String` — цвет оформления карточки.
@@ -61,7 +61,7 @@
 - `name: String` — название категории («Продукты», «Кафе и рестораны», «Зарплата»).
 - `type: CategoryType` — тип (`EXPENSE`, `INCOME`).
 - `iconRes: String` — строковый ключ иконки или закодированный стиль `"<iconKey>|<BG_HEX>|<FG_HEX>"`.
-- `budgetLimit: Double?` — опциональный месячный лимит расходов.
+- `budgetLimit: Long?` — опциональный месячный лимит расходов в копейках (`INTEGER`, маппится в `Money?`).
 - `isSystem: Boolean` — защита предустановленных системных категорий от удаления.
 
 ### 3. `TransactionEntity` (Таблица `transactions`)
@@ -69,7 +69,7 @@
 - `accountId: Long?` — счёт списания/зачисления (внешний ключ к `accounts.id`, `onDelete = ForeignKey.SET_NULL`).
 - `targetAccountId: Long?` — счёт зачисления для `TRANSFER` (внешний ключ к `accounts.id`, `onDelete = ForeignKey.SET_NULL`).
 - `categoryId: Long?` — категория операции (внешний ключ к `categories.id`, `onDelete = ForeignKey.SET_NULL`).
-- `amount: Double`, `type: TransactionType`, `dateTime: Long`, `note: String?`.
+- `amount: Long`, `type: TransactionType`, `dateTime: Long`, `note: String?` (сумма в копейках `INTEGER`, для агрегаций `SUM()` используется `MonthlySummaryTuple(income: Long, expense: Long)` с маппингом в `MonthlySummary(Money, Money)`).
 - `isDeleted: Boolean` / `deletedAt: Long?` — разделение двух сценариев мягкого удаления:
   - `isDeleted = 1, deletedAt = NULL` — операция скрыта вместе с мягко удалённым счётом (баланс счёта не откатывался);
   - `isDeleted = 1, deletedAt != NULL` — операция удалена пользователем вручную в корзину (баланс счёта откачен).

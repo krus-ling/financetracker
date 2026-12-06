@@ -1,40 +1,74 @@
 package com.example.financetracker.core.uikit.util
 
-import java.text.DecimalFormat
-import java.text.DecimalFormatSymbols
-import java.util.Locale
+import com.example.financetracker.core.model.Money
+import kotlin.math.abs
 
 object AmountFormatter {
-    private val symbols = DecimalFormatSymbols(Locale.forLanguageTag("ru-RU")).apply {
-        groupingSeparator = ' ' // разделять тысячи пробелом
-        decimalSeparator = ',' // в качестве разделителя целой и дробной части использовать ","
-    }
 
-    fun format(amount: Double): String {
-        val formatter = DecimalFormat("#,##0.00", symbols)
-        val formatted = formatter.format(amount)
-        return if (formatted.endsWith(",00")) {
-            formatted.removeSuffix(",00")
+    /**
+     * Форматирует [com.example.financetracker.core.model.Money] для отображения:
+     * пробелы между тысячами, запятая для копеек, нулевые копейки скрываются
+     * (150_000L -> "1 500", 150_050L -> "1500,50", -50L -> "-0,50")
+     */
+    fun format(amount: Money): String {
+        val minor = amount.minorUnits
+        val isNegative = minor < 0L
+        val absMajor = abs(minor / Money.MINOR_FACTOR)
+        val absMinor = abs(minor % Money.MINOR_FACTOR)
+
+        val majorGrouped = formatGroupedMajor(absMajor)
+        val sign = if (isNegative) "-" else ""
+
+        return  if (absMinor == 0L) {
+            "$sign$majorGrouped"
         } else {
-            formatted
+            val minorStr = absMinor.toString().padStart(2, '0')
+            "$sign$majorGrouped,$minorStr"
         }
     }
 
     /**
-     * Форматирует число для поля ввода без лишнего хвоста ".0" для целых чисел
+     * Форматирует [Money] для поля ввода без лишнего хвоста ".0"
+     * (150_000L -> "1500", 150_050L -> "1500.5", 150_005L -> "1500.05").
      */
-    fun formatForInput(amount: Double): String =
-        if (amount % 1.0 == 0.0) amount.toLong().toString() else amount.toString()
+    fun formatForInput(amount: Money): String {
+        val minor = amount.minorUnits
+        val isNegative = minor < 0L
+        val absMajor = abs(minor / Money.MINOR_FACTOR)
+        val absMinor = abs(minor % Money.MINOR_FACTOR)
+        val sign = if (isNegative) "-" else ""
+
+        return when {
+            absMinor == 0L -> "$sign$absMajor"
+            absMinor % 10L == 0L -> "$sign$absMajor.${absMinor / 10L}"
+            else -> "$sign$absMajor.${absMinor.toString().padStart(2, '0')}"
+        }
+    }
 
     /**
-     * Безопасно парсит введенную строку с точкой или запятой в Double
+     * Безопасно парсит введенную строку с точкой или запятой в Money
      */
-    fun parseToDoubleOrNull(input: String): Double? =
-        input.replace(',', '.').toDoubleOrNull()
+    fun parseToMoneyOrNull(input: String): Money? = Money.parseOrNull(input)
+
+    private fun formatGroupedMajor(absMajor: Long): String {
+        val digits = absMajor.toString()
+        if (digits.length <= 3) return digits
+        val sb = StringBuilder(digits.length + digits.length / 3)
+        val firstGroupLen = digits.length % 3
+        if (firstGroupLen > 0) {
+            sb.append(digits, 0, firstGroupLen)
+        }
+        var i = firstGroupLen
+        while (i < digits.length) {
+            if (sb.isNotEmpty()) sb.append(' ')
+            sb.append(digits, i, i + 3)
+            i += 3
+        }
+        return sb.toString()
+    }
 }
 
 /**
  * Удобное расширение для парсинга сумм в любом месте приложения
  */
-fun String.toAmountOrNull(): Double? =
-    AmountFormatter.parseToDoubleOrNull(this)
+fun String.toMoneyOrNull(): Money? = AmountFormatter.parseToMoneyOrNull(this)

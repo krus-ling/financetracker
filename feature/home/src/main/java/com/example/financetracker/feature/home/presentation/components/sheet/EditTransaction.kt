@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.sheet.AppFormBottomSheet
@@ -45,7 +46,7 @@ import com.example.financetracker.core.uikit.components.transaction.TransactionT
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.util.AmountFormatter
 import com.example.financetracker.core.uikit.util.rememberHalfWidth
-import com.example.financetracker.core.uikit.util.toAmountOrNull
+import com.example.financetracker.core.uikit.util.toMoneyOrNull
 import com.example.financetracker.feature.home.presentation.components.transaction.AccountSelectorSection
 import com.example.financetracker.feature.home.presentation.components.transaction.TransactionAccountCardSpacing
 import com.example.financetracker.feature.home.presentation.components.transaction.TransactionAmountField
@@ -152,8 +153,8 @@ private fun EditTransactionContent(
         accounts.filter { it.id != selectedAccountId }
     }
 
-    val parsedAmount = remember(amountText) { amountText.toAmountOrNull() }
-    val isAmountValid = parsedAmount != null && parsedAmount.isFinite() && parsedAmount > 0.0
+    val parsedAmount = remember(amountText) { amountText.toMoneyOrNull() }
+    val isAmountValid = parsedAmount != null && parsedAmount.isPositive
 
     val effectiveCategoryId = when (selectedType) {
         TransactionType.TRANSFER -> null
@@ -443,9 +444,9 @@ private fun DeleteTransactionConfirmDialog(
 // =========================================================================
 
 private val previewEditAccounts = listOf(
-    Account(id = "1", name = "Основная карта", balance = 86700.0, isDefault = true),
-    Account(id = "2", name = "Наличные", balance = 12500.0),
-    Account(id = "3", name = "Накопления", balance = 250000.0)
+    Account(id = "1", name = "Основная карта", balance = Money(86_700_00L), isDefault = true),
+    Account(id = "2", name = "Наличные", balance = Money(12_500_00L)),
+    Account(id = "3", name = "Накопления", balance = Money(250_000_00L))
 )
 
 private val previewEditCategories = listOf(
@@ -457,7 +458,7 @@ private val previewEditCategories = listOf(
 
 private val previewExpenseTransaction = Transaction(
     id = "tx1",
-    amount = 1450.50,
+    amount = Money(1_450_50L),
     type = TransactionType.EXPENSE,
     categoryId = "cat1",
     accountId = "1",
@@ -467,7 +468,7 @@ private val previewExpenseTransaction = Transaction(
 
 private val previewTransferTransaction = Transaction(
     id = "tx2",
-    amount = 15000.0,
+    amount = Money(15_000_00L),
     type = TransactionType.TRANSFER,
     categoryId = "",
     accountId = "1",

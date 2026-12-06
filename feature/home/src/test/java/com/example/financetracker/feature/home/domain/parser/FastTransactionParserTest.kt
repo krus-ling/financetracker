@@ -4,6 +4,7 @@ import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.feature.home.domain.parser.extractor.KeywordExtractor
 import org.junit.Assert.assertEquals
@@ -17,10 +18,10 @@ import java.util.Calendar
 class FastTransactionParserTest {
 
     private val testAccounts = listOf(
-        Account(id = "acc_tbank", name = "Тинькофф", balance = 10000.0, type = AccountType.CARD, isDefault = true),
-        Account(id = "acc_sber", name = "Сбербанк", balance = 5000.0, type = AccountType.CARD),
-        Account(id = "acc_sovkom", name = "Совкомбанк", balance = 2000.0, type = AccountType.CARD),
-        Account(id = "acc_cash", name = "Наличные", balance = 1500.0, type = AccountType.CASH)
+        Account(id = "acc_tbank", name = "Тинькофф", balance = Money.ofMajor(10000), type = AccountType.CARD, isDefault = true),
+        Account(id = "acc_sber", name = "Сбербанк", balance = Money.ofMajor(5000), type = AccountType.CARD),
+        Account(id = "acc_sovkom", name = "Совкомбанк", balance = Money.ofMajor(2000), type = AccountType.CARD),
+        Account(id = "acc_cash", name = "Наличные", balance = Money.ofMajor(1500), type = AccountType.CASH)
     )
 
     private val testCategories = listOf(
@@ -41,7 +42,7 @@ class FastTransactionParserTest {
             defaultAccountId = "acc_tbank"
         )
 
-        assertEquals(1500.0, draft.amount!!, 0.01)
+        assertEquals(Money.ofMajor(1500), draft.amount)
         assertEquals("cat_food", draft.categoryId)
         assertEquals("", draft.note)
         assertNotNull(draft.date)
@@ -59,7 +60,7 @@ class FastTransactionParserTest {
             accounts = testAccounts
         )
         assertEquals("cat_transport", taxiDraft.categoryId)
-        assertEquals(500.0, taxiDraft.amount!!, 0.01)
+        assertEquals(Money.ofMajor(500), taxiDraft.amount)
         assertEquals("Такси", taxiDraft.note)
         assertNotNull(taxiDraft.date)
 
@@ -69,7 +70,7 @@ class FastTransactionParserTest {
             accounts = testAccounts
         )
         assertEquals("cat_transport", directDraft.categoryId)
-        assertEquals(500.0, directDraft.amount!!, 0.01)
+        assertEquals(Money.ofMajor(500), directDraft.amount)
         assertEquals("", directDraft.note)
     }
 
@@ -82,7 +83,7 @@ class FastTransactionParserTest {
         )
 
         assertEquals("cat_food", draft.categoryId)
-        assertEquals(1200.0, draft.amount!!, 0.01)
+        assertEquals(Money.ofMajor(1200), draft.amount)
         assertEquals("Пятёрочка сыр и кофе", draft.note)
     }
 
@@ -96,7 +97,7 @@ class FastTransactionParserTest {
 
         assertEquals("cat_food", draft.categoryId)
         assertEquals("acc_sovkom", draft.accountId)
-        assertEquals(800.0, draft.amount!!, 0.01)
+        assertEquals(Money.ofMajor(800), draft.amount)
     }
 
     @Test
@@ -109,7 +110,7 @@ class FastTransactionParserTest {
 
         assertEquals("acc_sovkom", draft.accountId)
         assertEquals("cat_cafe", draft.categoryId)
-        assertEquals(300.0, draft.amount!!, 0.01)
+        assertEquals(Money.ofMajor(300), draft.amount)
         assertEquals("Кофе", draft.note)
     }
 
@@ -120,7 +121,7 @@ class FastTransactionParserTest {
             categories = testCategories,
             accounts = testAccounts
         )
-        assertEquals(20000.0, salaryDraft.amount!!, 0.01)
+        assertEquals(Money.ofMajor(20000), salaryDraft.amount)
         assertEquals(TransactionType.INCOME, salaryDraft.type)
         assertEquals("cat_salary", salaryDraft.categoryId)
         assertEquals("acc_sber", salaryDraft.accountId)
@@ -130,9 +131,28 @@ class FastTransactionParserTest {
             categories = testCategories,
             accounts = testAccounts
         )
-        assertEquals(1500.0, wordsDraft.amount!!, 0.01)
+        assertEquals(Money.ofMajor(1500), wordsDraft.amount)
         assertEquals(TransactionType.EXPENSE, wordsDraft.type)
         assertEquals("Купил наушники", wordsDraft.note)
+    }
+
+    @Test
+    fun `fractional amount and thousand suffix are parsed to correct money`() {
+        val coffeeDraft = FastTransactionParser.parse(
+            text = "Кофе 199.90",
+            categories = testCategories,
+            accounts = testAccounts
+        )
+        assertEquals(Money(19_990L), coffeeDraft.amount)
+        assertEquals("cat_cafe", coffeeDraft.categoryId)
+
+        val salaryDraft = FastTransactionParser.parse(
+            text = "Зарплата 1.5к",
+            categories = testCategories,
+            accounts = testAccounts
+        )
+        assertEquals(Money.ofMajor(1500), salaryDraft.amount)
+        assertEquals("cat_salary", salaryDraft.categoryId)
     }
 
     @Test
@@ -142,7 +162,7 @@ class FastTransactionParserTest {
             categories = testCategories,
             accounts = testAccounts
         )
-        assertEquals(2500.0, numericDateDraft.amount!!, 0.01)
+        assertEquals(Money.ofMajor(2500), numericDateDraft.amount)
         assertEquals("cat_transport", numericDateDraft.categoryId)
         assertEquals("Бензин", numericDateDraft.note)
         val cal = Calendar.getInstance().apply { timeInMillis = numericDateDraft.date!! }
@@ -154,7 +174,7 @@ class FastTransactionParserTest {
             categories = testCategories,
             accounts = testAccounts
         )
-        assertEquals(800.0, weekdayDraft.amount!!, 0.01)
+        assertEquals(Money.ofMajor(800), weekdayDraft.amount)
         assertEquals("Кино", weekdayDraft.note)
         assertNotNull(weekdayDraft.date)
     }
@@ -169,7 +189,7 @@ class FastTransactionParserTest {
 
         assertEquals(TransactionType.INCOME, draft.type)
         assertEquals("cat_freelance", draft.categoryId)
-        assertEquals(15000.0, draft.amount!!, 0.01)
+        assertEquals(Money.ofMajor(15000), draft.amount)
         assertEquals("", draft.note)
     }
 
@@ -182,7 +202,7 @@ class FastTransactionParserTest {
         )
 
         assertEquals("cat_sport", draft.categoryId)
-        assertEquals(2500.0, draft.amount!!, 0.01)
+        assertEquals(Money.ofMajor(2500), draft.amount)
         assertEquals("Спортзал", draft.note)
     }
 
@@ -254,12 +274,13 @@ class FastTransactionParserTest {
 
         assertEquals("cat_household", draft.categoryId)
         assertEquals("acc_cash", draft.accountId)
-        assertEquals(200.0, draft.amount!!, 0.01)
+        assertEquals(Money.ofMajor(200), draft.amount)
         assertEquals("Мыло", draft.note)
     }
+
     @Test
     fun `manual account change learns prepositionless account alias without polluting category`() {
-        val kopilka = Account(id = "acc_kopilka", name = "Копилка", balance = 5000.0, type = AccountType.SAVINGS)
+        val kopilka = Account(id = "acc_kopilka", name = "Копилка", balance = Money.ofMajor(5000), type = AccountType.SAVINGS)
         val accounts = testAccounts + kopilka
 
         val result = KeywordExtractor.extractCandidates(

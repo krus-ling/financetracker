@@ -53,6 +53,7 @@ import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.account.AccountBalanceCard
@@ -68,7 +69,7 @@ import com.example.financetracker.core.uikit.components.transaction.TransactionL
 import com.example.financetracker.core.uikit.components.transaction.TransactionTrailingMode
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.util.AmountFormatter
-import com.example.financetracker.core.uikit.util.toAmountOrNull
+import com.example.financetracker.core.uikit.util.toMoneyOrNull
 import com.example.financetracker.feature.home.presentation.components.TransactionDayGroupView
 import com.example.financetracker.feature.home.util.groupTransactionByDay
 import kotlinx.coroutines.CoroutineScope
@@ -115,7 +116,7 @@ private val DeletedAccountDateFormatter: DateTimeFormatter = DateTimeFormatter.o
 @Composable
 fun AddAccount(
     onDismiss: () -> Unit,
-    onAddClick: (name: String, initialBalance: Double, isDefault: Boolean, type: AccountType) -> Unit,
+    onAddClick: (name: String, initialBalance: Money, isDefault: Boolean, type: AccountType) -> Unit,
     onCheckDeletedAccount: (suspend (String) -> Account?)? = null,
     onRestoreDeletedAccount: ((String) -> Unit)? = null,
     onPurgeDeletedAccount: ((String) -> Unit)? = null,
@@ -144,7 +145,7 @@ fun AddAccount(
 @Composable
 private fun AddAccountContent(
     onDismiss: () -> Unit,
-    onAddClick: (name: String, initialBalance: Double, isDefault: Boolean, type: AccountType) -> Unit,
+    onAddClick: (name: String, initialBalance: Money, isDefault: Boolean, type: AccountType) -> Unit,
     onCheckDeletedAccount: (suspend (String) -> Account?)? = null,
     onRestoreDeletedAccount: ((String) -> Unit)? = null,
     onPurgeDeletedAccount: ((String) -> Unit)? = null,
@@ -312,7 +313,7 @@ private fun rememberAddAccountState(
     initialBalanceText: String,
     initialSubmitted: Boolean,
     initialDeletedTransactions: List<Transaction>,
-    onAddClick: (name: String, initialBalance: Double, isDefault: Boolean, type: AccountType) -> Unit,
+    onAddClick: (name: String, initialBalance: Money, isDefault: Boolean, type: AccountType) -> Unit,
     onCheckDeletedAccount: (suspend (String) -> Account?)?,
     onRestoreDeletedAccount: ((String) -> Unit)?,
     onPurgeDeletedAccount: ((String) -> Unit)?,
@@ -401,7 +402,7 @@ private class AddAccountState(
     initialAccounts: List<Account>,
     initialDeletedAccounts: List<Account>,
     initialDeletedTransactions: List<Transaction>,
-    onAddClick: (String, Double, Boolean, AccountType) -> Unit,
+    onAddClick: (String, Money, Boolean, AccountType) -> Unit,
     onCheckDeletedAccount: (suspend (String) -> Account?)?,
     onRestoreDeletedAccount: ((String) -> Unit)?,
     onPurgeDeletedAccount: ((String) -> Unit)?,
@@ -482,11 +483,11 @@ private class AddAccountState(
 
     val nameError: Boolean by derivedStateOf { submitted && !isNameValid }
 
-    private val parsedBalance: Double? by derivedStateOf {
+    private val parsedBalance: Money? by derivedStateOf {
         if (balanceText.isBlank()) {
-            0.0
+            Money.ZERO
         } else {
-            balanceText.toAmountOrNull()?.takeIf { it.isFinite() && it >= 0.0 }
+            balanceText.toMoneyOrNull()?.takeIf { it.isPositive || it.isZero }
         }
     }
 
@@ -579,7 +580,7 @@ private class AddAccountState(
         }
     }
 
-    private fun checkTrashAndCreateAccount(trimmedName: String, balance: Double) {
+    private fun checkTrashAndCreateAccount(trimmedName: String, balance: Money) {
         isSubmitting = true
         coroutineScope.launch {
             try {
@@ -941,7 +942,7 @@ private val previewCategories = listOf(
 private val previewDeletedAccount = Account(
     id = "del_1",
     name = "наличка",
-    balance = 4000.0,
+    balance = Money(4_000_00L),
     type = AccountType.CASH,
     isDeleted = true,
     deletedAt = System.currentTimeMillis() - 86400000L * 3
@@ -950,13 +951,13 @@ private val previewDeletedAccount = Account(
 private val previewActiveAccount = Account(
     id = "acc_1",
     name = "Основная карта",
-    balance = 50000.0
+    balance = Money(50_000_00L)
 )
 
 private val previewTransactions = listOf(
     Transaction(
         id = "tx1",
-        amount = 500.0,
+        amount = Money(500_00L),
         type = TransactionType.EXPENSE,
         categoryId = "cat2",
         accountId = "del_1",
@@ -965,7 +966,7 @@ private val previewTransactions = listOf(
     ),
     Transaction(
         id = "tx2",
-        amount = 500.0,
+        amount = Money(500_00L),
         type = TransactionType.EXPENSE,
         categoryId = "cat1",
         accountId = "del_1",
@@ -974,7 +975,7 @@ private val previewTransactions = listOf(
     ),
     Transaction(
         id = "tx3",
-        amount = 2000.0,
+        amount = Money(2_000_00L),
         type = TransactionType.TRANSFER,
         categoryId = "",
         accountId = "acc_1",

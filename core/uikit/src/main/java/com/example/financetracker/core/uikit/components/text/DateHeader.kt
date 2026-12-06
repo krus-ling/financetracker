@@ -15,11 +15,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
-import java.text.DecimalFormatSymbols
-import java.util.Locale
-import kotlin.math.abs
 
 /**
  * Заголовок дня в ленте операций со сводкой доходов/расходов за день.
@@ -30,7 +28,7 @@ import kotlin.math.abs
 @Composable
 fun DateHeader(
     title: String,
-    dailyTotal: Double,
+    dailyTotal: Money,
     modifier: Modifier = Modifier,
     horizontalPadding: Dp = 20.dp,
     isAmountHidden: Boolean = false,
@@ -50,10 +48,10 @@ fun DateHeader(
         )
 
         // Если за день были доходы или расходы (итог не 0), выводим красивый AmountText
-        if (dailyTotal != 0.0) {
-            val type = if (dailyTotal > 0) TransactionType.INCOME else TransactionType.EXPENSE
+        if (!dailyTotal.isZero) {
+            val type = if (dailyTotal.isPositive) TransactionType.INCOME else TransactionType.EXPENSE
             AmountText(
-                amount = abs(dailyTotal),
+                amount = dailyTotal.abs(),
                 type = type,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                 isHidden = isAmountHidden,
@@ -70,15 +68,15 @@ private fun DateHeaderPreview() {
             Column {
                 DateHeader(
                     title = "Сегодня",
-                    dailyTotal = 3740.0
+                    dailyTotal = Money(3_740_00L)
                 )
                 DateHeader(
                     title = "Вчера",
-                    dailyTotal = -1250.50
+                    dailyTotal = Money(-1_250_50L)
                 )
                 DateHeader(
                     title = "12 мая, вторник",
-                    dailyTotal = 0.0
+                    dailyTotal = Money.ZERO
                 )
             }
         }
@@ -93,15 +91,15 @@ private fun DateHeaderDarkPreview() {
             Column {
                 DateHeader(
                     title = "Сегодня",
-                    dailyTotal = 3740.0
+                    dailyTotal = Money(3_740_00L)
                 )
                 DateHeader(
                     title = "Вчера",
-                    dailyTotal = -1250.50
+                    dailyTotal = Money(-1_250_50L)
                 )
                 DateHeader(
                     title = "12 мая, вторник",
-                    dailyTotal = 0.0
+                    dailyTotal = Money.ZERO
                 )
             }
         }

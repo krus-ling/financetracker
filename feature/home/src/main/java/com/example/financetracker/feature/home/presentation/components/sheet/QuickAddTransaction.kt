@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -28,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.sheet.AppFormBottomSheet
 import com.example.financetracker.core.uikit.components.sheet.LocalAppFormSheetDismiss
@@ -35,7 +35,7 @@ import com.example.financetracker.core.uikit.components.transaction.TransactionT
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.util.AmountFormatter
 import com.example.financetracker.core.uikit.util.rememberHalfWidth
-import com.example.financetracker.core.uikit.util.toAmountOrNull
+import com.example.financetracker.core.uikit.util.toMoneyOrNull
 import com.example.financetracker.feature.home.domain.model.ParsedTransactionDraft
 import com.example.financetracker.feature.home.presentation.components.fastinput.FastInputSection
 import com.example.financetracker.feature.home.presentation.components.fastinput.FastInputTriggerChip
@@ -85,7 +85,7 @@ fun QuickAddTransactionSheet(
     initialType: TransactionType = TransactionType.EXPENSE,
     initialAccountId: String? = null,
     onAddClick: (
-        amount: Double,
+        amount: Money,
         categoryId: String?,
         accountId: String,
         targetAccountId: String?,
@@ -128,7 +128,7 @@ private fun QuickAddTransactionContent(
     initialType: TransactionType = TransactionType.EXPENSE,
     initialAccountId: String? = null,
     onAddClick: (
-        amount: Double,
+        amount: Money,
         categoryId: String?,
         accountId: String,
         targetAccountId: String?,
@@ -326,7 +326,7 @@ private fun rememberQuickAddTransactionState(
     initialFastInputExpanded: Boolean = false,
     initialSelectedCategoryId: String? = null,
     onAddClick: (
-        amount: Double,
+        amount: Money,
         categoryId: String?,
         accountId: String,
         targetAccountId: String?,
@@ -409,7 +409,7 @@ private class QuickAddTransactionState(
     val accountListState: LazyListState,
     val targetAccountListState: LazyListState,
     val halfWidth: Dp,
-    onAddClick: (Double, String?, String, String?, TransactionType, String, Long) -> Unit,
+    onAddClick: (Money, String?, String, String?, TransactionType, String, Long) -> Unit,
     onLearnFromFastInput: (String, String?, String?, Boolean, Boolean) -> Unit
 ) {
     /** Внешние данные и колбэки */
@@ -474,11 +474,11 @@ private class QuickAddTransactionState(
         }
     }
 
-    private val parsedAmount: Double? by derivedStateOf { amountText.toAmountOrNull() }
+    private val parsedAmount: Money? by derivedStateOf { amountText.toMoneyOrNull() }
 
     /** Признак корректно введённой положительной суммы. */
     val isAmountValid: Boolean by derivedStateOf {
-        parsedAmount?.let { it.isFinite() && it > 0.0 } == true
+        parsedAmount?.isPositive == true
     }
 
     /** Признак наличия введённых пользователем данных в форме операции. */
@@ -622,7 +622,7 @@ private class QuickAddTransactionState(
         if (isSubmitting) return false
         submitted = true
 
-        val validAmount = parsedAmount?.takeIf { it.isFinite() && it > 0.0 } ?: return false
+        val validAmount = parsedAmount?.takeIf { it.isPositive } ?: return false
         val chosenCategory = when (selectedType) {
             TransactionType.TRANSFER -> null
             TransactionType.INCOME -> selectedIncomeCategoryId
@@ -666,9 +666,9 @@ private class QuickAddTransactionState(
 // =========================================================================
 
 private val previewAccounts = listOf(
-    Account(id = "1", name = "Основная карта", balance = 86700.0, isDefault = true),
-    Account(id = "2", name = "Наличные", balance = 12500.0),
-    Account(id = "3", name = "Накопления", balance = 250000.0)
+    Account(id = "1", name = "Основная карта", balance = Money(86_700_00L), isDefault = true),
+    Account(id = "2", name = "Наличные", balance = Money(12_500_00L)),
+    Account(id = "3", name = "Накопления", balance = Money(250_000_00L))
 )
 private val previewCategories = listOf(
     Category(id = "cat1", name = "Продукты", type = CategoryType.EXPENSE, iconRes = "ic_category_groceries"),

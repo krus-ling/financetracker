@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.components.icon.AppCircleIcon
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.Primary
@@ -46,9 +47,9 @@ import com.example.financetracker.core.uikit.util.AmountFormatter
 @Composable
 fun AccountCardItem(
     title: String,
-    balance: Double,
+    balance: Money,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier.width(160.dp),
+    modifier: Modifier = Modifier,
     isBalanceHidden: Boolean = false,
     @DrawableRes accountIcon: Int = R.drawable.ic_account_card,
     isSelected: Boolean = false,
@@ -66,7 +67,9 @@ fun AccountCardItem(
 
     Card(
         onClick = onClick,
-        modifier = modifier.height(100.dp),
+        modifier = modifier
+            .width(160.dp)
+            .height(100.dp),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor),
         border = if (isSelected) {
@@ -144,7 +147,7 @@ fun AccountCardItemLightPreview() {
     FinancetrackerTheme(darkTheme = false) {
         AccountCardItem(
             title = "Основная карта",
-            balance = -86780.0,
+            balance = Money(-86_780_00L),
             accountIcon = R.drawable.ic_account_card,
             isDefault = true,
             onClick = {}
@@ -158,7 +161,7 @@ fun AccountCardItemDarkPreview() {
     FinancetrackerTheme(darkTheme = true) {
         AccountCardItem(
             title = "Основная карта",
-            balance = 86780.05,
+            balance = Money(86_780_05L),
             accountIcon = R.drawable.ic_account_savings,
             onClick = {}
         )

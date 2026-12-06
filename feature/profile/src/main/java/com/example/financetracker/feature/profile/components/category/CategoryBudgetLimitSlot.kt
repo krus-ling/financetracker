@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.uikit.components.input.AmountInputField
-import com.example.financetracker.core.uikit.util.toAmountOrNull
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -39,9 +38,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
+import com.example.financetracker.core.uikit.util.AmountFormatter
+import com.example.financetracker.core.uikit.util.toMoneyOrNull
 
-private val QuickBudgetLimits = listOf(5_000.0, 10_000.0, 25_000.0, 50_000.0)
+private val QuickBudgetLimits = listOf(
+    Money.ofMajor(5_000), Money.ofMajor(10_000), Money.ofMajor(25_000), Money.ofMajor(50_000)
+)
 
 /**
  * Слот ввода опционального месячного лимита для категории расходов.
@@ -134,7 +138,7 @@ private fun CategoryBudgetLimitContent(
     onDone: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val parsedLimit = remember(limitText) { limitText.toAmountOrNull() }
+    val parsedLimit = remember(limitText) { limitText.toMoneyOrNull() }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -181,10 +185,10 @@ private fun CategoryBudgetLimitContent(
                     enabled = enabled,
                     onClick = {
                         onLimitChange(
-                            if (isSelected) "" else presetAmount.toLong().toString()
+                            if (isSelected) "" else AmountFormatter.formatForInput(presetAmount)
                         )
                     },
-                    label = { Text("${presetAmount.toInt() / 1000} тыс ₽") },
+                    label = { Text("${presetAmount.majorPart / 1000} тыс ₽") },
                     shape = RoundedCornerShape(12.dp),
                     colors = FilterChipDefaults.filterChipColors(
                         containerColor = MaterialTheme.colorScheme.surface,

@@ -47,6 +47,7 @@ import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.account.AccountBalanceCard
@@ -133,7 +134,7 @@ fun HomeScreenContent(
     uiState: HomeUiState,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
-    onAddAccount: (name: String, initialBalance: Double, isDefault: Boolean, type: AccountType) -> Unit = { _, _, _, _ -> },
+    onAddAccount: (name: String, initialBalance: Money, isDefault: Boolean, type: AccountType) -> Unit = { _, _, _, _ -> },
     onAccountClick: (String) -> Unit = {},
     onTransactionsClick: (Transaction) -> Unit = {},
     onCheckDeletedAccount: (suspend (String) -> Account?)? = null,
@@ -539,7 +540,7 @@ private val PreviewAccounts = listOf(
     Account(
         id = "1",
         name = "Основная карта",
-        balance = 45200.0,
+        balance = Money(45_200_00L),
         currency = "RUB",
         type = AccountType.CARD,
         isDefault = true
@@ -547,7 +548,7 @@ private val PreviewAccounts = listOf(
     Account(
         id = "2",
         name = "Накопительный",
-        balance = 120000.0,
+        balance = Money(120_000_00L),
         currency = "RUB",
         type = AccountType.SAVINGS
     )
@@ -558,13 +559,13 @@ private val PreviewCategories = listOf(
         name = "Продукты",
         type = CategoryType.EXPENSE,
         iconRes = "ic_shopping_cart",
-        budgetLimit = 0.0
+        budgetLimit = Money.ZERO
     )
 )
 private val PreviewTransactions = listOf(
     Transaction(
         id = "1",
-        amount = 2070.0,
+        amount = Money(2_070_00L),
         categoryId = "1",
         accountId = "1",
         type = TransactionType.EXPENSE,
@@ -579,9 +580,9 @@ private fun HomeScreenLightPreview() {
         HomeScreenContent(
             uiState = HomeUiState(
                 isLoading = false,
-                totalBalance = 165200.0,
-                monthlyIncome = 85000.0,
-                monthlyExpense = 32000.0,
+                totalBalance = Money(165_200_00L),
+                monthlyIncome = Money(85_000_00L),
+                monthlyExpense = Money(32_000_00L),
                 currentMonthName = "ноябрь",
                 accounts = PreviewAccounts,
                 categories = PreviewCategories,
@@ -597,9 +598,9 @@ private fun HomeScreenDarkPreview() {
         HomeScreenContent(
             uiState = HomeUiState(
                 isLoading = false,
-                totalBalance = 165200.0,
-                monthlyIncome = 85000.0,
-                monthlyExpense = 32000.0,
+                totalBalance = Money(165_200_00L),
+                monthlyIncome = Money(85_000_00L),
+                monthlyExpense = Money(32_000_00L),
                 currentMonthName = "ноябрь",
                 accounts = PreviewAccounts,
                 categories = PreviewCategories,
@@ -615,7 +616,7 @@ private fun HomeScreenEmptyPreview() {
         HomeScreenContent(
             uiState = HomeUiState(
                 isLoading = false,
-                totalBalance = 0.0,
+                totalBalance = Money.ZERO,
                 accounts = PreviewAccounts,
                 categories = PreviewCategories,
                 recentTransaction = emptyList()

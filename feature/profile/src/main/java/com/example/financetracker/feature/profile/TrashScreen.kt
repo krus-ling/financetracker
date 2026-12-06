@@ -41,6 +41,7 @@ import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.transaction.AppSegmentedControl
@@ -395,7 +396,7 @@ private val previewTrashAccounts = listOf(
     Account(
         id = "acc1",
         name = "Тинькофф Black",
-        balance = 42500.0,
+        balance = Money(42_500_00L),
         type = AccountType.CARD,
         isDeleted = true,
         deletedAt = 1764000000000L
@@ -403,7 +404,7 @@ private val previewTrashAccounts = listOf(
     Account(
         id = "acc2",
         name = "Накопления",
-        balance = 120000.0,
+        balance = Money(120_000_00L),
         type = AccountType.SAVINGS,
         isDeleted = true,
         deletedAt = 1763900000000L
@@ -413,7 +414,7 @@ private val previewTrashAccounts = listOf(
 private val previewTrashActiveAccount = Account(
     id = "acc_active",
     name = "Основная карта",
-    balance = 54000.0,
+    balance = Money(54_000_00L),
     type = AccountType.CARD
 )
 
@@ -425,7 +426,7 @@ private val previewTrashCategories = listOf(
 private val previewTrashTransactions = listOf(
     Transaction(
         id = "tx1",
-        amount = 1890.0,
+        amount = Money(1_890_00L),
         type = TransactionType.EXPENSE,
         categoryId = "cat1",
         accountId = "acc_active",
@@ -436,7 +437,7 @@ private val previewTrashTransactions = listOf(
     ),
     Transaction(
         id = "tx2",
-        amount = 5000.0,
+        amount = Money(5_000_00L),
         type = TransactionType.TRANSFER,
         categoryId = "",
         accountId = "acc_active",

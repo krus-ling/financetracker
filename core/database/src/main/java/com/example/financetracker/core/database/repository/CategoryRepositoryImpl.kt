@@ -6,6 +6,7 @@ import com.example.financetracker.core.database.mapper.toDomain
 import com.example.financetracker.core.database.mapper.toEntity
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.repository.CategoryRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -55,14 +56,14 @@ class CategoryRepositoryImpl(
         name: String,
         type: CategoryType,
         iconRes: String,
-        budgetLimit: Double?
+        budgetLimit: Money?
     ): Long {
         return categoryDao.insertCategory(
             CategoryEntity(
                 name = name,
                 type = type,
                 iconRes = iconRes,
-                budgetLimit = budgetLimit
+                budgetLimit = budgetLimit?.minorUnits
             )
         )
     }
@@ -71,9 +72,9 @@ class CategoryRepositoryImpl(
         categoryDao.updateCategory(category.toEntity())
     }
 
-    override suspend fun updateBudgetLimit(categoryId: String, budgetLimit: Double?) {
+    override suspend fun updateBudgetLimit(categoryId: String, budgetLimit: Money?) {
         val longId = categoryId.toLongOrNull() ?: return
-        categoryDao.updateBudgetLimit(longId, budgetLimit)
+        categoryDao.updateBudgetLimit(longId, budgetLimit?.minorUnits)
     }
 
     override suspend fun deleteCategory(categoryId: String) {

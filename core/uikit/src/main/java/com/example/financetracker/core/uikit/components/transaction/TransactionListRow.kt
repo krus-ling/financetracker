@@ -15,6 +15,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.account.AccountLabel
@@ -143,8 +144,8 @@ fun TransactionListRow(
 
 @Composable
 private fun TransactionListRowPreviewContent() {
-    val acc1 = remember { Account(id = "1", name = "Тинькофф Black", balance = 15000.0) }
-    val acc2 = remember { Account(id = "2", name = "ВТБ", balance = 5000.0) }
+    val acc1 = remember { Account(id = "1", name = "Тинькофф Black", balance = Money(15_000_00L)) }
+    val acc2 = remember { Account(id = "2", name = "ВТБ", balance = Money(5_000_00L)) }
 
     val expCategory = remember {
         Category(id = "1", name = "Продукты", type = CategoryType.EXPENSE, iconRes = "ic_category_groceries")
@@ -156,7 +157,7 @@ private fun TransactionListRowPreviewContent() {
     val expenseTx = remember {
         Transaction(
             id = "1",
-            amount = 1450.0,
+            amount = Money(1_450_00L),
             type = TransactionType.EXPENSE,
             categoryId = "1",
             accountId = "1",
@@ -168,7 +169,7 @@ private fun TransactionListRowPreviewContent() {
     val incomeTx = remember {
         Transaction(
             id = "2",
-            amount = 55000.0,
+            amount = Money(55_000_00L),
             type = TransactionType.INCOME,
             categoryId = "2",
             accountId = "1",
@@ -180,7 +181,7 @@ private fun TransactionListRowPreviewContent() {
     val transferTx = remember {
         Transaction(
             id = "3",
-            amount = 15000.0,
+            amount = Money(15_000_00L),
             type = TransactionType.TRANSFER,
             categoryId = "",
             accountId = "1",

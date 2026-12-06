@@ -1,6 +1,5 @@
 package com.example.financetracker.feature.home.presentation.components.sheet
 
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -19,6 +18,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.components.account.AccountTypeSelector
 import com.example.financetracker.core.uikit.components.account.DefaultAccountSwitchRow
 import com.example.financetracker.core.uikit.components.input.AmountInputField
@@ -26,7 +26,7 @@ import com.example.financetracker.core.uikit.components.input.AppTextField
 import com.example.financetracker.core.uikit.components.sheet.AppFormBottomSheet
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.util.AmountFormatter
-import com.example.financetracker.core.uikit.util.toAmountOrNull
+import com.example.financetracker.core.uikit.util.toMoneyOrNull
 
 /** Максимальная длина названия счёта */
 private const val MaxAccountNameLength = 30
@@ -87,7 +87,7 @@ private fun EditAccountBottomSheetContent(
 
     // Валидация и вычисляемые значения
     val validBalance = remember(balance) {
-        balance.toAmountOrNull()?.takeIf { it.isFinite() && it >= 0.0 }
+        balance.toMoneyOrNull()?.takeIf { it.isPositive || it.isZero }
     }
     val trimmedName = name.trim()
     val isNameValid = trimmedName.isNotEmpty()
@@ -199,7 +199,7 @@ private fun getCurrencyDisplayTitle(currency: String): String {
 private val previewEditAccount = Account(
     id = "1",
     name = "Основная карта",
-    balance = 125000.0,
+    balance = Money(125_000_00L),
     currency = "RUB",
     type = AccountType.CARD,
     isDefault = true

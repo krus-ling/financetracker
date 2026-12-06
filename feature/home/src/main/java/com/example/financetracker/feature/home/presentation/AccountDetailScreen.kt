@@ -38,6 +38,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import com.example.financetracker.core.model.Money
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -796,7 +797,7 @@ private fun DeleteAccountConfirmDialog(
 private val PreviewActiveAccount = Account(
     id = "1",
     name = "Основная карта",
-    balance = 125000.0,
+    balance = Money(125_000_00L),
     currency = "RUB",
     type = AccountType.CARD,
     isDefault = true
@@ -804,14 +805,14 @@ private val PreviewActiveAccount = Account(
 private val PreviewSavingsAccount = Account(
     id = "2",
     name = "Накопительный",
-    balance = 50000.0,
+    balance = Money(50_000_00L),
     currency = "RUB",
     type = AccountType.SAVINGS
 )
 private val PreviewDeletedAccount = Account(
     id = "3",
     name = "Старая карта",
-    balance = 4200.0,
+    balance = Money(4_200_00L),
     currency = "RUB",
     type = AccountType.CARD,
     isDeleted = true,
@@ -834,7 +835,7 @@ private val PreviewCategories = listOf(
 private val PreviewTransactions = listOf(
     Transaction(
         id = "tx1",
-        amount = 1850.0,
+        amount = Money(1_850_00L),
         categoryId = "cat1",
         accountId = "1",
         type = TransactionType.EXPENSE,
@@ -843,7 +844,7 @@ private val PreviewTransactions = listOf(
     ),
     Transaction(
         id = "tx2",
-        amount = 15000.0,
+        amount = Money(15_000_00L),
         categoryId = "",
         accountId = "2",
         targetAccountId = "1",
@@ -853,8 +854,8 @@ private val PreviewTransactions = listOf(
     )
 )
 private val PreviewMonthlySummary = MonthlySummary(
-    income = 85000.0,
-    expense = 32400.0
+    income = Money(85_000_00L),
+    expense = Money(32_400_00L)
 )
 @Preview(name = "Light Theme", showBackground = true)
 @Composable

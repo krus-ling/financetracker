@@ -1,5 +1,6 @@
 package com.example.financetracker.feature.home.util
 
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionDayGroup
 import com.example.financetracker.core.model.TransactionType
@@ -30,8 +31,8 @@ fun groupTransactionByDay(
     return groupedByDay.entries
         .sortedByDescending { it.key }
         .map { (date, dayTransactions) ->
-            var incomeTotal = 0.0
-            var expenseTotal = 0.0
+            var incomeTotal = Money.ZERO
+            var expenseTotal = Money.ZERO
 
             // Считаем суммы в один проход без создания промежуточных списков
             for ((_, amount, type) in dayTransactions) {

@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
+import com.example.financetracker.core.model.Money
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -375,7 +376,7 @@ private fun DeletedAccountCardCollapsedPreview() {
             account = Account(
                 id = "acc1",
                 name = "Тинькофф Black",
-                balance = 42500.0,
+                balance = Money(42_500_00L),
                 type = AccountType.CARD,
                 isDeleted = true,
                 deletedAt = 1764000000000L
@@ -399,7 +400,7 @@ private fun DeletedAccountCardExpandedDarkPreview() {
             account = Account(
                 id = "acc2",
                 name = "Накопления",
-                balance = 120000.0,
+                balance = Money(120_000_00L),
                 type = AccountType.SAVINGS,
                 isDeleted = true,
                 deletedAt = 1764000000000L

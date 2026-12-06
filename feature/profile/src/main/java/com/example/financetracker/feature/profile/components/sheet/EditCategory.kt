@@ -38,11 +38,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.components.category.CategoryStyleRegistry
 import com.example.financetracker.core.uikit.components.sheet.AppFormBottomSheet
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.util.AmountFormatter
-import com.example.financetracker.core.uikit.util.toAmountOrNull
+import com.example.financetracker.core.uikit.util.toMoneyOrNull
 import com.example.financetracker.feature.profile.components.category.CategoryBudgetLimitSlot
 import com.example.financetracker.feature.profile.components.category.CategoryIconAndStyleSection
 import com.example.financetracker.feature.profile.components.category.CategoryNameWithPreviewRow
@@ -118,7 +119,7 @@ private fun EditCategorySheetContent(
     val initialFgArgb = remember(initialStyle) { initialStyle.iconColor.toArgb() }
     val initialLimit = remember(category.id, category.budgetLimit, category.type) {
         if (category.type == CategoryType.EXPENSE) {
-            category.budgetLimit?.takeIf { it > 0.0 }
+            category.budgetLimit?.takeIf { it.isPositive }
         } else {
             null
         }
@@ -149,17 +150,17 @@ private fun EditCategorySheetContent(
 
     val parsedLimit = remember(category.type, limitText) {
         if (category.type == CategoryType.EXPENSE && limitText.isNotBlank()) {
-            limitText.toAmountOrNull()
+            limitText.toMoneyOrNull()
         } else {
             null
         }
     }
     val isLimitFormatError = category.type == CategoryType.EXPENSE &&
             limitText.isNotBlank() &&
-            (parsedLimit == null || !parsedLimit.isFinite() || parsedLimit < 0.0)
+            (parsedLimit == null || parsedLimit.isNegative)
 
     val effectiveLimit = if (category.type == CategoryType.EXPENSE && !isLimitFormatError) {
-        parsedLimit?.takeIf { it > 0.0 }
+        parsedLimit?.takeIf { it.isPositive }
     } else {
         initialLimit
     }
@@ -380,7 +381,7 @@ private fun EditCategorySystemExpensePreview() {
                 name = "Продукты",
                 type = CategoryType.EXPENSE,
                 iconRes = "ic_category_groceries",
-                budgetLimit = 25_000.0,
+                budgetLimit = Money(25_000_00L),
                 isSystem = true
             ),
             onDismiss = {},
@@ -400,7 +401,7 @@ private fun EditCategoryCustomDarkPreview() {
                 name = "Спорт и фитнес",
                 type = CategoryType.EXPENSE,
                 iconRes = "ic_category_sport|E7EEFA|3A74D6",
-                budgetLimit = 5_000.0,
+                budgetLimit = Money(5_000_00L),
                 isSystem = false
             ),
             onDismiss = {},
@@ -440,7 +441,7 @@ private fun EditCategoryModifiedPreview() {
                 name = "Спорт и фитнес",
                 type = CategoryType.EXPENSE,
                 iconRes = "ic_category_sport|E7EEFA|3A74D6",
-                budgetLimit = 5_000.0,
+                budgetLimit = Money(5_000_00L),
                 isSystem = false
             ),
             onDismiss = {},
@@ -462,7 +463,7 @@ private fun EditCategoryValidationErrorDarkPreview() {
                 name = "Спорт и фитнес",
                 type = CategoryType.EXPENSE,
                 iconRes = "ic_category_sport|E7EEFA|3A74D6",
-                budgetLimit = 5_000.0,
+                budgetLimit = Money(5_000_00L),
                 isSystem = false
             ),
             onDismiss = {},

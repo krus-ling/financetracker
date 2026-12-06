@@ -1,17 +1,20 @@
 package com.example.financetracker.core.database.mapper
 
+import com.example.financetracker.core.database.dao.MonthlySummaryTuple
 import com.example.financetracker.core.database.entity.AccountEntity
 import com.example.financetracker.core.database.entity.CategoryEntity
 import com.example.financetracker.core.database.entity.TransactionEntity
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Category
+import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.model.MonthlySummary
 import com.example.financetracker.core.model.Transaction
 
 fun AccountEntity.toDomain(): Account {
     return Account(
         id = id.toString(),
         name = name,
-        balance = balance,
+        balance = Money(balance),
         currency = currency,
         type = type,
         isDefault = isDefault,
@@ -24,7 +27,7 @@ fun Account.toEntity(): AccountEntity {
     return AccountEntity(
         id = id.toLongOrNull() ?: 0L,
         name = name,
-        balance = balance,
+        balance = balance.minorUnits,
         currency = currency,
         type = type,
         isDefault = isDefault,
@@ -39,7 +42,7 @@ fun CategoryEntity.toDomain(): Category {
         name = name,
         type = type,
         iconRes = iconRes,
-        budgetLimit = budgetLimit,
+        budgetLimit = budgetLimit?.let(::Money),
         isSystem = isSystem
     )
 }
@@ -50,7 +53,7 @@ fun Category.toEntity(): CategoryEntity {
         name = name,
         type = type,
         iconRes = iconRes,
-        budgetLimit = budgetLimit,
+        budgetLimit = budgetLimit?.minorUnits,
         isSystem = isSystem
     )
 }
@@ -58,7 +61,7 @@ fun Category.toEntity(): CategoryEntity {
 fun TransactionEntity.toDomain(): Transaction {
     return Transaction(
         id = id.toString(),
-        amount = amount,
+        amount = Money(amount),
         categoryId = categoryId?.toString() ?: "",
         accountId = accountId?.toString(),
         targetAccountId = targetAccountId?.toString(),
@@ -75,7 +78,7 @@ fun TransactionEntity.toDomain(): Transaction {
 fun Transaction.toEntity(): TransactionEntity {
     return TransactionEntity(
         id = id.toLongOrNull() ?: 0L,
-        amount = amount,
+        amount = amount.minorUnits,
         categoryId = categoryId.toLongOrNull(),
         accountId = accountId?.toLongOrNull(),
         targetAccountId = targetAccountId?.toLongOrNull(),
@@ -88,3 +91,8 @@ fun Transaction.toEntity(): TransactionEntity {
         targetAccountNameSnapshot = targetAccountNameSnapshot,
     )
 }
+
+fun MonthlySummaryTuple.toDomain(): MonthlySummary = MonthlySummary(
+    income = Money(income),
+    expense = Money(expense)
+)

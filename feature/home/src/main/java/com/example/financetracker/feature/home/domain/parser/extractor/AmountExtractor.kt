@@ -1,5 +1,7 @@
 package com.example.financetracker.feature.home.domain.parser.extractor
 
+import com.example.financetracker.core.model.Money
+
 /**
  * Результат извлечения суммы из фразы.
  *
@@ -7,7 +9,7 @@ package com.example.financetracker.feature.home.domain.parser.extractor
  * @param consumedIndices Индексы токенов (число, валюта, предлог цены «за/на»), поглощённых суммой.
  */
 data class ExtractedAmount(
-    val amount: Double,
+    val amount: Money,
     val consumedIndices: Set<Int>
 )
 
@@ -17,14 +19,14 @@ data class ExtractedAmount(
 object AmountExtractor {
 
     private val NUMBER_WORDS = mapOf(
-        "ноль" to 0.0, "один" to 1.0, "одна" to 1.0, "два" to 2.0, "две" to 2.0,
-        "три" to 3.0, "четыре" to 4.0, "пять" to 5.0, "шесть" to 6.0, "семь" to 7.0,
-        "восемь" to 8.0, "девять" to 9.0, "десять" to 10.0,
-        "двадцать" to 20.0, "тридцать" to 30.0, "сорок" to 40.0, "пятьдесят" to 50.0,
-        "сто" to 100.0, "двести" to 200.0, "триста" to 300.0, "четыреста" to 400.0,
-        "пятьсот" to 500.0, "шестьсот" to 600.0, "семьсот" to 700.0, "восемьсот" to 800.0,
-        "девятьсот" to 900.0, "тысяча" to 1000.0, "тысячи" to 1000.0, "тысяч" to 1000.0,
-        "полторы" to 1500.0
+        "ноль" to 0L, "один" to 1L, "одна" to 1L, "два" to 2L, "две" to 2L,
+        "три" to 3L, "четыре" to 4L, "пять" to 5L, "шесть" to 6L, "семь" to 7L,
+        "восемь" to 8L, "девять" to 9L, "десять" to 10L,
+        "двадцать" to 20L, "тридцать" to 30L, "сорок" to 40L, "пятьдесят" to 50L,
+        "сто" to 100L, "двести" to 200L, "триста" to 300L, "четыреста" to 400L,
+        "пятьсот" to 500L, "шестьсот" to 600L, "семьсот" to 700L, "восемьсот" to 800L,
+        "девятьсот" to 900L, "тысяча" to 1000L, "тысячи" to 1000L, "тысяч" to 1000L,
+        "полторы" to 1500L
     )
 
     private val PRICE_PREPOSITIONS = setOf("за", "на", "по")
@@ -41,14 +43,14 @@ object AmountExtractor {
             if (first == "полторы" && second.startsWith("тысяч")) {
                 val consumed = mutableSetOf(i, i + 1)
                 attachPreposition(i, lowerTokens, excludedIndices, consumed)
-                return ExtractedAmount(1500.0, consumed)
+                return ExtractedAmount(Money.ofMajor(1500L), consumed)
             }
 
             val firstNum = NUMBER_WORDS[first]
             if (firstNum != null && second.startsWith("тысяч")) {
                 val consumed = mutableSetOf(i, i + 1)
                 attachPreposition(i, lowerTokens, excludedIndices, consumed)
-                return ExtractedAmount(firstNum * 1000.0, consumed)
+                return ExtractedAmount(Money.ofMajor(firstNum * 1000L), consumed)
             }
         }
 
@@ -63,18 +65,25 @@ object AmountExtractor {
                 RegexOption.IGNORE_CASE
             ), "")
 
-
             val numMatch = Regex(
                 """^(\d+(?:[.,]\d+)?)(к|k|тыс(?:яч|ячи)?)?$""",
                 RegexOption.IGNORE_CASE
             ).find(cleanToken)
             if (numMatch != null) {
-                var num = numMatch.groupValues[1].replace(',', '.').toDoubleOrNull() ?: continue
-                if (numMatch.groupValues[2].isNotEmpty()) num *= 1000.0
+                val rawNumber = numMatch.groupValues[1]
+                val hasThousandsSuffix = numMatch.groupValues[2].isNotEmpty()
+                val parsed = Money.parseOrNull(rawNumber) ?: continue
+                val money = if (hasThousandsSuffix) {
+                    if (parsed.minorUnits > Long.MAX_VALUE / 1000L) continue
+                    // "1.5" -> 150L * 1000 = 150_000L (1 500 ₽)
+                    Money(parsed.minorUnits * 1000L)
+                } else {
+                    parsed
+                }
 
                 val consumed = mutableSetOf(i)
                 attachPreposition(i, lowerTokens, excludedIndices, consumed)
-                return ExtractedAmount(num, consumed)
+                return ExtractedAmount(money, consumed)
             }
 
             // Одиночные словесные числительные (пятьсот, полторы)
@@ -82,7 +91,7 @@ object AmountExtractor {
             if (wordNum != null) {
                 val consumed = mutableSetOf(i)
                 attachPreposition(i, lowerTokens, excludedIndices, consumed)
-                return ExtractedAmount(wordNum, consumed)
+                return ExtractedAmount(Money.ofMajor(wordNum), consumed)
             }
         }
 

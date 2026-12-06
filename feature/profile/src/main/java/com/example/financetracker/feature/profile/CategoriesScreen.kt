@@ -44,6 +44,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.components.category.CategoryIcon
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.util.AmountFormatter
@@ -69,7 +70,7 @@ fun CategoriesScreen(
     categories: List<Category>,
     onBack: () -> Unit,
     onSaveCategory: (Category) -> Unit,
-    onCreateCategory: (name: String, type: CategoryType, iconRes: String, budgetLimit: Double?) -> Unit,
+    onCreateCategory: (name: String, type: CategoryType, iconRes: String, budgetLimit: Money?) -> Unit,
     onDeleteCategory: (categoryId: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -275,7 +276,7 @@ private fun CategoryListItem(
                 )
                 if (category.type == CategoryType.EXPENSE) {
                     val limit = category.budgetLimit
-                    if (limit != null && limit > 0) {
+                    if (limit != null && limit.isPositive) {
                         Text(
                             text = "Лимит: ${AmountFormatter.format(limit)} ₽ / мес",
                             style = MaterialTheme.typography.bodySmall,
@@ -318,7 +319,7 @@ private fun CategoriesScreenLightPreview() {
                     name = "Продукты",
                     type = CategoryType.EXPENSE,
                     iconRes = "ic_category_groceries",
-                    budgetLimit = 25_000.0,
+                    budgetLimit = Money(25_000_00L),
                     isSystem = true
                 ),
                 Category(
@@ -326,7 +327,7 @@ private fun CategoriesScreenLightPreview() {
                     name = "Спорт и фитнес",
                     type = CategoryType.EXPENSE,
                     iconRes = "ic_category_sport|0F5C4A|FFFFFF",
-                    budgetLimit = 5_000.0,
+                    budgetLimit = Money(5_000_00L),
                     isSystem = false
                 ),
                 Category(
@@ -356,7 +357,7 @@ private fun CategoriesScreenDarkPreview() {
                     name = "Спорт и фитнес",
                     type = CategoryType.EXPENSE,
                     iconRes = "ic_category_sport|D3E7E0|0F5C4A",
-                    budgetLimit = 5_000.0
+                    budgetLimit = Money(5_000_00L),
                 ),
                 Category(
                     id = "2",
