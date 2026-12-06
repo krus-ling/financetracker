@@ -304,7 +304,9 @@ fun MainScaffoldContent(
                                 if (!displayAccount.isDeleted) {
                                     editingTransaction = transaction
                                 }
-                            }
+                            },
+                            isBalanceHidden = currentHomeUiState.isBalanceHidden,
+                            onToggleBalanceVisibility = onToggleBalanceVisibility
                         )
                     }
 

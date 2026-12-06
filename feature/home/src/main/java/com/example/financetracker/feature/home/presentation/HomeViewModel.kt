@@ -1,5 +1,6 @@
 package com.example.financetracker.feature.home.presentation
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.financetracker.core.model.repository.AccountRepository
@@ -14,7 +15,6 @@ import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionDayGroup
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.model.repository.KeywordRepository
-import com.example.financetracker.core.model.repository.UserPreferencesRepository
 import com.example.financetracker.feature.home.domain.parser.extractor.KeywordExtractor
 import com.example.financetracker.feature.home.util.DateTimeUtils
 import com.example.financetracker.feature.home.util.groupTransactionByDay
@@ -25,7 +25,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
@@ -55,7 +54,7 @@ class HomeViewModel(
     private val categoryRepository: CategoryRepository,
     private val keywordRepository: KeywordRepository,
     private val textEmbedder: TextEmbedder = FastTextCharEmbedder(),
-    private val userPreferencesRepository: UserPreferencesRepository
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     // =========================================================================
@@ -143,7 +142,7 @@ class HomeViewModel(
     private val errorAndRevisionFlow = combine(
         _errorState,
         _transactionRevision,
-        userPreferencesRepository.isBalanceHidden.catch { emit(false) }
+        savedStateHandle.getStateFlow(KEY_BALANCE_HIDDEN, false)
     ) { error, revision, isBalanceHidden ->
         Triple(error, revision, isBalanceHidden)
     }
@@ -315,10 +314,7 @@ class HomeViewModel(
     }
 
     fun toggleBalanceVisibility() {
-        val newHidden = !uiState.value.isBalanceHidden
-        viewModelScope.launch(errorHandler) {
-            userPreferencesRepository.setBalanceHidden(newHidden)
-        }
+        savedStateHandle[KEY_BALANCE_HIDDEN] = !uiState.value.isBalanceHidden
     }
 
     /**
@@ -539,5 +535,6 @@ class HomeViewModel(
     companion object {
         /** Размер пачки загрузки операций при постраничной пагинации */
         private const val PAGE_SIZE = 30
+        private const val KEY_BALANCE_HIDDEN = "is_balance_hidden"
     }
 }

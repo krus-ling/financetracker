@@ -30,10 +30,10 @@
 ```
 
 ### Назначение модулей:
-1. **`:core:model`** — чистая Kotlin JVM-библиотека без Android/Compose зависимостей: доменные модели (`Account`, `Category`, `Transaction`, `MonthlySummary`, `TransactionDayGroup`), enum-ы и интерфейсы 5 репозиториев (`AccountRepository`, `CategoryRepository`, `TransactionRepository`, `KeywordRepository`, `UserPreferencesRepository`).
+1. **`:core:model`** — чистая Kotlin JVM-библиотека без Android/Compose зависимостей: доменные модели (`Account`, `Category`, `Transaction`, `MonthlySummary`, `TransactionDayGroup`), enum-ы и интерфейсы 4 репозиториев (`AccountRepository`, `CategoryRepository`, `TransactionRepository`, `KeywordRepository`).
 2. **`:core:navigation`** — типизированные `@Serializable` маршруты Navigation 3 (`ScreenKey.Home`, `ScreenKey.AccountDetail`, `ScreenKey.Categories`, `ScreenKey.Trash`).
 3. **`:core:uikit`** — дизайн-система: Material 3 тема, `AppExtendedColors` (`MaterialTheme.appColors`), компоненты счетов, кнопок, инпутов, шторок, строк операций и утилит форматирования.
-4. **`:core:database`** — локальное хранилище (Room 2.8, схема v11, `PRAGMA foreign_keys = ON`) и настройки пользователя (Jetpack DataStore Preferences), скрытые за интерфейсами `:core:model` через `databaseModule`.
+4. **`:core:database`** — локальное хранилище (Room 2.8, схема v11, `PRAGMA foreign_keys = ON`), скрытое за интерфейсами `:core:model` через `databaseModule` (+ подключённая зависимость Jetpack DataStore Preferences `1.3.0` для настроек в Итерации 7).
 5. **`:feature:home`** — Главный экран, экран деталей счёта, `HomeViewModel`, шторки создания/редактирования счетов и операций, 7-стадийный `FastTransactionParser` и ONNX-эмбеддер `OnDeviceBertEmbedder`.
 6. **`:feature:profile`** — экран Профиля, «Категории и бюджеты» (`CategoriesScreen` + `AddCategorySheet` / `EditCategorySheet`), «Корзина» (`TrashScreen` со счетами и операциями).
 7. **`:feature:analytics`** — вкладка «Аналитика» (заглушка; в Итерации 7 получит собственный `AnalyticsViewModel` и Koin-модуль без раздувания `HomeViewModel`).
@@ -46,11 +46,11 @@
 Приложение использует реактивную модель на базе Kotlin Coroutines и `Flow`:
 
 ```text
-┌───────────────────────────┐   Flow<...>   ┌───────────────────────────┐
-│ Room DB (v11) + DataStore ├──────────────►│ Repositories (:core:model)│
-└───────────────────────────┘               └─────────────┬─────────────┘
-                                                          │ combine(...)
-                                                          ▼
+┌──────────────────────────────────────┐   Flow<...>   ┌───────────────────────────┐
+│ Room DB (v11) + SavedStateHandle     ├──────────────►│ Repositories / HomeVM     │
+└──────────────────────────────────────┘               └─────────────┬─────────────┘
+                                                                     │ combine(...)
+                                                                     ▼
 ┌───────────────────────────┐  collectAsStateWithLifecycle ┌──────────────────────┐
 │      Compose Screens      │◄─────────────────────────────┤    HomeViewModel     │
 └─────────────┬─────────────┘                              │ StateFlow<UiState>   │
@@ -58,7 +58,7 @@
               └───────────────────────────────────────────────────────┘
 ```
 
-1. **Реактивный источник истины:** изменения в Room и DataStore автоматически триггерят `Flow`.
+1. **Реактивный источник истины:** изменения в Room автоматически триггерят `Flow`, а сессионное состояние скрытия баланса (`isBalanceHidden`) хранится в `SavedStateHandle` (переживает поворот экрана и process death, сбрасывается при закрытии приложения).
 2. **Пагинация и фоновая группировка:** история операций подгружается страницами по 30 записей через `flatMapLatest` и `snapshotFlow`, а группировка по дням (`groupTransactionByDay`) выполняется на `Dispatchers.Default`.
 3. **Безопасная подписка:** `HomeViewModel.uiState` использует `SharingStarted.WhileSubscribed(5_000)`, а экраны читают состояние строго через `collectAsStateWithLifecycle()`.
 4. **Согласованность детального списка:** инкремент `_transactionRevision` происходит после завершения ACID-транзакции Room, что гарантирует актуальность списка операций на `AccountDetailScreen`.

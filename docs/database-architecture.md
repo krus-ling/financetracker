@@ -109,10 +109,7 @@ PRAGMA foreign_keys = ON;
 
 ## ⚙️ Пользовательские настройки (Jetpack Preferences DataStore)
 
-Для лёгких локальных настроек (не требующих реляционной таблицы) используется **Jetpack DataStore Preferences (`1.3.0`)**:
-- Репозиторий: [UserPreferencesRepositoryImpl.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/repository/UserPreferencesRepositoryImpl.kt) (реализует [UserPreferencesRepository.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/model/src/main/java/com/example/financetracker/core/model/repository/UserPreferencesRepository.kt)).
-- Хранилище: top-level делегат `preferencesDataStore(name = "user_preferences")`.
-- Ключ `is_balance_hidden` (`booleanPreferencesKey`) отвечает за персистентное состояние кнопки скрытия баланса и сумм на Главной, с безопасной обработкой `IOException`.
+Зависимость **Jetpack DataStore Preferences (`1.3.0`)** уже подключена в модуле `:core:database` с заделом под хранение пользовательских настроек в Итерации 7 (тема оформления, валюта и др.). Состояние скрытия баланса на время сессии при этом намеренно хранится в `SavedStateHandle` (`HomeViewModel`), чтобы автоматически сбрасываться при полном закрытии приложения из недавних.
 
 ---
 
@@ -129,4 +126,3 @@ PRAGMA foreign_keys = ON;
 - `TransactionRepository` → `TransactionRepositoryImpl`
 - `CategoryRepository` → `CategoryRepositoryImpl`
 - `KeywordRepository` → `KeywordRepositoryImpl`
-- `UserPreferencesRepository` → `UserPreferencesRepositoryImpl`

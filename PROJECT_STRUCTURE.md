@@ -38,16 +38,16 @@ finance_tracker/                     # Root of the repository
 │   │       ├─ Category.kt, CategoryType.kt
 │   │       ├─ Transaction.kt, TransactionType.kt
 │   │       ├─ MonthlySummary.kt, TransactionDayGroup.kt
-│   │       └─ repository/          # AccountRepository, CategoryRepository, TransactionRepository, KeywordRepository, UserPreferencesRepository
-│   ├─ database/                    # Room (v11) & Jetpack DataStore implementation
+│   │       └─ repository/          # AccountRepository, CategoryRepository, TransactionRepository, KeywordRepository
+│   ├─ database/                    # Room (v11) persistence implementation (+ DataStore dependency for Iteration 7)
 │   │   └─ src/main/java/com/example/financetracker/core/database/
 │   │       ├─ AppDatabase.kt       # Room database (v11, migrations 7->8->9->10->11, PRAGMA foreign_keys = ON)
 │   │       ├─ converters/          # TypeConverters (AccountType, CategoryType, TransactionType)
 │   │       ├─ dao/                 # AccountDao, CategoryDao, TransactionDao, KeywordDao
 │   │       ├─ entity/              # AccountEntity, CategoryEntity, TransactionEntity, CategoryKeywordEntity, AccountAliasEntity
 │   │       ├─ mapper/              # DatabaseMappers (Domain <-> Entity)
-│   │       ├─ repository/          # AccountRepositoryImpl, CategoryRepositoryImpl, TransactionRepositoryImpl, KeywordRepositoryImpl, UserPreferencesRepositoryImpl
-│   │       └─ di/DatabaseModule.kt # Koin module for Room DAOs, DataStore & Repositories
+│   │       ├─ repository/          # AccountRepositoryImpl, CategoryRepositoryImpl, TransactionRepositoryImpl, KeywordRepositoryImpl
+│   │       └─ di/DatabaseModule.kt # Koin module for Room DAOs & Repositories
 │   └─ uikit/                       # Reusable UI design system & components
 │       └─ src/main/java/com/example/financetracker/core/uikit/
 │           ├─ components/
@@ -105,7 +105,7 @@ graph TD
         C_NAV[":core:navigation<br>(ScreenKey contracts)"]
         C_UIKIT[":core:uikit<br>(Theme, Design System)"]
         C_MODEL[":core:model<br>(Pure Kotlin Domain & Repo Interfaces)"]
-        C_DB[":core:database<br>(Room DB v11, DataStore, Repo Impls)"]
+        C_DB[":core:database<br>(Room DB v11, Repo Impls)"]
     end
 
     APP --> F_HOME
@@ -147,14 +147,13 @@ graph TD
 ### 3.2 `:core:model`
 *Pure Kotlin JVM library holding domain models and repository interfaces.*
 - Domain models & enums: `Account`, `AccountType`, `Category`, `CategoryType`, `Transaction`, `TransactionType`, `MonthlySummary`, `TransactionDayGroup`.
-- Repository interfaces: `AccountRepository`, `CategoryRepository`, `TransactionRepository`, `KeywordRepository`, `UserPreferencesRepository`.
+- Repository interfaces: `AccountRepository`, `CategoryRepository`, `TransactionRepository`, `KeywordRepository`.
 - No Android SDK, Room, or Compose dependencies — compiles in milliseconds.
 
 ### 3.3 `:core:database`
-*Room and Jetpack DataStore implementation of the persistence layer.*
+*Room implementation of the persistence layer (Jetpack DataStore Preferences `1.3.0` is also wired for Iteration 7 settings).*
 - Room database `AppDatabase` (**schema version 11**), 5 entities, 4 DAOs with Kotlin Coroutines `Flow`.
-- `UserPreferencesRepositoryImpl` backed by Jetpack Preferences DataStore (`1.3.0`) for persistent user preferences (`is_balance_hidden`).
-- Implements domain repository interfaces (`AccountRepositoryImpl`, `CategoryRepositoryImpl`, `TransactionRepositoryImpl`, `KeywordRepositoryImpl`, `UserPreferencesRepositoryImpl`) bound via `databaseModule`.
+- Implements domain repository interfaces (`AccountRepositoryImpl`, `CategoryRepositoryImpl`, `TransactionRepositoryImpl`, `KeywordRepositoryImpl`) bound via `databaseModule`.
 
 ### 3.4 `:core:uikit`
 *Design system and shared stateless UI widgets.*
@@ -170,8 +169,8 @@ Features are strictly isolated horizontally and do **not** depend on each other 
 
 ### 4.1 `:feature:home`
 - `HomeScreen.kt`: Dashboard with hideable total balance card, accounts carousel, and paginated daily transaction feed.
-- `AccountDetailScreen.kt`: Account balance card (default/trash badges), action buttons, monthly summary, paginated account operations, editing and soft-deletion.
-- `HomeViewModel.kt`: Orchestrates reactive `HomeUiState` across repositories, pagination, ONNX warm-up, and DataStore balance visibility.
+- `AccountDetailScreen.kt`: Account balance card (default/trash badges, balance visibility toggle), action buttons, monthly summary, paginated account operations, editing and soft-deletion.
+- `HomeViewModel.kt`: Orchestrates reactive `HomeUiState` across repositories, pagination, ONNX warm-up, and session-scoped balance visibility via `SavedStateHandle` (shared across `HomeScreen` and `AccountDetailScreen`).
 - `domain/` & `data/ai/`: 7-stage offline `FastTransactionParser`, `RussianStemmer`, adaptive keyword/alias matchers, and ONNX `OnDeviceBertEmbedder` (`rubert-mini-retriever`).
 - `components/sheet/`: `QuickAddTransactionSheet`, `EditTransactionSheet`, `AddAccount` (with DejaVu deleted-account recovery), `EditAccountBottomSheet`.
 

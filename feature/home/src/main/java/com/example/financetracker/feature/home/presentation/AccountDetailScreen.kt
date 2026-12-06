@@ -24,6 +24,8 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -156,6 +158,8 @@ fun AccountDetailScreen(
     onToggleDefaultAccount: ((accountId: String, isDefault: Boolean) -> Unit)? = null,
     onTransactionClick: (Transaction) -> Unit = {},
     transactionRefreshKey: Int = 0,
+    isBalanceHidden: Boolean = false,
+    onToggleBalanceVisibility: () -> Unit = {},
 ) {
     var isEditing by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -294,7 +298,9 @@ fun AccountDetailScreen(
                     monthlySummary = monthlySummary,
                     onToggleDefault = {
                         onToggleDefaultAccount?.invoke(account.id, !account.isDefault)
-                    }
+                    },
+                    isBalanceHidden = isBalanceHidden,
+                    onToggleBalanceVisibility = onToggleBalanceVisibility
                 )
             }
 
@@ -355,6 +361,7 @@ fun AccountDetailScreen(
                             itemHorizontalPadding = AccountDetailHorizontalPadding,
                             onTransactionClick = onTransactionClick,
                             trailingMode = TransactionTrailingMode.TIME,
+                            isAmountHidden = isBalanceHidden
                         )
                     }
                 }
@@ -466,7 +473,9 @@ private fun AccountBalanceSection(
     monthName: String,
     monthlySummary: MonthlySummary,
     onToggleDefault: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isBalanceHidden: Boolean = false,
+    onToggleBalanceVisibility: () -> Unit,
 ) {
     val deletedSubtitle = remember(account.isDeleted, account.deletedAt) {
         if (account.isDeleted) {
@@ -487,15 +496,36 @@ private fun AccountBalanceSection(
         modifier = modifier.padding(horizontal = AccountDetailHorizontalPadding),
         subtitle = deletedSubtitle,
         trailingContent = {
-            if (account.isDeleted) {
-                DeletedAccountBadge()
-            } else {
-                DefaultAccountStarButton(
-                    isDefault = account.isDefault,
-                    onClick = onToggleDefault
-                )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (account.isDeleted) {
+                    DeletedAccountBadge()
+                } else {
+                    DefaultAccountStarButton(
+                        isDefault = account.isDefault,
+                        onClick = onToggleDefault
+                    )
+                }
+
+                IconButton(
+                    onClick = onToggleBalanceVisibility,
+                    modifier = Modifier.size(24.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isBalanceHidden) {
+                            Icons.Outlined.VisibilityOff
+                        } else {
+                            Icons.Outlined.Visibility
+                        },
+                        contentDescription = if (isBalanceHidden) "Показать баланс" else "Скрыть баланс",
+                        tint = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
+                    )
+                }
             }
         },
+        isHidden = isBalanceHidden,
         incomeTitle = if (!account.isDeleted) "Доходы за $resolvedMonth" else null,
         incomeAmount = if (!account.isDeleted) monthlySummary.income else null,
         expenseTitle = if (!account.isDeleted) "Расходы за $resolvedMonth" else null,

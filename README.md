@@ -32,7 +32,7 @@
 * **100% Offline-First:** мгновенный отклик интерфейса, локальное хранение всех счетов, категорий и транзакций в Room (`PRAGMA foreign_keys = ON`, ACID-транзакции) без обязательного интернета.
 * **Финансовый учёт и корзина:** создание, редактирование и переводы между счетами с атомарным пересчётом балансов, мягкое удаление счетов и операций в корзину с сохранением снимков названий удалённых счетов и защитой от случайной потери изменений.
 * **Умный быстрый ввод текста и голоса:** 7-стадийный офлайн-парсер `FastTransactionParser` (суммы, даты, опечатки, заметки), адаптивная память предпочтений в Room и локальная ONNX-модель `rubert-mini-retriever` для семантического подбора категорий.
-* **Приватность балансов:** персистентное скрытие общего баланса, сводки за месяц, балансов счетов и сумм операций на Главной через Jetpack DataStore.
+* **Приватность балансов:** скрытие общего баланса, сводки за месяц, балансов счетов и сумм операций на Главной и в деталях счёта на время сессии через `SavedStateHandle` (сбрасывается при полном закрытии приложения).
 * **Категории и лимиты (в развитии):** 64 векторные иконки с кастомным HSV-пикером цветов; в Итерации 7 — живые прогресс-бары бюджетов, аналитика, поиск по истории и экспорт `CSV` / `JSON`.
 
 ---
@@ -65,7 +65,7 @@
 |  **3**   | **Слой данных и навигация:** Room DB, DAO, предзаполнение БД, мапперы, Koin DI, граф Navigation 3              |    ![Done](https://img.shields.io/badge/Выполнено-22C55E?style=flat-square)     | [iteration-3](./iterations/iteration-3/README.md) |
 |  **4**   | **Дашборд, счета и бюджеты:** главный экран, карусель счетов, управление категориями и лимитами                |    ![Done](https://img.shields.io/badge/Выполнено-22C55E?style=flat-square)     | [iteration-4](./iterations/iteration-4/README.md) |
 |  **5**   | **Умный быстрый ввод, кастомизация категорий, пагинация и UX:** ONNX-подбор категорий, 64 иконки, HSV-пикер    |    ![Done](https://img.shields.io/badge/Выполнено-22C55E?style=flat-square)     | [iteration-5](./iterations/iteration-5/README.md) |
-|  **6**   | **Полный CRUD операций, корзина операций, снимки счетов, A-Smart UI и скрытие баланса:** миграции v9→11, DataStore |    ![Done](https://img.shields.io/badge/Выполнено-22C55E?style=flat-square)     | [iteration-6](./iterations/iteration-6/README.md) |
+|  **6**   | **Полный CRUD операций, корзина операций, снимки счетов, A-Smart UI и скрытие баланса:** миграции v9→11, `SavedStateHandle` |    ![Done](https://img.shields.io/badge/Выполнено-22C55E?style=flat-square)     | [iteration-6](./iterations/iteration-6/README.md) |
 |  **7**   | **Аналитика, живые бюджеты, поиск/фильтры истории, настройки профиля и экспорт CSV/JSON**                      | ![Next](https://img.shields.io/badge/Следующий%20этап-3B82F6?style=flat-square) |                   `iteration-7`                   |
 |  **8**   | **Облачная синхронизация и авторизация (`AuthMerge`)**                                                         |  ![Planned](https://img.shields.io/badge/По%20плану-64748B?style=flat-square)   |                   `iteration-8`                   |
 
@@ -81,7 +81,7 @@ finance_tracker/
 │
 ├── core/                           # Базовые общие модули
 │   ├── model/                      # Pure Kotlin JVM: доменные модели, enum-ы и контракты репозиториев
-│   ├── database/                   # Data Layer: Room DB (v11), DAO, миграции, DataStore, databaseModule
+│   ├── database/                   # Data Layer: Room DB (v11), DAO, миграции, databaseModule (+ DataStore)
 │   ├── navigation/                 # Navigation 3: @Serializable маршруты ScreenKey : NavKey
 │   └── uikit/                      # Дизайн-система (тема, AppExtendedColors, кнопки, шторки, строки операций)
 │

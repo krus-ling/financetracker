@@ -20,7 +20,7 @@ val homeModule = module {
             categoryRepository = get(),
             keywordRepository = get(),
             textEmbedder = get(),
-            userPreferencesRepository = get(),
+            savedStateHandle = get(),
         )
     }
 }

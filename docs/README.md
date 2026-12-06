@@ -24,6 +24,14 @@
    - Паттерн Stateful/Stateless для `MainScaffold` и быстрая работа Compose Preview.
    - Цепочки вызова модальных окон (BottomSheet Chaining) и адаптивный Edge-to-Edge дизайн.
 
+4. [**🧠 Быстрый ввод текста и голоса (`docs/fast-input-nlp-architecture.md`)**](fast-input-nlp-architecture.md)
+   - 7-стадийный пайплайн `FastTransactionParser` и защита от коллизии дат/сумм.
+   - 4-уровневый Entity Matcher (стемминг, Дамерау-Левенштейн, Room-память, On-Device BERT ONNX).
+
+5. [**🔍 Архитектурный аудит и бэклог техдолга (`docs/architecture-audit.md`)**](architecture-audit.md)
+   - Выявленные недочёты в коде с оценкой серьёзности (`Double` для денег, тихие ошибки, God-объекты, тестируемость) и пошаговым планом исправления.
+   - Отложенные задачи на будущие итерации (Detekt, `build-logic`, харденинг Room, Baseline Profiles).
+
 ---
 
 ## 📌 Отчёты по итерациям
