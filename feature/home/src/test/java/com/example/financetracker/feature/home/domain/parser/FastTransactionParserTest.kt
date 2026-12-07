@@ -15,6 +15,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Calendar
 
+/**
+ * Регрессионные и функциональные юнит-тесты оркестратора быстрого ввода [FastTransactionParser].
+ * Проверяют корректность работы конвейера экстракторов/матчеров, защиту от коллизий даты и суммы,
+ * обработку опечаток, словесных числительных, неявных доходов и обучения словаря.
+ */
 class FastTransactionParserTest {
 
     private val testAccounts = listOf(
@@ -33,6 +38,10 @@ class FastTransactionParserTest {
         Category(id = "cat_freelance", name = "Фриланс", type = CategoryType.INCOME, iconRes = "ic_freelance")
     )
 
+    /**
+     * Проверяет, что числа календарной даты (например, «24» из «24 октября») поглощаются DateExtractor
+     * и не путаются с суммой операции.
+     */
     @Test
     fun `date number is not confused with transaction amount`() {
         val draft = FastTransactionParser.parse(
@@ -52,6 +61,9 @@ class FastTransactionParserTest {
         assertEquals(Calendar.OCTOBER, cal.get(Calendar.MONTH))
     }
 
+    /**
+     * Проверяет, что синонимы и названия заведений сохраняются в заметке, а имя категории очищается из текста.
+     */
     @Test
     fun `synonym and merchant words are preserved in note while direct category name is removed`() {
         val taxiDraft = FastTransactionParser.parse(
@@ -74,6 +86,9 @@ class FastTransactionParserTest {
         assertEquals("", directDraft.note)
     }
 
+    /**
+     * Проверяет сохранение полного состава покупки и магазина в заметке при списании в супермаркетах.
+     */
     @Test
     fun `grocery phrase retains merchant and items in note`() {
         val draft = FastTransactionParser.parse(
@@ -87,6 +102,9 @@ class FastTransactionParserTest {
         assertEquals("Пятёрочка сыр и кофе", draft.note)
     }
 
+    /**
+     * Проверяет распознавание категорий и счетов при наличии опечаток с помощью Fuzzy-сопоставления Дамерау-Левенштейна.
+     */
     @Test
     fun `typos in category and bank names are resolved by fuzzy matching`() {
         val draft = FastTransactionParser.parse(
@@ -100,6 +118,9 @@ class FastTransactionParserTest {
         assertEquals(Money.ofMajor(800), draft.amount)
     }
 
+    /**
+     * Проверяет сопоставление банковского сленга («совка» -> Совкомбанк) и поглощение предлогов («с»).
+     */
     @Test
     fun `bank slang resolves correctly and consumes prepositions`() {
         val draft = FastTransactionParser.parse(
@@ -114,6 +135,9 @@ class FastTransactionParserTest {
         assertEquals("Кофе", draft.note)
     }
 
+    /**
+     * Проверяет корректность разбора разделителей тысяч («20.000») и словесных числительных («полторы тысячи»).
+     */
     @Test
     fun `thousand separators and composite word numbers are parsed properly`() {
         val salaryDraft = FastTransactionParser.parse(
@@ -136,6 +160,9 @@ class FastTransactionParserTest {
         assertEquals("Купил наушники", wordsDraft.note)
     }
 
+    /**
+     * Проверяет точный парсинг копеек («199.90» -> 19 990 копеек) и суффикса «к» («1.5к» -> 1 500 ₽).
+     */
     @Test
     fun `fractional amount and thousand suffix are parsed to correct money`() {
         val coffeeDraft = FastTransactionParser.parse(
@@ -155,6 +182,9 @@ class FastTransactionParserTest {
         assertEquals("cat_salary", salaryDraft.categoryId)
     }
 
+    /**
+     * Проверяет извлечение относительных дат («в прошлую пятницу») и числового формата («24.10»).
+     */
     @Test
     fun `numeric date and weekday formats are supported`() {
         val numericDateDraft = FastTransactionParser.parse(
@@ -179,6 +209,9 @@ class FastTransactionParserTest {
         assertNotNull(weekdayDraft.date)
     }
 
+    /**
+     * Проверяет автоматическое переключение типа операции на INCOME при совпадении с исторической категорией доходов.
+     */
     @Test
     fun `custom income category switches transaction type automatically`() {
         val draft = FastTransactionParser.parse(
@@ -193,6 +226,9 @@ class FastTransactionParserTest {
         assertEquals("", draft.note)
     }
 
+    /**
+     * Проверяет подбор категории через векторный эмбеддинг / синоним («спортзал» -> Спорт).
+     */
     @Test
     fun `custom category matches via embedding or synonym`() {
         val draft = FastTransactionParser.parse(
@@ -206,6 +242,9 @@ class FastTransactionParserTest {
         assertEquals("Спортзал", draft.note)
     }
 
+    /**
+     * Проверяет корректность обработки пустой или пробельной фразы.
+     */
     @Test
     fun `empty input returns empty draft`() {
         val draft = FastTransactionParser.parse(
@@ -218,6 +257,9 @@ class FastTransactionParserTest {
         assertEquals("", draft.note)
     }
 
+    /**
+     * Проверяет фильтрацию шумовых слов (глаголы, даты, суммы) экстрактором ключевых слов [KeywordExtractor].
+     */
     @Test
     fun `keyword extractor cleanly separates category words from account sources and filters noise`() {
         val result = KeywordExtractor.extractCandidates(
@@ -240,6 +282,9 @@ class FastTransactionParserTest {
         assertFalse(result.accountAliasStems.contains("шавух"))
     }
 
+    /**
+     * Проверяет игнорирование точного совпадения имени категории во избежание дублирования ключевых слов.
+     */
     @Test
     fun `keyword extractor skips direct category name to avoid redundant keywords`() {
         val result = KeywordExtractor.extractCandidates(
@@ -254,6 +299,9 @@ class FastTransactionParserTest {
         assertTrue(result.accountAliasStems.isEmpty())
     }
 
+    /**
+     * Проверяет приоритет сохраненных пользовательских ключевых слов и алиасов над базовыми правилами.
+     */
     @Test
     fun `learned memory overrides defaults and resolves custom user slang`() {
         val householdCat = Category(
@@ -278,6 +326,9 @@ class FastTransactionParserTest {
         assertEquals("Мыло", draft.note)
     }
 
+    /**
+     * Проверяет обучение алиасов счетов при ручной правке пользователя без добавления паразитных слов в категорию.
+     */
     @Test
     fun `manual account change learns prepositionless account alias without polluting category`() {
         val kopilka = Account(id = "acc_kopilka", name = "Копилка", balance = Money.ofMajor(5000), type = AccountType.SAVINGS)

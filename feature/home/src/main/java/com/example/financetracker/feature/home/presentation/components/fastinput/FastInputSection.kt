@@ -37,37 +37,33 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.uikit.theme.Primary
 import com.example.financetracker.core.uikit.theme.PrimaryTint
-import com.example.financetracker.feature.home.domain.parser.FastTransactionParser
 import com.example.financetracker.feature.home.domain.model.ParsedTransactionDraft
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.unit.Dp
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -75,15 +71,10 @@ fun FastInputSection(
     isExpanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     categories: List<Category>,
-    accounts: List<Account>,
     defaultAccountId: String?,
     onDraftParsed: (ParsedTransactionDraft) -> Unit,
     modifier: Modifier = Modifier,
     bottomSpacing: Dp = 0.dp,
-    onVoiceClick: () -> Unit = {},
-    initialExpanded: Boolean = false,
-    learnedCategoryKeywords: Map<String, String> = emptyMap(),
-    learnedAccountAliases: Map<String, String> = emptyMap(),
     onParseFastInput: (suspend (text: String, defaultAccountId: String?) -> ParsedTransactionDraft)? = null,
 ) {
     val context = LocalContext.current
@@ -97,26 +88,16 @@ fun FastInputSection(
     val currentOnDraftParsed by rememberUpdatedState(onDraftParsed)
     val currentOnParseFastInput by rememberUpdatedState(onParseFastInput)
 
-    suspend fun parseSafely(phrase: String): ParsedTransactionDraft {
-        return currentOnParseFastInput?.invoke(phrase, defaultAccountId)
-            ?: withContext(Dispatchers.Default) {
-                FastTransactionParser.parse(
-                    text = phrase,
-                    categories = categories,
-                    accounts = accounts,
-                    defaultAccountId = defaultAccountId,
-                    learnedCategoryKeywords = learnedCategoryKeywords,
-                    learnedAccountAliases = learnedAccountAliases
-                )
-            }
+    suspend fun parseAndApply(phrase: String) {
+        val draft = currentOnParseFastInput?.invoke(phrase, defaultAccountId) ?: return
+        currentOnDraftParsed(draft)
     }
 
     // Плавный асинхронный парсинг при наборе текста с debounce 150 мс (без лагов клавиатуры)
     LaunchedEffect(inputText) {
         if (inputText.isNotBlank()) {
             delay(150L.milliseconds)
-            val draft = parseSafely(inputText)
-            currentOnDraftParsed(draft)
+            parseAndApply(inputText)
         }
     }
 
@@ -130,7 +111,7 @@ fun FastInputSection(
             if (!spokenText.isNullOrBlank()) {
                 inputText = spokenText
                 coroutineScope.launch {
-                    currentOnDraftParsed(parseSafely(spokenText))
+                    parseAndApply(spokenText)
                 }
             }
         }
@@ -274,7 +255,7 @@ fun FastInputSection(
                         onClick = {
                             inputText = suggestion
                             coroutineScope.launch {
-                                currentOnDraftParsed(parseSafely(suggestion))
+                                parseAndApply(suggestion)
                             }
                         },
                         shape = RoundedCornerShape(8.dp),

@@ -45,6 +45,7 @@ import com.example.financetracker.feature.home.domain.model.ParsedTransactionDra
 import com.example.financetracker.feature.home.domain.parser.FastTransactionParser
 import com.example.financetracker.feature.home.domain.parser.ai.FastTextCharEmbedder
 import com.example.financetracker.feature.home.domain.parser.ai.TextEmbedder
+import kotlinx.coroutines.CoroutineDispatcher
 
 /**
  * Главная ViewModel приложения.
@@ -61,7 +62,9 @@ class HomeViewModel(
     private val categoryRepository: CategoryRepository,
     private val keywordRepository: KeywordRepository,
     private val textEmbedder: TextEmbedder = FastTextCharEmbedder(),
-    private val savedStateHandle: SavedStateHandle
+    private val savedStateHandle: SavedStateHandle,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
 
     // =========================================================================
@@ -122,7 +125,7 @@ class HomeViewModel(
                 .onEach { _isLoadingMore.value = false }
                 .map { list ->
                     val hasMore = list.size >= limit
-                    val grouped = withContext(Dispatchers.Default) {
+                    val grouped = withContext(defaultDispatcher) {
                         groupTransactionByDay(list)
                     }
                     Triple(list, grouped, hasMore)
@@ -204,7 +207,7 @@ class HomeViewModel(
             categoryRepository.checkAndSeedDefaultCategories()
         }
 
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             textEmbedder.warmUp()
         }
     }
@@ -330,7 +333,7 @@ class HomeViewModel(
             val finalCategory = categoryId?.let { id -> state.categories.firstOrNull { it.id == id } }
             val finalAccount = accountId?.let { id -> state.accounts.firstOrNull { it.id == id } }
 
-            val result = withContext(Dispatchers.Default) {
+            val result = withContext(defaultDispatcher) {
                 KeywordExtractor.extractCandidates(
                     rawText = rawText,
                     categories = state.categories,
@@ -363,7 +366,7 @@ class HomeViewModel(
         defaultAccountId: String?
     ): ParsedTransactionDraft {
         val state = uiState.value
-        return withContext(Dispatchers.Default) {
+        return withContext(defaultDispatcher) {
             FastTransactionParser.parse(
                 text = text,
                 categories = state.categories,
