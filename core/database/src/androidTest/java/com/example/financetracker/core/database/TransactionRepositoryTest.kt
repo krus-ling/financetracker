@@ -27,6 +27,11 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * Интеграционные Android-тесты репозитория операций [TransactionRepositoryImpl] с реальной in-memory базой данных Room.
+ * Проверяют атомарный пересчёт балансов в ACID-транзакциях, мягкое и безвозвратное удаление,
+ * валидацию бизнес-ошибок через [Outcome] и точность расчётов копеек.
+ */
 @RunWith(AndroidJUnit4::class)
 class TransactionRepositoryTest {
 
@@ -81,6 +86,9 @@ class TransactionRepositoryTest {
         )
     }
 
+    /**
+     * Проверяет корректность откатов и повторного применения разниц балансов при редактировании операции (расход -> доход на другой счёт).
+     */
     @Test
     fun updateTransaction_changeAmountAndAccountAndType_recalculatesBalances() = runBlocking {
         // 1. Создаём и добавляем исходный расход 500.00 ₽ на Счёт А
@@ -121,6 +129,9 @@ class TransactionRepositoryTest {
         assertEquals(Money.ofMajor(6000), finalBalanceB)
     }
 
+    /**
+     * Проверяет очистку неиспользуемых полей (categoryId/targetAccountId) и пересчёт двух счетов при смене типа с расхода на перевод и обратно.
+     */
     @Test
     fun updateTransaction_expenseToTransferAndBack_clearsUnusedFieldsAndUpdatesBothAccounts() = runBlocking {
         // 1. Создаём и добавляем исходный расход 500.00 ₽ на Счёт А
@@ -179,6 +190,9 @@ class TransactionRepositoryTest {
         assertNull(expenseEntity?.targetAccountId)
     }
 
+    /**
+     * Проверяет идемпотентность мягкого удаления в корзину и корректный возврат балансов при восстановлении операции.
+     */
     @Test
     fun deleteAndRestoreTransaction_rollsBackAndReappliesBalanceWithoutDoubleApply() = runBlocking {
         // 1. Создаём расход 400.00 ₽ на Счёт А
@@ -227,6 +241,9 @@ class TransactionRepositoryTest {
         assertEquals(Outcome.Failure(TransactionError.NotFound), restoreResult2)
     }
 
+    /**
+     * Проверяет, что восстановление счёта из корзины не «воскрешает» операции, которые пользователь ранее закинул в корзину вручную.
+     */
     @Test
     fun restoreAccount_doesNotResurrectManuallyDeletedTransaction() = runBlocking {
         val tx1 = Transaction(
@@ -281,6 +298,9 @@ class TransactionRepositoryTest {
         assertEquals(Money.ofMajor(9300), finalBalanceA)
     }
 
+    /**
+     * Проверяет физическую очистку операции из БД без повторного списания или начисления денег на счёт.
+     */
     @Test
     fun purgeTransaction_deletesRowWithoutChangingBalance() = runBlocking {
         // 1. Создаём расход 300.00 ₽ на Счёт А
@@ -315,6 +335,9 @@ class TransactionRepositoryTest {
         assertEquals(Money.ofMajor(10000), balanceAfterPurge)
     }
 
+    /**
+     * Проверяет возможность восстановления операции из корзины, даже если сам счёт находится в корзине.
+     */
     @Test
     fun restoreTransaction_whenAccountInTrash_restoresAndRecalculatesBalance() = runBlocking {
         val txId = (transactionRepo.addTransaction(
@@ -341,6 +364,9 @@ class TransactionRepositoryTest {
         assertEquals(Money.ofMajor(9700), accountRepo.getAccountById(accountAId)?.balance)
     }
 
+    /**
+     * Проверяет сохранение снимка имени счёта при окончательном удалении счёта и каскадную очистку его скрытых операций.
+     */
     @Test
     fun purgeAccount_savesNameSnapshot_deletesHiddenOnly_andKeepsTransferBalanceAccurate() = runBlocking {
         val activeExpenseId = (transactionRepo.addTransaction(
@@ -406,6 +432,9 @@ class TransactionRepositoryTest {
         assertEquals(Money.ofMajor(6000), accountRepo.getAccountById(accountBId)?.balance)
     }
 
+    /**
+     * Проверяет абсолютную точность суммирования копеек в Room без накопления погрешностей чисел с плавающей точкой (0.10 + 0.20 = 0.30).
+     */
     @Test
     fun exactKopecksPrecisionInRoom_addingDecimalKopecks_preservesExactMinorUnits() = runBlocking {
         // Добавляем две небольшие операции с копейками: +0.10 ₽ (10 копеек) и +0.20 ₽ (20 копеек)
@@ -438,6 +467,9 @@ class TransactionRepositoryTest {
         assertEquals(Money(30L), summary.income)
     }
 
+    /**
+     * Проверяет отклонение создания операции с нулевой суммой с возвратом [TransactionError.InvalidAmount] и сохранением баланса.
+     */
     @Test
     fun addTransaction_withZeroAmount_returnsInvalidAmountFailureAndPreservesBalance() = runBlocking {
         val zeroTx = Transaction(
@@ -455,6 +487,9 @@ class TransactionRepositoryTest {
         assertEquals(Money.ofMajor(10000), balance)
     }
 
+    /**
+     * Проверяет отклонение создания перевода на тот же самый счёт с возвратом [TransactionError.SameAccountTransfer].
+     */
     @Test
     fun addTransaction_transferToSameAccount_returnsSameAccountTransferFailure() = runBlocking {
         val sameAccountTransferTx = Transaction(
@@ -473,6 +508,9 @@ class TransactionRepositoryTest {
         assertEquals(Money.ofMajor(10000), balance)
     }
 
+    /**
+     * Проверяет отклонение создания операции для счёта, находящегося в корзине, с возвратом [TransactionError.SourceAccountUnavailable].
+     */
     @Test
     fun addTransaction_withDeletedSourceAccount_returnsSourceAccountUnavailableFailure() = runBlocking {
         // Мягко удаляем Счёт А в корзину

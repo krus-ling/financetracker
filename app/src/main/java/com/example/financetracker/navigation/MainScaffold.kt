@@ -396,8 +396,6 @@ fun MainScaffoldContent(
                     dateTime
                 )
             },
-            learnedCategoryKeywords = homeUiState.learnedCategoryKeywords,
-            learnedAccountAliases = homeUiState.learnedAccountAliases,
             onLearnFromFastInput = onLearnFromFastInput,
             onParseFastInput = onParseFastInput,
         )

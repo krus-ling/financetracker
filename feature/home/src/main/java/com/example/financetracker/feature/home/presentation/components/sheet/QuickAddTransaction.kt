@@ -71,8 +71,6 @@ import com.example.financetracker.feature.home.presentation.components.transacti
  * @param initialType Начальный тип операции при открытии шторки.
  * @param initialAccountId Предвыбранный счёт (например, при открытии с детального экрана счёта).
  * @param onAddClick Колбэк сохранения новой операции с валидированными полями.
- * @param learnedCategoryKeywords Персональный словарь ключевых слов категорий для быстрого ввода.
- * @param learnedAccountAliases Персональный словарь алиасов счетов для быстрого ввода.
  * @param onLearnFromFastInput Обратная связь обучения после сохранения операции, заполненной через быстрый ввод.
  * @param onParseFastInput Асинхронный парсер фразы быстрого ввода (NLP + локальный BERT-эмбеддер).
  */
@@ -93,8 +91,6 @@ fun QuickAddTransactionSheet(
         note: String,
         dateTime: Long
     ) -> Unit,
-    learnedCategoryKeywords: Map<String, String> = emptyMap(),
-    learnedAccountAliases: Map<String, String> = emptyMap(),
     onLearnFromFastInput: (
         rawText: String,
         categoryId: String?,
@@ -112,8 +108,6 @@ fun QuickAddTransactionSheet(
         initialType = initialType,
         initialAccountId = initialAccountId,
         onAddClick = onAddClick,
-        learnedCategoryKeywords = learnedCategoryKeywords,
-        learnedAccountAliases = learnedAccountAliases,
         onLearnFromFastInput = onLearnFromFastInput,
         onParseFastInput = onParseFastInput,
     )
@@ -136,8 +130,6 @@ private fun QuickAddTransactionContent(
         note: String,
         dateTime: Long
     ) -> Unit,
-    learnedCategoryKeywords: Map<String, String> = emptyMap(),
-    learnedAccountAliases: Map<String, String> = emptyMap(),
     onLearnFromFastInput: (
         rawText: String,
         categoryId: String?,
@@ -216,12 +208,9 @@ private fun QuickAddTransactionContent(
                 isExpanded = state.isFastInputExpanded,
                 onExpandedChange = { state.isFastInputExpanded = it },
                 categories = categories,
-                accounts = accounts,
                 defaultAccountId = state.effectiveDefaultAccountId,
                 onDraftParsed = state::applyFastInputDraft,
                 bottomSpacing = 12.dp,
-                learnedCategoryKeywords = learnedCategoryKeywords,
-                learnedAccountAliases = learnedAccountAliases,
                 onParseFastInput = onParseFastInput,
             )
 
