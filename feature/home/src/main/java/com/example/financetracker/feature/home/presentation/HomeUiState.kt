@@ -6,6 +6,7 @@ import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionDayGroup
+import com.example.financetracker.core.uikit.error.UiError
 
 @Immutable
 data class HomeUiState(
@@ -19,7 +20,7 @@ data class HomeUiState(
     val monthlyExpense: Money = Money.ZERO,
     val currentMonthName: String = "",
     val deletedAccounts: List<Account> = emptyList(),
-    val errorMessage: String? = null,
+    val error: UiError? = null,
     // Дозагрузка истории
     val isLoadingMore: Boolean = false,
     // Есть ли еще что подгружать

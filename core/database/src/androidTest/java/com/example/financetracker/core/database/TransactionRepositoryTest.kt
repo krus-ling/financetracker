@@ -13,13 +13,14 @@ import com.example.financetracker.core.database.repository.AccountRepositoryImpl
 import com.example.financetracker.core.database.repository.TransactionRepositoryImpl
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.model.Outcome
 import com.example.financetracker.core.model.Transaction
+import com.example.financetracker.core.model.TransactionError
 import com.example.financetracker.core.model.TransactionType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -91,7 +92,7 @@ class TransactionRepositoryTest {
             accountId = accountAId.toString(),
             dateTime = System.currentTimeMillis()
         )
-        val insertedId = transactionRepo.addTransaction(initialTx)
+        val insertedId = (transactionRepo.addTransaction(initialTx) as Outcome.Success).data
 
         // Проверяем, что на Счёте А осталось 9 500.00 ₽ (из начальных 10 000.00 ₽)
         val balanceAAfterExpense = accountRepo.getAccountById(accountAId)?.balance
@@ -106,7 +107,8 @@ class TransactionRepositoryTest {
             accountId = accountBId.toString(),
             dateTime = System.currentTimeMillis()
         )
-        transactionRepo.updateTransaction(updatedTx)
+        val updateResult = transactionRepo.updateTransaction(updatedTx)
+        assertTrue(updateResult is Outcome.Success)
 
         // 3. Проверяем балансы обоих счетов
         val finalBalanceA = accountRepo.getAccountById(accountAId)?.balance
@@ -130,7 +132,7 @@ class TransactionRepositoryTest {
             accountId = accountAId.toString(),
             dateTime = System.currentTimeMillis()
         )
-        val insertedId = transactionRepo.addTransaction(initialTx)
+        val insertedId = (transactionRepo.addTransaction(initialTx) as Outcome.Success).data
 
         // 2. Обновляем на перевод 1200.00 ₽ с А на Б
         val transferTx = Transaction(
@@ -142,7 +144,7 @@ class TransactionRepositoryTest {
             targetAccountId = accountBId.toString(),
             dateTime = System.currentTimeMillis()
         )
-        transactionRepo.updateTransaction(transferTx)
+        assertTrue(transactionRepo.updateTransaction(transferTx) is Outcome.Success)
 
         // Проверяем балансы: А = 8 800.00 ₽, Б = 6 200.00 ₽
         val balanceA1 = accountRepo.getAccountById(accountAId)?.balance
@@ -164,7 +166,7 @@ class TransactionRepositoryTest {
             targetAccountId = null,
             dateTime = System.currentTimeMillis()
         )
-        transactionRepo.updateTransaction(expenseTx)
+        assertTrue(transactionRepo.updateTransaction(expenseTx) is Outcome.Success)
 
         // Проверяем балансы: А = 10 000.00 ₽ (вернулся к началу), Б = 4 700.00 ₽
         val balanceA2 = accountRepo.getAccountById(accountAId)?.balance
@@ -188,7 +190,7 @@ class TransactionRepositoryTest {
             accountId = accountAId.toString(),
             dateTime = System.currentTimeMillis()
         )
-        val insertedId = transactionRepo.addTransaction(initialTx)
+        val insertedId = (transactionRepo.addTransaction(initialTx) as Outcome.Success).data
         val txIdStr = insertedId.toString()
 
         // Проверяем баланс Счёта А = 9 600.00 ₽
@@ -196,8 +198,9 @@ class TransactionRepositoryTest {
         assertEquals(Money.ofMajor(9600), balance1)
 
         // 2. Вызываем deleteTransaction дважды подряд
-        transactionRepo.deleteTransaction(txIdStr)
-        transactionRepo.deleteTransaction(txIdStr)
+        assertTrue(transactionRepo.deleteTransaction(txIdStr) is Outcome.Success)
+        val secondDelete = transactionRepo.deleteTransaction(txIdStr)
+        assertEquals(Outcome.Failure(TransactionError.AlreadyDeleted), secondDelete)
 
         // Баланс А должен стать ровно 10 000.00 ₽ (идемпотентность: не 10 400.00 ₽!)
         val balanceAfterDelete = accountRepo.getAccountById(accountAId)?.balance
@@ -208,8 +211,8 @@ class TransactionRepositoryTest {
         assertTrue(deletedTransactions1.any { it.id == txIdStr })
 
         // 3. Восстановление операции
-        val restoreSuccess1 = transactionRepo.restoreTransaction(txIdStr)
-        assertTrue(restoreSuccess1)
+        val restoreResult1 = transactionRepo.restoreTransaction(txIdStr)
+        assertTrue(restoreResult1 is Outcome.Success)
 
         // Баланс А снова 9 600.00 ₽
         val balanceAfterRestore = accountRepo.getAccountById(accountAId)?.balance
@@ -219,9 +222,9 @@ class TransactionRepositoryTest {
         val deletedTransactions2 = transactionRepo.getDeletedTransactions().first()
         assertTrue(deletedTransactions2.none { it.id == txIdStr })
 
-        // 4. Повторное восстановление должно вернуть false
-        val restoreSuccess2 = transactionRepo.restoreTransaction(txIdStr)
-        assertFalse(restoreSuccess2)
+        // 4. Повторное восстановление должно вернуть Failure(AlreadyDeleted)
+        val restoreResult2 = transactionRepo.restoreTransaction(txIdStr)
+        assertEquals(Outcome.Failure(TransactionError.NotFound), restoreResult2)
     }
 
     @Test
@@ -234,7 +237,7 @@ class TransactionRepositoryTest {
             accountId = accountAId.toString(),
             dateTime = System.currentTimeMillis()
         )
-        val tx1Id = transactionRepo.addTransaction(tx1)
+        val tx1Id = (transactionRepo.addTransaction(tx1) as Outcome.Success).data
 
         val tx2 = Transaction(
             id = "0",
@@ -244,14 +247,14 @@ class TransactionRepositoryTest {
             accountId = accountAId.toString(),
             dateTime = System.currentTimeMillis()
         )
-        val tx2Id = transactionRepo.addTransaction(tx2)
+        val tx2Id = (transactionRepo.addTransaction(tx2) as Outcome.Success).data
 
         // Проверяем начальный баланс А = 10 000 - 300 - 700 = 9 000.00 ₽
         val balance1 = accountRepo.getAccountById(accountAId)?.balance
         assertEquals(Money.ofMajor(9000), balance1)
 
         // 2. Вручную удаляем tx1 в корзину
-        transactionRepo.deleteTransaction(tx1Id.toString())
+        assertTrue(transactionRepo.deleteTransaction(tx1Id.toString()) is Outcome.Success)
 
         // Баланс А становится 9 300.00 ₽ (300 отменилось)
         val balanceAfterTx1Delete = accountRepo.getAccountById(accountAId)?.balance
@@ -289,18 +292,18 @@ class TransactionRepositoryTest {
             accountId = accountAId.toString(),
             dateTime = System.currentTimeMillis()
         )
-        val txId = transactionRepo.addTransaction(tx)
+        val txId = (transactionRepo.addTransaction(tx) as Outcome.Success).data
         val txIdStr = txId.toString()
 
         // 2. Мягко удаляем операцию в корзину
-        transactionRepo.deleteTransaction(txIdStr)
+        assertTrue(transactionRepo.deleteTransaction(txIdStr) is Outcome.Success)
 
         // Проверяем, что баланс откатился обратно к 10 000.00 ₽
         val balanceAfterDelete = accountRepo.getAccountById(accountAId)?.balance
         assertEquals(Money.ofMajor(10000), balanceAfterDelete)
 
         // 3. Полностью удаляем (очищаем/purge) операцию из БД
-        transactionRepo.purgeTransaction(txIdStr)
+        assertTrue(transactionRepo.purgeTransaction(txIdStr) is Outcome.Success)
 
         // 4. Проверяем:
         // Запись физически больше не существует в БД (вернёт null)
@@ -314,7 +317,7 @@ class TransactionRepositoryTest {
 
     @Test
     fun restoreTransaction_whenAccountInTrash_restoresAndRecalculatesBalance() = runBlocking {
-        val txId = transactionRepo.addTransaction(
+        val txId = (transactionRepo.addTransaction(
             Transaction(
                 id = "0",
                 amount = Money.ofMajor(300),
@@ -323,23 +326,24 @@ class TransactionRepositoryTest {
                 accountId = accountAId.toString(),
                 dateTime = System.currentTimeMillis()
             )
-        )
+        ) as Outcome.Success).data
+
         // Удаляем Счёт А без удаления операций (баланс 9 700.00 ₽)
         accountRepo.deleteAccount(accountAId.toString(), deleteTransactions = false)
 
         // Удаляем операцию вручную -> баланс счёта в корзине становится 10 000.00 ₽
-        transactionRepo.deleteTransaction(txId.toString())
+        assertTrue(transactionRepo.deleteTransaction(txId.toString()) is Outcome.Success)
         assertEquals(Money.ofMajor(10000), accountRepo.getAccountById(accountAId)?.balance)
 
         // Восстанавливаем операцию -> разрешено, баланс снова 9 700.00 ₽
-        val restored = transactionRepo.restoreTransaction(txId.toString())
-        assertTrue(restored)
+        val restoreResult = transactionRepo.restoreTransaction(txId.toString())
+        assertTrue(restoreResult is Outcome.Success)
         assertEquals(Money.ofMajor(9700), accountRepo.getAccountById(accountAId)?.balance)
     }
 
     @Test
     fun purgeAccount_savesNameSnapshot_deletesHiddenOnly_andKeepsTransferBalanceAccurate() = runBlocking {
-        val activeExpenseId = transactionRepo.addTransaction(
+        val activeExpenseId = (transactionRepo.addTransaction(
             Transaction(
                 id = "0",
                 amount = Money.ofMajor(500),
@@ -348,8 +352,9 @@ class TransactionRepositoryTest {
                 accountId = accountAId.toString(),
                 dateTime = System.currentTimeMillis()
             )
-        )
-        val transferId = transactionRepo.addTransaction(
+        ) as Outcome.Success).data
+
+        val transferId = (transactionRepo.addTransaction(
             Transaction(
                 id = "0",
                 amount = Money.ofMajor(1000),
@@ -359,7 +364,8 @@ class TransactionRepositoryTest {
                 targetAccountId = accountBId.toString(),
                 dateTime = System.currentTimeMillis()
             )
-        )
+        ) as Outcome.Success).data
+
         // Скрытая вместе со счётом операция (isDeleted = true, deletedAt = null)
         val hiddenId = db.transactionDao().insertTransaction(
             TransactionEntity(
@@ -393,10 +399,10 @@ class TransactionRepositoryTest {
         assertNull(survivedTransfer?.targetAccountNameSnapshot)
 
         // 4. Удаление и восстановление такого перевода корректно пересчитывает баланс живого Счёта Б
-        transactionRepo.deleteTransaction(transferId.toString())
+        assertTrue(transactionRepo.deleteTransaction(transferId.toString()) is Outcome.Success)
         assertEquals(Money.ofMajor(5000), accountRepo.getAccountById(accountBId)?.balance)
 
-        assertTrue(transactionRepo.restoreTransaction(transferId.toString()))
+        assertTrue(transactionRepo.restoreTransaction(transferId.toString()) is Outcome.Success)
         assertEquals(Money.ofMajor(6000), accountRepo.getAccountById(accountBId)?.balance)
     }
 
@@ -420,8 +426,8 @@ class TransactionRepositoryTest {
             dateTime = System.currentTimeMillis()
         )
 
-        transactionRepo.addTransaction(tx1)
-        transactionRepo.addTransaction(tx2)
+        assertTrue(transactionRepo.addTransaction(tx1) is Outcome.Success)
+        assertTrue(transactionRepo.addTransaction(tx2) is Outcome.Success)
 
         // 1. Проверяем баланс Счёта А: 10 000.00 ₽ + 0.30 ₽ = 10 000.30 ₽ (ровно 1_000_030 копеек)
         val finalBalance = accountRepo.getAccountById(accountAId)?.balance
@@ -430,6 +436,58 @@ class TransactionRepositoryTest {
         // 2. Проверяем помесячную сводку доходов через getMonthlySummary
         val summary = transactionRepo.getMonthlySummary(0L, System.currentTimeMillis() + 86400000L).first()
         assertEquals(Money(30L), summary.income)
+    }
+
+    @Test
+    fun addTransaction_withZeroAmount_returnsInvalidAmountFailureAndPreservesBalance() = runBlocking {
+        val zeroTx = Transaction(
+            id = "0",
+            amount = Money.ZERO,
+            type = TransactionType.EXPENSE,
+            categoryId = expenseCategoryId.toString(),
+            accountId = accountAId.toString(),
+            dateTime = System.currentTimeMillis()
+        )
+        val result = transactionRepo.addTransaction(zeroTx)
+        assertEquals(Outcome.Failure(TransactionError.InvalidAmount), result)
+
+        val balance = accountRepo.getAccountById(accountAId)?.balance
+        assertEquals(Money.ofMajor(10000), balance)
+    }
+
+    @Test
+    fun addTransaction_transferToSameAccount_returnsSameAccountTransferFailure() = runBlocking {
+        val sameAccountTransferTx = Transaction(
+            id = "0",
+            amount = Money.ofMajor(500),
+            type = TransactionType.TRANSFER,
+            categoryId = "",
+            accountId = accountAId.toString(),
+            targetAccountId = accountAId.toString(),
+            dateTime = System.currentTimeMillis()
+        )
+        val result = transactionRepo.addTransaction(sameAccountTransferTx)
+        assertEquals(Outcome.Failure(TransactionError.SameAccountTransfer), result)
+
+        val balance = accountRepo.getAccountById(accountAId)?.balance
+        assertEquals(Money.ofMajor(10000), balance)
+    }
+
+    @Test
+    fun addTransaction_withDeletedSourceAccount_returnsSourceAccountUnavailableFailure() = runBlocking {
+        // Мягко удаляем Счёт А в корзину
+        accountRepo.deleteAccount(accountAId.toString(), deleteTransactions = false)
+
+        val tx = Transaction(
+            id = "0",
+            amount = Money.ofMajor(500),
+            type = TransactionType.EXPENSE,
+            categoryId = expenseCategoryId.toString(),
+            accountId = accountAId.toString(),
+            dateTime = System.currentTimeMillis()
+        )
+        val result = transactionRepo.addTransaction(tx)
+        assertEquals(Outcome.Failure(TransactionError.SourceAccountUnavailable), result)
     }
 
     @After
