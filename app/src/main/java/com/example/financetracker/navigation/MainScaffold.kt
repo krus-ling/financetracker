@@ -93,17 +93,14 @@ fun MainScaffold(
         onDeleteAccount = { accountId, deleteTransactions ->
             homeViewModel.deleteAccount(accountId, deleteTransactions)
         },
-        onCheckDeletedAccount = { name ->
-            homeViewModel.findDeletedAccountByName(name)
-        },
         onRestoreAccount = { accountId ->
             homeViewModel.restoreAccount(accountId)
         },
-        onPurgeAccount = {
-            homeViewModel.purgeAccount(it)
+        onPurgeAccount = { accountId ->
+            homeViewModel.purgeAccount(accountId)
         },
-        onPurgeAllAccounts = {
-            homeViewModel.purgeAllDeletedAccounts()
+        onCheckDeletedAccount = { name ->
+            homeViewModel.findDeletedAccountByName(name)
         },
         onGetAccountTransactions = { accountId, limit ->
             homeViewModel.getAccountTransactions(accountId, limit)
@@ -113,15 +110,6 @@ fun MainScaffold(
         },
         onDeleteTransaction = { transactionId ->
             homeViewModel.deleteTransaction(transactionId)
-        },
-        onRestoreTransaction = { transactionId ->
-            homeViewModel.restoreTransaction(transactionId)
-        },
-        onPurgeTransaction = { transactionId ->
-            homeViewModel.purgeTransaction(transactionId)
-        },
-        onPurgeAllTransactions = {
-            homeViewModel.purgeAllDeletedTransactions()
         },
         onGetAccountMonthlySummary = { accountId ->
             homeViewModel.getAccountMonthlySummary(accountId)
@@ -155,13 +143,9 @@ fun MainScaffoldContent(
     onCheckDeletedAccount: suspend (String) -> Account? = { null },
     onRestoreAccount: (String) -> Unit = {},
     onPurgeAccount: (String) -> Unit = {},
-    onPurgeAllAccounts: () -> Unit = {},
     onGetAccountTransactions: suspend (String, Int) -> List<Transaction> = { _, _ -> emptyList() },
     onUpdateTransaction: (Transaction) -> Unit = {},
     onDeleteTransaction: (String) -> Unit = {},
-    onRestoreTransaction: (String) -> Unit = {},
-    onPurgeTransaction: (String) -> Unit = {},
-    onPurgeAllTransactions: () -> Unit = {},
     onGetAccountMonthlySummary: (String) -> Flow<MonthlySummary> = { flowOf(MonthlySummary()) },
     onLoadMore: () -> Unit = {},
     onToggleDefaultAccount: (String, Boolean) -> Unit = { _, _ -> },
@@ -331,30 +315,11 @@ fun MainScaffoldContent(
             }
 
             is ScreenKey.Trash -> NavEntry(key) {
-                val allAccounts = remember(
-                    currentHomeUiState.accounts,
-                    currentHomeUiState.deletedAccounts
-                ) {
-                    currentHomeUiState.accounts + currentHomeUiState.deletedAccounts
-                }
                 TrashScreen(
-                    deletedAccounts = currentHomeUiState.deletedAccounts,
-                    deletedTransactions = currentHomeUiState.deletedTransactions,
-                    accounts = allAccounts,
-                    categories = currentHomeUiState.categories,
                     onBack = { popScreen(key) },
-                    onRestoreAccount = onRestoreAccount,
-                    onPurgeAccount = onPurgeAccount,
-                    onRestoreTransaction = onRestoreTransaction,
-                    onPurgeAllAccounts = onPurgeAllAccounts,
-                    onPurgeAllTransactions = onPurgeAllTransactions,
-                    onPurgeTransaction = onPurgeTransaction,
-                    onGetAccountTransactions = { id -> onGetAccountTransactions(id, 100) },
                     onOpenAccountDetails = { accountId ->
                         navigateTo(ScreenKey.AccountDetail(accountId))
                     },
-                    error = currentHomeUiState.error,
-                    onClearError = onClearError,
                 )
             }
 

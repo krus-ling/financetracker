@@ -101,11 +101,10 @@ class HomeViewModel(
     // =========================================================================
 
     /** Поток активных и удалённых счетов */
-    private val accountsAndTrashFlow = combine(
+    private val accountsFlow = combine(
         accountRepository.getAllAccounts().catch { emit(emptyList()) },
-        accountRepository.getDeletedAccounts().catch { emit(emptyList()) },
-        transactionRepository.getDeletedTransactions().catch { emit(emptyList()) }
-    ) { activeAccounts, deletedAccounts, deletedTransactions -> Triple(activeAccounts, deletedAccounts, deletedTransactions) }
+        accountRepository.getDeletedAccounts().catch { emit(emptyList()) }
+    ) { activeAccounts, deletedAccounts -> activeAccounts to deletedAccounts }
 
     /** Реактивная сводка доходов и расходов за текущий календарный месяц */
     private val monthlySummaryFlow: Flow<MonthlySummary> = run {
@@ -164,12 +163,12 @@ class HomeViewModel(
 
     /** Реактивное состояние экрана */
     val uiState: StateFlow<HomeUiState> = combine(
-        accountsAndTrashFlow,
+        accountsFlow,
         transactionPagingFlow,
         catalogAndMemoryFlow,
         monthlySummaryFlow,
         errorAndRevisionFlow
-    ) { (accounts, deletedAccounts, deletedTransactions), paging, (categories, catKeywords, accAliases), summary, (error, revision, isBalanceHidden) ->
+    ) { (accounts, deletedAccounts), paging, (categories, catKeywords, accAliases), summary, (error, revision, isBalanceHidden) ->
         val totalBalance = accounts.sumOfMoney { it.balance }
         HomeUiState(
             isLoading = false,
@@ -187,7 +186,6 @@ class HomeViewModel(
             hasMoreTransactions = paging.hasMore,
             learnedCategoryKeywords = catKeywords,
             learnedAccountAliases = accAliases,
-            deletedTransactions = deletedTransactions,
             transactionRevision = revision,
             isBalanceHidden = isBalanceHidden,
         )
@@ -289,27 +287,6 @@ class HomeViewModel(
             transactionRepository.deleteTransaction(transactionId)
                 .onSuccess { _transactionRevision.update { it + 1 } }
                 .onFailure { err -> _errorState.update { err.toUiError() } }
-        }
-    }
-
-    fun restoreTransaction(transactionId: String) {
-        viewModelScope.launch(errorHandler) {
-            transactionRepository.restoreTransaction(transactionId)
-                .onSuccess { _transactionRevision.update { it + 1 } }
-                .onFailure { err -> _errorState.update { err.toUiError() } }
-        }
-    }
-
-    fun purgeTransaction(transactionId: String) {
-        viewModelScope.launch(errorHandler) {
-            transactionRepository.purgeTransaction(transactionId)
-                .onFailure { err -> _errorState.update { err.toUiError() } }
-        }
-    }
-
-    fun purgeAllDeletedTransactions() {
-        viewModelScope.launch(errorHandler) {
-            transactionRepository.purgeAllDeletedTransactions()
         }
     }
 
@@ -423,13 +400,6 @@ class HomeViewModel(
     }
 
     /**
-     * Находит удалённый счёт по имени (для проверки на режим дежавю).
-     */
-    suspend fun findDeletedAccountByName(name: String): Account? {
-        return accountRepository.findDeletedAccountByName(name)
-    }
-
-    /**
      * Восстанавливает счёт из корзины.
      */
     fun restoreAccount(accountId: String) {
@@ -447,10 +417,11 @@ class HomeViewModel(
         }
     }
 
-    fun purgeAllDeletedAccounts() {
-        viewModelScope.launch(errorHandler) {
-            accountRepository.purgeAllDeletedAccounts()
-        }
+    /**
+     * Находит удалённый счёт по имени (для проверки на режим дежавю).
+     */
+    suspend fun findDeletedAccountByName(name: String): Account? {
+        return accountRepository.findDeletedAccountByName(name)
     }
 
     /**

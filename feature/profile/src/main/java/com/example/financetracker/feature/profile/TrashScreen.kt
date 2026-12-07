@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Category
@@ -52,6 +53,9 @@ import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.profile.components.trash.DeletedAccountCard
 import com.example.financetracker.feature.profile.components.trash.DeletedTransactionCard
 import com.example.financetracker.feature.profile.components.trash.PurgeConfirmDialog
+import com.example.financetracker.feature.profile.presentation.trash.TrashUiState
+import com.example.financetracker.feature.profile.presentation.trash.TrashViewModel
+import org.koin.compose.viewmodel.koinViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -67,69 +71,51 @@ private enum class TrashTab { ACCOUNTS, TRANSACTIONS }
  */
 @Composable
 fun TrashScreen(
-    deletedAccounts: List<Account>,
     onBack: () -> Unit,
-    onRestoreAccount: (String) -> Unit,
-    onPurgeAccount: (String) -> Unit,
     modifier: Modifier = Modifier,
-    onPurgeAllAccounts: () -> Unit = {},
-    categories: List<Category> = emptyList(),
-    onGetAccountTransactions: (suspend (String) -> List<Transaction>)? = null,
     onOpenAccountDetails: ((String) -> Unit)? = null,
-    deletedTransactions: List<Transaction> = emptyList(),
-    accounts: List<Account> = emptyList(),
-    onRestoreTransaction: (String) -> Unit = {},
-    onPurgeTransaction: (String) -> Unit = {},
-    onPurgeAllTransactions: () -> Unit = {},
-    error: UiError? = null,
-    onClearError: () -> Unit = {},
+    viewModel: TrashViewModel = koinViewModel()
 ) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
     TrashScreenContent(
-        deletedAccounts = deletedAccounts,
+        uiState = uiState,
         onBack = onBack,
-        onRestoreAccount = onRestoreAccount,
-        onPurgeAccount = onPurgeAccount,
-        onPurgeAllAccounts = onPurgeAllAccounts,
+        onRestoreAccount = viewModel::restoreAccount,
+        onPurgeAccount = viewModel::purgeAccount,
         modifier = modifier,
-        categories = categories,
-        onGetAccountTransactions = onGetAccountTransactions,
+        onPurgeAllAccounts = viewModel::purgeAllDeletedAccounts,
+        onGetAccountTransactions = { id -> viewModel.getAccountTransactions(id, 100) },
         onOpenAccountDetails = onOpenAccountDetails,
-        deletedTransactions = deletedTransactions,
-        accounts = accounts,
-        onRestoreTransaction = onRestoreTransaction,
-        onPurgeTransaction = onPurgeTransaction,
-        onPurgeAllTransactions = onPurgeAllTransactions,
-        error = error,
-        onClearError = onClearError,
+        onRestoreTransaction = viewModel::restoreTransaction,
+        onPurgeTransaction = viewModel::purgeTransaction,
+        onPurgeAllTransactions = viewModel::purgeAllDeletedTransactions,
+        onClearError = viewModel::clearError,
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TrashScreenContent(
-    deletedAccounts: List<Account>,
+    uiState: TrashUiState,
     onBack: () -> Unit,
     onRestoreAccount: (String) -> Unit,
     onPurgeAccount: (String) -> Unit,
     modifier: Modifier = Modifier,
     onPurgeAllAccounts: () -> Unit = {},
-    categories: List<Category> = emptyList(),
     onGetAccountTransactions: (suspend (String) -> List<Transaction>)? = null,
     onOpenAccountDetails: ((String) -> Unit)? = null,
-    deletedTransactions: List<Transaction> = emptyList(),
-    accounts: List<Account> = emptyList(),
     onRestoreTransaction: (String) -> Unit = {},
     onPurgeTransaction: (String) -> Unit = {},
     onPurgeAllTransactions: () -> Unit = {},
-    error: UiError? = null,
     onClearError: () -> Unit = {},
     initialTab: TrashTab = TrashTab.ACCOUNTS
 ) {
     var accountToPurge by remember { mutableStateOf<Account?>(null) }
     var expandedAccountId by rememberSaveable { mutableStateOf<String?>(null) }
     var expandedTransactionId by rememberSaveable { mutableStateOf<String?>(null) }
-    val categoriesMap = remember(categories) { categories.associateBy { it.id } }
-    val accountsMap = remember(accounts) { accounts.associateBy { it.id } }
+    val categoriesMap = remember(uiState.categories) { uiState.categories.associateBy { it.id } }
+    val accountsMap = remember(uiState.allAccounts) { uiState.allAccounts.associateBy { it.id } }
 
     val dateFormat = remember {
         SimpleDateFormat("d MMMM yyyy, HH:mm", Locale("ru"))
@@ -142,13 +128,13 @@ private fun TrashScreenContent(
 
     var showPurgeAllDialog by remember { mutableStateOf(false) }
     val canClearCurrentTab = when (selectedTab) {
-        TrashTab.ACCOUNTS -> deletedAccounts.isNotEmpty()
-        TrashTab.TRANSACTIONS -> deletedTransactions.isNotEmpty()
+        TrashTab.ACCOUNTS -> uiState.deletedAccounts.isNotEmpty()
+        TrashTab.TRANSACTIONS -> uiState.deletedTransactions.isNotEmpty()
     }
 
-    val errorText = error?.let { stringResource(it.toMessage()) }
+    val errorText = uiState.error?.let { stringResource(it.toMessage()) }
 
-    LaunchedEffect(error) {
+    LaunchedEffect(uiState.error) {
         if (errorText != null) {
             snackbarHostState.showSnackbar(
                 message = errorText,
@@ -210,12 +196,12 @@ private fun TrashScreenContent(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 label = { tab ->
                     when (tab) {
-                        TrashTab.ACCOUNTS -> if (deletedAccounts.isNotEmpty()) {
-                            "Счета (${deletedAccounts.size})"
+                        TrashTab.ACCOUNTS -> if (uiState.deletedAccounts.isNotEmpty()) {
+                            "Счета (${uiState.deletedAccounts.size})"
                         } else "Счета"
 
-                        TrashTab.TRANSACTIONS -> if (deletedTransactions.isNotEmpty()) {
-                            "Операции (${deletedTransactions.size})"
+                        TrashTab.TRANSACTIONS -> if (uiState.deletedTransactions.isNotEmpty()) {
+                            "Операции (${uiState.deletedTransactions.size})"
                         } else "Операции"
                     }
                 }
@@ -224,7 +210,7 @@ private fun TrashScreenContent(
             when (selectedTab) {
 
                 TrashTab.ACCOUNTS -> {
-                    if (deletedAccounts.isEmpty()) {
+                    if (uiState.deletedAccounts.isEmpty()) {
                         TrashEmptyState(
                             subtitle = "Здесь появятся удалённые счета. Их можно восстановить со всей историей или удалить навсегда."
                         )
@@ -237,7 +223,7 @@ private fun TrashScreenContent(
                             ),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            items(deletedAccounts, key = { it.id }) { account ->
+                            items(uiState.deletedAccounts, key = { it.id }) { account ->
                                 val isExpanded = expandedAccountId == account.id
                                 val deletedDateText = account.deletedAt?.let { dateFormat.format(Date(it)) }
                                 DeletedAccountCard(
@@ -261,7 +247,7 @@ private fun TrashScreenContent(
                 }
 
                 TrashTab.TRANSACTIONS -> {
-                    if (deletedTransactions.isEmpty()) {
+                    if (uiState.deletedTransactions.isEmpty()) {
                         TrashEmptyState(
                             subtitle = "Здесь появятся удалённые операции. Их можно восстановить или удалить навсегда."
                         )
@@ -274,7 +260,7 @@ private fun TrashScreenContent(
                             ),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            items(deletedTransactions, key = { it.id }) { transaction ->
+                            items(uiState.deletedTransactions, key = { it.id }) { transaction ->
                                 val isExpanded = expandedTransactionId == transaction.id
                                 val deletedDateText = transaction.deletedAt?.let { dateFormat.format(Date(it)) }
                                 val transactionDateText = dateFormat.format(Date(transaction.dateTime))
@@ -330,7 +316,7 @@ private fun TrashScreenContent(
         when (selectedTab) {
             TrashTab.ACCOUNTS -> {
                 PurgeConfirmDialog(
-                    title = "Очистить счета (${deletedAccounts.size})?",
+                    title = "Очистить счета (${uiState.deletedAccounts.size})?",
                     description = "Все счета из корзины будут полностью удалены из памяти устройства.",
                     warningText = "Скрытые операции этих счетов будут удалены безвозвратно, а оставленные в истории сохранят названия счетов. Это действие нельзя отменить.",
                     onDismiss = { showPurgeAllDialog = false },
@@ -344,7 +330,7 @@ private fun TrashScreenContent(
 
             TrashTab.TRANSACTIONS -> {
                 PurgeConfirmDialog(
-                    title = "Очистить операции (${deletedTransactions.size})?",
+                    title = "Очистить операции (${uiState.deletedTransactions.size})?",
                     description = "Все удалённые операции из корзины будут полностью удалены из памяти устройства.",
                     warningText = "Балансы счетов уже пересчитаны при удалении в корзину. Это действие нельзя отменить.",
                     onDismiss = { showPurgeAllDialog = false },
@@ -459,10 +445,13 @@ private val previewTrashTransactions = listOf(
 private fun TrashScreenAccountsLightPreview() {
     FinancetrackerTheme(darkTheme = false) {
         TrashScreenContent(
-            deletedAccounts = previewTrashAccounts,
-            deletedTransactions = previewTrashTransactions,
-            accounts = previewTrashAccounts + previewTrashActiveAccount,
-            categories = previewTrashCategories,
+            uiState = TrashUiState(
+                isLoading = false,
+                deletedAccounts = previewTrashAccounts,
+                deletedTransactions = previewTrashTransactions,
+                allAccounts = previewTrashAccounts + previewTrashActiveAccount,
+                categories = previewTrashCategories,
+            ),
             onBack = {},
             onRestoreAccount = {},
             onPurgeAccount = {},
@@ -476,10 +465,13 @@ private fun TrashScreenAccountsLightPreview() {
 private fun TrashScreenTransactionsLightPreview() {
     FinancetrackerTheme(darkTheme = false) {
         TrashScreenContent(
-            deletedAccounts = previewTrashAccounts,
-            deletedTransactions = previewTrashTransactions,
-            accounts = previewTrashAccounts + previewTrashActiveAccount,
-            categories = previewTrashCategories,
+            uiState = TrashUiState(
+                isLoading = false,
+                deletedAccounts = previewTrashAccounts,
+                deletedTransactions = previewTrashTransactions,
+                allAccounts = previewTrashAccounts + previewTrashActiveAccount,
+                categories = previewTrashCategories,
+            ),
             onBack = {},
             onRestoreAccount = {},
             onPurgeAccount = {},
@@ -493,10 +485,13 @@ private fun TrashScreenTransactionsLightPreview() {
 private fun TrashScreenTransactionsDarkPreview() {
     FinancetrackerTheme(darkTheme = true) {
         TrashScreenContent(
-            deletedAccounts = previewTrashAccounts,
-            deletedTransactions = previewTrashTransactions,
-            accounts = previewTrashAccounts + previewTrashActiveAccount,
-            categories = previewTrashCategories,
+            uiState = TrashUiState(
+                isLoading = false,
+                deletedAccounts = previewTrashAccounts,
+                deletedTransactions = previewTrashTransactions,
+                allAccounts = previewTrashAccounts + previewTrashActiveAccount,
+                categories = previewTrashCategories,
+            ),
             onBack = {},
             onRestoreAccount = {},
             onPurgeAccount = {},
@@ -510,8 +505,11 @@ private fun TrashScreenTransactionsDarkPreview() {
 private fun TrashScreenEmptyPreview() {
     FinancetrackerTheme(darkTheme = false) {
         TrashScreenContent(
-            deletedAccounts = emptyList(),
-            deletedTransactions = emptyList(),
+            uiState = TrashUiState(
+                isLoading = false,
+                deletedAccounts = emptyList(),
+                deletedTransactions = emptyList(),
+            ),
             onBack = {},
             onRestoreAccount = {},
             onPurgeAccount = {},
