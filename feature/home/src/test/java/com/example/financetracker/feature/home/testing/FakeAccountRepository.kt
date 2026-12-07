@@ -87,14 +87,14 @@ class FakeAccountRepository : AccountRepository {
         deletedAccountIds += id
         val acc = accountsFlow.value.find { it.id == id } ?: return
         accountsFlow.value = accountsFlow.value.filter { it.id != id }
-        deletedAccountsFlow.value = deletedAccountsFlow.value + acc.copy(isDeleted = true, deletedAt = System.currentTimeMillis())
+        deletedAccountsFlow.value += acc.copy(isDeleted = true, deletedAt = System.currentTimeMillis())
     }
 
     override suspend fun restoreAccount(id: String) {
         restoredAccountIds += id
         val acc = deletedAccountsFlow.value.find { it.id == id } ?: return
         deletedAccountsFlow.value = deletedAccountsFlow.value.filter { it.id != id }
-        accountsFlow.value = accountsFlow.value + acc.copy(isDeleted = false, deletedAt = null)
+        accountsFlow.value += acc.copy(isDeleted = false, deletedAt = null)
     }
 
     override suspend fun purgeAccount(id: String) {

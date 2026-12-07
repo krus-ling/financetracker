@@ -260,27 +260,43 @@ class HomeViewModelTest {
                 val state2 = expectMostRecentItem()
                 assertNull(state2.error)
 
-                transactionRepository.nextError = TransactionError.SourceAccountUnavailable
-                viewModel.restoreTransaction("1")
+                transactionRepository.nextError = TransactionError.NotFound
+                viewModel.deleteTransaction("1")
                 advanceUntilIdle()
 
                 val state3 = expectMostRecentItem()
-                assertEquals(UiError.SourceAccountUnavailable, state3.error)
+                assertEquals(UiError.TransactionNotFound, state3.error)
                 assertEquals(0, state3.transactionRevision)
 
                 transactionRepository.nextError = null
-                viewModel.restoreTransaction("1")
+                viewModel.deleteTransaction("1")
                 advanceUntilIdle()
 
                 val state4 = expectMostRecentItem()
                 assertEquals(1, state4.transactionRevision)
 
-                transactionRepository.nextError = TransactionError.NotFound
-                viewModel.purgeTransaction("99")
+                val sampleTx = Transaction(
+                    id = "1",
+                    amount = Money.ZERO,
+                    categoryId = "1",
+                    accountId = "1",
+                    type = TransactionType.EXPENSE,
+                    dateTime = System.currentTimeMillis()
+                )
+                transactionRepository.nextError = TransactionError.InvalidAmount
+                viewModel.updateTransaction(sampleTx)
                 advanceUntilIdle()
 
                 val state5 = expectMostRecentItem()
-                assertEquals(UiError.TransactionNotFound, state5.error)
+                assertEquals(UiError.InvalidAmount, state5.error)
+                assertEquals(1, state5.transactionRevision)
+
+                transactionRepository.nextError = null
+                viewModel.updateTransaction(sampleTx.copy(amount = Money.ofMajor(100)))
+                advanceUntilIdle()
+
+                val state6 = expectMostRecentItem()
+                assertEquals(2, state6.transactionRevision)
 
                 cancelAndIgnoreRemainingEvents()
             }

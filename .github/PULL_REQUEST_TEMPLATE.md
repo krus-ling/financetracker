@@ -12,4 +12,3 @@
 - [ ] Код компилируется без ошибок (`:app:assembleDebug` или целевой модуль)
 - [ ] Локальные unit-тесты проходят (`:core:model:test`, `testDebugUnitTest`)
 - [ ] Не использованы захардкоженные цвета `Color(0x...)` в обход темы (`MaterialTheme.colorScheme` / `MaterialTheme.appColors`)
-- [ ] Не затронуты чужие модули и файлы вне поставленной задачи
