@@ -48,7 +48,7 @@ class FakeCategoryRepository : CategoryRepository {
             budgetLimit = budgetLimit
         )
         createdCategories += newCat
-        categoriesFlow.value = categoriesFlow.value + newCat
+        categoriesFlow.value += newCat
         return newId
     }
 

@@ -471,53 +471,6 @@ class HomeViewModel(
     }
 
     // =========================================================================
-    // 3. УПРАВЛЕНИЕ КАТЕГОРИЯМИ (CATEGORIES MANAGEMENT)
-    // =========================================================================
-
-    /**
-     * Создаёт новую категорию.
-     */
-    fun createCategory(
-        name: String,
-        type: CategoryType,
-        iconRes: String = "more_horiz",
-        budgetLimit: Money? = null
-    ) {
-        viewModelScope.launch(errorHandler) {
-            categoryRepository.createCategory(
-                name = name.trim(),
-                type = type,
-                iconRes = iconRes,
-                budgetLimit = budgetLimit
-            )
-        }
-    }
-
-    fun updateCategory(category: Category) {
-        viewModelScope.launch(errorHandler) {
-            categoryRepository.updateCategory(category)
-        }
-    }
-
-    /**
-     * Обновляет бюджетный лимит категории.
-     */
-    fun updateCategoryBudget(categoryId: String, budgetLimit: Money?) {
-        viewModelScope.launch(errorHandler) {
-            categoryRepository.updateBudgetLimit(categoryId, budgetLimit)
-        }
-    }
-
-    /**
-     * Удаляет категорию.
-     */
-    fun deleteCategory(categoryId: String) {
-        viewModelScope.launch(errorHandler) {
-            categoryRepository.deleteCategory(categoryId)
-        }
-    }
-
-    // =========================================================================
     // 4. ОБРАБОТКА ОШИБОК (ERROR HANDLING)
     // =========================================================================
 
