@@ -1,5 +1,6 @@
 package com.example.financetracker.feature.home.presentation
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -15,8 +16,12 @@ import com.example.financetracker.core.model.MonthlySummary
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionDayGroup
 import com.example.financetracker.core.model.TransactionType
+import com.example.financetracker.core.model.onFailure
+import com.example.financetracker.core.model.onSuccess
 import com.example.financetracker.core.model.repository.KeywordRepository
 import com.example.financetracker.core.model.sumOfMoney
+import com.example.financetracker.core.uikit.error.UiError
+import com.example.financetracker.core.uikit.error.toUiError
 import com.example.financetracker.feature.home.domain.parser.extractor.KeywordExtractor
 import com.example.financetracker.feature.home.util.DateTimeUtils
 import com.example.financetracker.feature.home.util.groupTransactionByDay
@@ -64,7 +69,7 @@ class HomeViewModel(
     // =========================================================================
 
     /** Состояние ошибок одиночных асинхронных операций */
-    private val _errorState = MutableStateFlow<String?>(null)
+    private val _errorState = MutableStateFlow<UiError?>(null)
 
     /** Текущий лимит загрузки истории транзакций */
     private val _transactionLimit = MutableStateFlow(PAGE_SIZE)
@@ -76,7 +81,8 @@ class HomeViewModel(
 
     /** Единый перехватчик исключений корутин */
     private val errorHandler = CoroutineExceptionHandler { _, throwable ->
-        _errorState.update { throwable.localizedMessage ?: "Произошла неизвестная ошибка" }
+        Log.e("HomeViewModel", "Unhandled error", throwable)
+        _errorState.update { UiError.UnknownError }
     }
 
     /** Внутренняя модель состояния пагинации */
@@ -173,7 +179,7 @@ class HomeViewModel(
             monthlyIncome = summary.income,
             monthlyExpense = summary.expense,
             currentMonthName = DateTimeUtils.getCurrentMonthName(),
-            errorMessage = error,
+            error = error,
             isLoadingMore = paging.isLoadingMore,
             hasMoreTransactions = paging.hasMore,
             learnedCategoryKeywords = catKeywords,
@@ -223,12 +229,12 @@ class HomeViewModel(
         val selectedAccountId = accountId ?: currentAccounts.firstOrNull()?.id
 
         if (selectedAccountId == null) {
-            _errorState.update { "Не найден счёт для операции. Сначала создайте счёт." }
+            _errorState.update { UiError.AccountRequired }
             return
         }
 
         if (type == TransactionType.TRANSFER && targetAccountId == null) {
-            _errorState.update { "Не выбран счёт зачисления для перевода." }
+            _errorState.update { UiError.TargetAccountRequired }
             return
         }
 
@@ -243,7 +249,9 @@ class HomeViewModel(
                 dateTime = dateTime,
                 note = note.trim()
             )
-            transactionRepository.addTransaction(transaction)
+            transactionRepository.addTransaction(transaction).onFailure { err ->
+                _errorState.update { err.toUiError() }
+            }
         }
     }
 
@@ -266,46 +274,33 @@ class HomeViewModel(
     }
 
     fun updateTransaction(transaction: Transaction) {
-        if (!transaction.amount.isPositive) {
-            _errorState.update { "Сумма операции должна быть больше нуля." }
-            return
-        }
-        if (transaction.accountId.isNullOrBlank()) {
-            _errorState.update { "Не выбран счет для операции." }
-            return
-        }
-        if (transaction.type == TransactionType.TRANSFER &&
-            (transaction.targetAccountId == null || transaction.accountId == transaction.targetAccountId)) {
-            _errorState.update { "Для перевода выберите два разных счета." }
-            return
-        }
         viewModelScope.launch(errorHandler) {
             transactionRepository.updateTransaction(transaction)
-            _transactionRevision.update { it + 1 }
+                .onSuccess { _transactionRevision.update { it + 1 } }
+                .onFailure { err -> _errorState.update { err.toUiError() } }
         }
     }
 
     fun deleteTransaction(transactionId: String) {
         viewModelScope.launch(errorHandler) {
             transactionRepository.deleteTransaction(transactionId)
-            _transactionRevision.update { it + 1 }
+                .onSuccess { _transactionRevision.update { it + 1 } }
+                .onFailure { err -> _errorState.update { err.toUiError() } }
         }
     }
 
     fun restoreTransaction(transactionId: String) {
         viewModelScope.launch(errorHandler) {
-            val restored = transactionRepository.restoreTransaction(transactionId)
-            if (restored) {
-                _transactionRevision.update { it + 1 }
-            } else {
-                _errorState.update { "Не удалось восстановить операцию" }
-            }
+            transactionRepository.restoreTransaction(transactionId)
+                .onSuccess { _transactionRevision.update { it + 1 } }
+                .onFailure { err -> _errorState.update { err.toUiError() } }
         }
     }
 
     fun purgeTransaction(transactionId: String) {
         viewModelScope.launch(errorHandler) {
             transactionRepository.purgeTransaction(transactionId)
+                .onFailure { err -> _errorState.update { err.toUiError() } }
         }
     }
 

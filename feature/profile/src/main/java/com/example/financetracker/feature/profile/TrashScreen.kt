@@ -33,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -45,6 +46,8 @@ import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.transaction.AppSegmentedControl
+import com.example.financetracker.core.uikit.error.UiError
+import com.example.financetracker.core.uikit.error.toMessage
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.profile.components.trash.DeletedAccountCard
 import com.example.financetracker.feature.profile.components.trash.DeletedTransactionCard
@@ -78,7 +81,7 @@ fun TrashScreen(
     onRestoreTransaction: (String) -> Unit = {},
     onPurgeTransaction: (String) -> Unit = {},
     onPurgeAllTransactions: () -> Unit = {},
-    errorMessage: String? = null,
+    error: UiError? = null,
     onClearError: () -> Unit = {},
 ) {
     TrashScreenContent(
@@ -96,7 +99,7 @@ fun TrashScreen(
         onRestoreTransaction = onRestoreTransaction,
         onPurgeTransaction = onPurgeTransaction,
         onPurgeAllTransactions = onPurgeAllTransactions,
-        errorMessage = errorMessage,
+        error = error,
         onClearError = onClearError,
     )
 }
@@ -118,7 +121,7 @@ private fun TrashScreenContent(
     onRestoreTransaction: (String) -> Unit = {},
     onPurgeTransaction: (String) -> Unit = {},
     onPurgeAllTransactions: () -> Unit = {},
-    errorMessage: String? = null,
+    error: UiError? = null,
     onClearError: () -> Unit = {},
     initialTab: TrashTab = TrashTab.ACCOUNTS
 ) {
@@ -143,10 +146,12 @@ private fun TrashScreenContent(
         TrashTab.TRANSACTIONS -> deletedTransactions.isNotEmpty()
     }
 
-    LaunchedEffect(errorMessage) {
-        if (errorMessage != null) {
+    val errorText = error?.let { stringResource(it.toMessage()) }
+
+    LaunchedEffect(error) {
+        if (errorText != null) {
             snackbarHostState.showSnackbar(
-                message = errorMessage,
+                message = errorText,
                 duration = SnackbarDuration.Short
             )
             onClearError()

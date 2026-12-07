@@ -1,0 +1,12 @@
+<resources>
+    <string name="error_invalid_amount">Сумма операции должна быть больше нуля</string>
+    <string name="error_account_required">Не найден счёт для операции. Сначала создайте счёт.</string>
+    <string name="error_source_account_unavailable">Выбранный счёт недоступен или находится в корзине</string>
+    <string name="error_target_account_required">Не выбран счёт зачисления для перевода</string>
+    <string name="error_target_account_unavailable">Счёт зачисления недоступен или находится в корзине</string>
+    <string name="error_same_account_transfer">Для перевода выберите два разных счёта</string>
+    <string name="error_transaction_not_found">Операция не найдена</string>
+    <string name="error_transaction_already_deleted">Операция уже находится в корзине</string>
+    <string name="error_restore_transaction_failed">Не удалось восстановить операцию</string>
+    <string name="error_unknown">Произошла ошибка. Попробуйте ещё раз</string>
+</resources>

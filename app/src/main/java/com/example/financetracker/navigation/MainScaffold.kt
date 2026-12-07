@@ -365,7 +365,7 @@ fun MainScaffoldContent(
                     onOpenAccountDetails = { accountId ->
                         navigateTo(ScreenKey.AccountDetail(accountId))
                     },
-                    errorMessage = currentHomeUiState.errorMessage,
+                    error = currentHomeUiState.error,
                     onClearError = onClearError,
                 )
             }

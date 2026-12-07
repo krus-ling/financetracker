@@ -19,7 +19,6 @@ import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -52,6 +52,7 @@ import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.account.AccountBalanceCard
 import com.example.financetracker.core.uikit.components.account.AddAccountCardItem
+import com.example.financetracker.core.uikit.error.toMessage
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.util.rememberHalfWidth
 import com.example.financetracker.feature.home.presentation.components.HomeAccountCard
@@ -128,7 +129,6 @@ fun HomeScreen(
  * 4. Сгруппированную по дням ленту последних операций с поддержкой бесконечной пагинации;
  * 5. Всплывающую шторку создания счёта ([AddAccount]).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreenContent(
     uiState: HomeUiState,
@@ -174,6 +174,8 @@ fun HomeScreenContent(
         uiState.categories.associateBy { it.id }
     }
 
+    val errorText = uiState.error?.let { stringResource(it.toMessage()) }
+
     /** Вычисленная адаптивная ширина карточки счёта (2 карточки ровно занимают видимую ширину шапки) */
     val accountCardWidth = rememberHalfWidth(
         horizontalPadding = HomeScreenHorizontalPadding,
@@ -188,11 +190,10 @@ fun HomeScreenContent(
     }
 
     // Показ локальных ошибок через Snackbar без скрытия уже загруженного контента
-    LaunchedEffect(uiState.errorMessage) {
-        val error = uiState.errorMessage
-        if (error != null && uiState.accounts.isNotEmpty()) {
+    LaunchedEffect(uiState.error) {
+        if (errorText != null && uiState.accounts.isNotEmpty()) {
             snackbarHostState.showSnackbar(
-                message = error,
+                message = errorText,
                 duration = SnackbarDuration.Short
             )
             onClearError()
@@ -205,9 +206,9 @@ fun HomeScreenContent(
         }
 
         // Полноэкранную заглушку показываем только при сбое первичной загрузки, когда нет данных
-        uiState.errorMessage != null && uiState.accounts.isEmpty() -> {
+        errorText != null && uiState.accounts.isEmpty() -> {
             HomeErrorView(
-                message = uiState.errorMessage,
+                message = errorText,
                 onDismiss = onClearError,
                 modifier = modifier
             )
