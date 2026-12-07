@@ -7,21 +7,18 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,7 +26,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,7 +38,6 @@ import androidx.navigation3.ui.NavDisplay
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Money
-import com.example.financetracker.core.model.MonthlySummary
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.navigation.ScreenKey
@@ -59,8 +54,6 @@ import com.example.financetracker.feature.home.presentation.components.sheet.Qui
 import com.example.financetracker.feature.profile.CategoriesScreen
 import com.example.financetracker.feature.profile.ProfileScreen
 import com.example.financetracker.feature.profile.TrashScreen
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
@@ -87,12 +80,6 @@ fun MainScaffold(
         onCreateAccount = { name, initialBalance, isDefault, type ->
             homeViewModel.createAccount(name, initialBalance, isDefault = isDefault, type = type)
         },
-        onUpdateAccount = { account ->
-            homeViewModel.updateAccount(account)
-        },
-        onDeleteAccount = { accountId, deleteTransactions ->
-            homeViewModel.deleteAccount(accountId, deleteTransactions)
-        },
         onRestoreAccount = { accountId ->
             homeViewModel.restoreAccount(accountId)
         },
@@ -111,14 +98,8 @@ fun MainScaffold(
         onDeleteTransaction = { transactionId ->
             homeViewModel.deleteTransaction(transactionId)
         },
-        onGetAccountMonthlySummary = { accountId ->
-            homeViewModel.getAccountMonthlySummary(accountId)
-        },
         onLoadMore = {
             homeViewModel.loadMoreTransactions()
-        },
-        onToggleDefaultAccount = { id, isDefault ->
-            homeViewModel.setDefaultAccount(id, isDefault)
         },
         onToggleBalanceVisibility = { homeViewModel.toggleBalanceVisibility() },
         onLearnFromFastInput = { rawText, categoryId, accountId, catChanged, accChanged ->
@@ -138,17 +119,13 @@ fun MainScaffoldContent(
     homeUiState: HomeUiState,
     onAddTransaction: (Money, String?, String, String?, TransactionType, String, Long) -> Unit,
     onCreateAccount: (String, Money, Boolean, AccountType) -> Unit = { _, _, _, _ -> },
-    onUpdateAccount: (Account) -> Unit,
-    onDeleteAccount: (accountId: String, deleteTransactions: Boolean) -> Unit = { _, _ ->},
     onCheckDeletedAccount: suspend (String) -> Account? = { null },
     onRestoreAccount: (String) -> Unit = {},
     onPurgeAccount: (String) -> Unit = {},
     onGetAccountTransactions: suspend (String, Int) -> List<Transaction> = { _, _ -> emptyList() },
     onUpdateTransaction: (Transaction) -> Unit = {},
     onDeleteTransaction: (String) -> Unit = {},
-    onGetAccountMonthlySummary: (String) -> Flow<MonthlySummary> = { flowOf(MonthlySummary()) },
     onLoadMore: () -> Unit = {},
-    onToggleDefaultAccount: (String, Boolean) -> Unit = { _, _ -> },
     onLearnFromFastInput: (String, String?, String?, Boolean, Boolean) -> Unit = { _, _, _, _, _ -> },
     onParseFastInput: (suspend (text: String, defaultAccountId: String?) -> ParsedTransactionDraft)? = null,
     onToggleBalanceVisibility: () -> Unit = {},
@@ -235,77 +212,20 @@ fun MainScaffoldContent(
             }
 
             is ScreenKey.AccountDetail -> NavEntry(key) {
-                val allAccounts = remember(
-                    currentHomeUiState.accounts,
-                    currentHomeUiState.deletedAccounts
-                ) {
-                    currentHomeUiState.accounts + currentHomeUiState.deletedAccounts
-                }
-                val matchedAccount = allAccounts.find { it.id == key.accountId}
-                var cachedAccount by remember(key) { mutableStateOf(matchedAccount) }
-                val isCurrentEntry = backStack.lastOrNull() == key
-
-                // Фиксируем снимок счета на время анимации выхода, чтобы после удаления
-                // интерфейс не перепрыгивал в вид "из корзины" прямо во время сдвига
-                if (isCurrentEntry && matchedAccount != null) {
-                    cachedAccount = matchedAccount
-                }
-                val displayAccount = if (isCurrentEntry) {
-                    matchedAccount
-                } else {
-                    cachedAccount ?: matchedAccount
-                }
-
-                when {
-                    displayAccount != null -> {
-                        AccountDetailScreen(
-                            account = displayAccount,
-                            onBack = { popScreen(key) },
-                            onSave = onUpdateAccount,
-                            onDelete = onDeleteAccount,
-                            onToggleDefaultAccount = onToggleDefaultAccount,
-                            transactions = currentHomeUiState.recentTransaction,
-                            categories = currentHomeUiState.categories,
-                            accounts = allAccounts,
-                            monthName = currentHomeUiState.currentMonthName,
-                            onActionClick = { type ->
-                                showQuickAdd = true
-                                quickAddType = type
-                                quickAddAccountId = displayAccount.id
-                            },
-                            onGetAccountTransactions = onGetAccountTransactions,
-                            onGetAccountMonthlySummary = onGetAccountMonthlySummary,
-                            transactionRefreshKey = currentHomeUiState.transactionRevision,
-                            onTransactionClick = { transaction ->
-                                if (!displayAccount.isDeleted) {
-                                    editingTransaction = transaction
-                                }
-                            },
-                            isBalanceHidden = currentHomeUiState.isBalanceHidden,
-                            onToggleBalanceVisibility = onToggleBalanceVisibility
-                        )
-                    }
-
-                    currentHomeUiState.isLoading -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(MaterialTheme.colorScheme.background),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator()
-                        }
-                    }
-
-                    else -> {
-                        // Если аккаунт отсутствует уже после загрузки — безопасно закрываем экран
-                        LaunchedEffect(key, isCurrentEntry) {
-                            if (isCurrentEntry) {
-                                popScreen(key)
-                            }
-                        }
-                    }
-                }
+                AccountDetailScreen(
+                    accountId = key.accountId,
+                    onBack = { popScreen(key) },
+                    isBalanceHidden = currentHomeUiState.isBalanceHidden,
+                    onToggleBalanceVisibility = onToggleBalanceVisibility,
+                    onActionClick = { type ->
+                        showQuickAdd = true
+                        quickAddType = type
+                        quickAddAccountId = key.accountId
+                    },
+                    onTransactionClick = { transaction ->
+                        editingTransaction = transaction
+                    },
+                )
             }
 
             is ScreenKey.Categories -> NavEntry(key) {
@@ -510,7 +430,7 @@ private fun MainScaffoldLightPreview() {
             ),
             onAddTransaction = { _, _, _, _, _, _, _ -> },
             onCreateAccount = { _, _, _, _ -> },
-            onUpdateAccount = {}
+
         )
     }
 }
@@ -528,7 +448,7 @@ private fun MainScaffoldDarkPreview() {
             ),
             onAddTransaction = { _, _, _, _, _, _, _ -> },
             onCreateAccount = { _, _, _, _ -> },
-            onUpdateAccount = {}
+
         )
     }
 }

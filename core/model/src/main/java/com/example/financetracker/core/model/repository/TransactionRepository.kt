@@ -33,4 +33,6 @@ interface TransactionRepository {
 
     // Поток вручную удаленных операций для TrashScreen
     fun getDeletedTransactions(): Flow<List<Transaction>>
+
+    fun observeTransactionsByAccountId(accountId: String, limit: Int = 30): Flow<List<Transaction>>
 }

@@ -157,6 +157,15 @@ class TransactionRepositoryImpl(
         transactionDao.purgeAllDeletedTransactions()
     }
 
+    override fun observeTransactionsByAccountId(
+        accountId: String,
+        limit: Int
+    ): Flow<List<Transaction>> {
+        val accId = accountId.toLongOrNull() ?: return flowOf(emptyList())
+        return transactionDao.observeTransactionsByAccountId(accId, limit)
+            .map { list -> list.map { it.toDomain() } }
+    }
+
     // Применяет операцию к балансу
     private suspend fun applyBalanceDelta(entity: TransactionEntity, sign: Int) {
         val delta = entity.amount * sign

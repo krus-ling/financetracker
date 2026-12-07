@@ -80,8 +80,6 @@ class HomeViewModel(
     /** Флаг активного процесса дозагрузки страницы истории */
     private val _isLoadingMore = MutableStateFlow(false)
 
-    private val _transactionRevision = MutableStateFlow(0)
-
     /** Единый перехватчик исключений корутин */
     private val errorHandler = CoroutineExceptionHandler { _, throwable ->
         Log.e("HomeViewModel", "Unhandled error", throwable)
@@ -151,11 +149,8 @@ class HomeViewModel(
 
     private val errorAndRevisionFlow = combine(
         _errorState,
-        _transactionRevision,
         savedStateHandle.getStateFlow(KEY_BALANCE_HIDDEN, false)
-    ) { error, revision, isBalanceHidden ->
-        Triple(error, revision, isBalanceHidden)
-    }
+    ) { error, isBalanceHidden -> error to isBalanceHidden }
 
     // =========================================================================
     // ЕДИНЫЙ ПУБЛИЧНЫЙ UI-СТАТУС (UDF)
@@ -168,7 +163,7 @@ class HomeViewModel(
         catalogAndMemoryFlow,
         monthlySummaryFlow,
         errorAndRevisionFlow
-    ) { (accounts, deletedAccounts), paging, (categories, catKeywords, accAliases), summary, (error, revision, isBalanceHidden) ->
+    ) { (accounts, deletedAccounts), paging, (categories, catKeywords, accAliases), summary, (error, isBalanceHidden) ->
         val totalBalance = accounts.sumOfMoney { it.balance }
         HomeUiState(
             isLoading = false,
@@ -186,7 +181,6 @@ class HomeViewModel(
             hasMoreTransactions = paging.hasMore,
             learnedCategoryKeywords = catKeywords,
             learnedAccountAliases = accAliases,
-            transactionRevision = revision,
             isBalanceHidden = isBalanceHidden,
         )
     }.stateIn(
@@ -277,7 +271,6 @@ class HomeViewModel(
     fun updateTransaction(transaction: Transaction) {
         viewModelScope.launch(errorHandler) {
             transactionRepository.updateTransaction(transaction)
-                .onSuccess { _transactionRevision.update { it + 1 } }
                 .onFailure { err -> _errorState.update { err.toUiError() } }
         }
     }
@@ -285,7 +278,6 @@ class HomeViewModel(
     fun deleteTransaction(transactionId: String) {
         viewModelScope.launch(errorHandler) {
             transactionRepository.deleteTransaction(transactionId)
-                .onSuccess { _transactionRevision.update { it + 1 } }
                 .onFailure { err -> _errorState.update { err.toUiError() } }
         }
     }
@@ -382,24 +374,6 @@ class HomeViewModel(
     }
 
     /**
-     * Обновляет параметры существующего счёта.
-     */
-    fun updateAccount(account: Account) {
-        viewModelScope.launch(errorHandler) {
-            accountRepository.updateAccount(account)
-        }
-    }
-
-    /**
-     * Мягко удаляет счёт в корзину (с опциональным удалением связанных операций).
-     */
-    fun deleteAccount(accountId: String, deleteTransactions: Boolean = false) {
-        viewModelScope.launch(errorHandler) {
-            accountRepository.deleteAccount(accountId, deleteTransactions)
-        }
-    }
-
-    /**
      * Восстанавливает счёт из корзины.
      */
     fun restoreAccount(accountId: String) {
@@ -422,23 +396,6 @@ class HomeViewModel(
      */
     suspend fun findDeletedAccountByName(name: String): Account? {
         return accountRepository.findDeletedAccountByName(name)
-    }
-
-    /**
-     * Назначает счёт счётом по умолчанию.
-     */
-    fun setDefaultAccount(accountId: String, isDefault: Boolean = true) {
-        viewModelScope.launch(errorHandler) {
-            accountRepository.setDefaultAccount(accountId, isDefault)
-        }
-    }
-
-    /**
-     * Возвращает реактивный поток сводки расходов и доходов для конкретного счёта за текущий месяц.
-     */
-    fun getAccountMonthlySummary(accountId: String): Flow<MonthlySummary> {
-        val (start, end) = DateTimeUtils.getCurrentMonthRange()
-        return transactionRepository.getMonthlySummaryByAccountId(accountId, start, end)
     }
 
     // =========================================================================

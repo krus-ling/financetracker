@@ -27,6 +27,5 @@ data class HomeUiState(
     val hasMoreTransactions: Boolean = true,
     val learnedCategoryKeywords: Map<String, String> = emptyMap(),
     val learnedAccountAliases: Map<String, String> = emptyMap(),
-    val transactionRevision: Int = 0,
     val isBalanceHidden: Boolean = false,
 )

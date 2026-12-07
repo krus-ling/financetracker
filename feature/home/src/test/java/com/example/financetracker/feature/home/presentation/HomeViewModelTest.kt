@@ -229,7 +229,7 @@ class HomeViewModelTest {
      * Проверяет трансляцию ошибок [TransactionError] в [UiError], их очистку и инкремент ревизии только при успехе.
      */
     @Test
-    fun transactionMutations_mapOutcomeFailureToUiErrorAndIncrementRevisionOnlyOnSuccess() =
+    fun transactionMutations_mapOutcomeFailureToUiErrorAndClearError() =
         runTest(mainDispatcherRule.testDispatcher) {
             accountRepository.setAccounts(
                 listOf(Account(id = "1", name = "Карта", balance = Money.ofMajor(1000)))
@@ -266,14 +266,12 @@ class HomeViewModelTest {
 
                 val state3 = expectMostRecentItem()
                 assertEquals(UiError.TransactionNotFound, state3.error)
-                assertEquals(0, state3.transactionRevision)
 
-                transactionRepository.nextError = null
-                viewModel.deleteTransaction("1")
+                viewModel.clearError()
                 advanceUntilIdle()
 
                 val state4 = expectMostRecentItem()
-                assertEquals(1, state4.transactionRevision)
+                assertNull(state4.error)
 
                 val sampleTx = Transaction(
                     id = "1",
@@ -289,14 +287,12 @@ class HomeViewModelTest {
 
                 val state5 = expectMostRecentItem()
                 assertEquals(UiError.InvalidAmount, state5.error)
-                assertEquals(1, state5.transactionRevision)
 
-                transactionRepository.nextError = null
-                viewModel.updateTransaction(sampleTx.copy(amount = Money.ofMajor(100)))
+                viewModel.clearError()
                 advanceUntilIdle()
 
                 val state6 = expectMostRecentItem()
-                assertEquals(2, state6.transactionRevision)
+                assertNull(state6.error)
 
                 cancelAndIgnoreRemainingEvents()
             }

@@ -63,11 +63,15 @@ import java.util.Locale
 private enum class TrashTab { ACCOUNTS, TRANSACTIONS }
 
 /**
- * Экран «Корзина» для управления мягко удалёнными счетами и операциями.
+ * Корневой экран «Корзина» (Stateful).
  *
- * Поддерживает переключение между вкладками «Счета» и «Операции», восстановление элементов
- * (с валидацией наличия счёта операции и показом ошибки через Snackbar) и безвозвратное удаление
- * через диалог подтверждения [PurgeConfirmDialog].
+ * Подключает [TrashViewModel], считывает [TrashUiState]
+ * и передаёт состояние и методы управления в [TrashScreenContent].
+ *
+ * @param onBack Нажатие кнопки «Назад».
+ * @param modifier Модификатор корневого контейнера.
+ * @param onOpenAccountDetails Переход к деталям счёта из выпадающего списка операций.
+ * @param viewModel Экземпляр [TrashViewModel], предоставляемый через Koin.
  */
 @Composable
 fun TrashScreen(
@@ -94,6 +98,30 @@ fun TrashScreen(
     )
 }
 
+/**
+ * Презентационный экран «Корзина» (Stateless).
+ *
+ * Отображает:
+ * 1. Верхнюю панель с кнопкой возврата и действием «Очистить»;
+ * 2. Переключатель вкладок «Счета» / «Операции» ([AppSegmentedControl]);
+ * 3. Список удалённых счетов ([DeletedAccountCard]) и удалённых операций ([DeletedTransactionCard]);
+ * 4. Заглушку пустого состояния ([TrashEmptyState]);
+ * 5. Диалоги подтверждения безвозвратного удаления элементов ([PurgeConfirmDialog]).
+ *
+ * @param uiState Состояние экрана с удалёнными счетами, операциями и ошибками.
+ * @param onBack Нажатие кнопки «Назад».
+ * @param onRestoreAccount Восстановление счёта из корзины.
+ * @param onPurgeAccount Безвозвратное удаление счёта.
+ * @param modifier Модификатор корневого контейнера.
+ * @param onPurgeAllAccounts Очистка всех удалённых счетов.
+ * @param onGetAccountTransactions Получение сохранённых операций счёта.
+ * @param onOpenAccountDetails Навигация к деталям счёта.
+ * @param onRestoreTransaction Восстановление операции из корзины.
+ * @param onPurgeTransaction Безвозвратное удаление операции.
+ * @param onPurgeAllTransactions Очистка всех удалённых операций.
+ * @param onClearError Сброс ошибки после её показа в Snackbar.
+ * @param initialTab Выбранная вкладка по умолчанию (по умолчанию «Счета»).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TrashScreenContent(
