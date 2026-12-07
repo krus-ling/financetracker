@@ -37,6 +37,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import com.example.financetracker.core.model.Money
 import androidx.compose.material3.Text
@@ -46,12 +49,10 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -60,11 +61,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Category
@@ -77,22 +80,24 @@ import com.example.financetracker.core.uikit.components.account.AccountActionBut
 import com.example.financetracker.core.uikit.components.account.AccountBalanceCard
 import com.example.financetracker.core.uikit.components.account.DeletedAccountBanner
 import com.example.financetracker.core.uikit.components.transaction.TransactionTrailingMode
+import com.example.financetracker.core.uikit.error.toMessage
 import com.example.financetracker.core.uikit.theme.Expense
 import com.example.financetracker.core.uikit.theme.ExpenseSoft
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.home.presentation.components.sheet.EditAccountBottomSheet
 import com.example.financetracker.feature.home.presentation.components.transactionDayItems
 import com.example.financetracker.feature.home.util.groupTransactionByDay
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import com.example.financetracker.core.uikit.theme.StarGold
+import com.example.financetracker.feature.home.presentation.accountdetail.AccountDetailUiState
+import com.example.financetracker.feature.home.presentation.accountdetail.AccountDetailViewModel
+import kotlinx.coroutines.flow.collect
+import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /** Горизонтальный отступ контента от краёв экрана */
 private val AccountDetailHorizontalPadding = 20.dp
@@ -100,8 +105,6 @@ private val AccountDetailHorizontalPadding = 20.dp
 /** Нижний отступ прокручиваемой ленты экрана деталей счёта */
 private val ContentBottomClearance = 24.dp
 
-/** Количество операций, запрашиваемых за одну страницу пагинации */
-private const val TransactionsPageSize = 30
 
 /** За сколько элементов до конца списка срабатывает предзагрузка следующей страницы */
 private const val PaginationPrefetchThreshold = 2
@@ -112,145 +115,154 @@ private val DeletedAccountDateFormatter: DateTimeFormatter = DateTimeFormatter.o
 // =========================================================================
 // 1. ОСНОВНЫЕ КОМПОНЕНТЫ ЭКРАНА (ENTRY POINTS)
 // =========================================================================
+
 /**
- * Детальный экран счёта.
+ * Корневой детальный экран счёта (Stateful).
  *
- * Отображает:
- * 1. Верхнюю панель ([AccountDetailTopBar]) с названием счёта и кнопками редактирования/удаления
- *    (скрыты для счетов в корзине);
- * 2. Карточку баланса ([AccountBalanceCard]) со сводкой доходов/расходов за текущий месяц и
- *    переключателем статуса «по умолчанию» (или плашкой «В корзине» для удалённого счёта);
- * 3. Панель быстрых операций ([AccountQuickActionsRow]) или информационный баннер корзины;
- * 4. Сгруппированную по дням ленту операций по этому счёту с постраничной дозагрузкой;
- * 5. Шторку редактирования ([EditAccountBottomSheet]) и диалог подтверждения удаления
- *    ([DeleteAccountConfirmDialog]).
+ * Подключает [AccountDetailViewModel], считывает [AccountDetailUiState]
+ * и передаёт состояние и колбэки в презентационный компонент [AccountDetailScreenContent].
  *
- * @param account Модель отображаемого счёта (активного или находящегося в корзине).
- * @param onBack Возврат на предыдущий экран.
- * @param onSave Сохранение обновлённых параметров счёта из шторки редактирования.
- * @param onDelete Перемещение счёта в корзину с флагом удаления связанных операций.
- * @param transactions Резервный список операций (используется в Preview/без БД или как триггер
- *   реактивного обновления ленты при добавлении новых операций).
- * @param categories Справочник категорий для отображения иконок и названий операций.
- * @param accounts Полный список счетов (активных и удалённых) для корректного отображения
- *   маршрутов переводов между счетами.
- * @param monthName Название текущего месяца для заголовков сводки в карточке баланса.
+ * @param accountId Идентификатор счёта.
+ * @param onBack Нажатие кнопки «Назад».
+ * @param modifier Модификатор корневого контейнера.
+ * @param isBalanceHidden Признак скрытия сумм баланса и операций.
+ * @param onToggleBalanceVisibility Вызывается при переключении видимости балансов.
  * @param onActionClick Вызывается при нажатии на быстрые действия («Расход», «Доход», «Перевод»).
- * @param onGetAccountTransactions Асинхронный загрузчик операций по счёту с учётом лимита.
- * @param onGetAccountMonthlySummary Реактивный поток сводки доходов/расходов счёта за месяц.
- * @param onToggleDefaultAccount Переключатель статуса счёта по умолчанию.
- * @param onTransactionClick Вызывается при нажатии на строку операции в ленте.
- * @param modifier Модификатор корневого контейнера экрана.
+ * @param onTransactionClick Вызывается при нажатии на операцию в ленте.
+ * @param viewModel Экземпляр [AccountDetailViewModel], создаваемый через Koin с параметром `accountId`.
  */
 @Composable
 fun AccountDetailScreen(
-    account: Account,
+    accountId: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    isBalanceHidden: Boolean = false,
+    onToggleBalanceVisibility: () -> Unit = {},
+    onActionClick: (TransactionType) -> Unit = {},
+    onTransactionClick: (Transaction) -> Unit = {},
+    viewModel: AccountDetailViewModel = koinViewModel(key = accountId) { parametersOf(accountId) },
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // Фиксируем снимок счета в момент удаления, чтобы при анимации выхода
+    // экран не перепрыгивал в вид «В корзине»
+    var frozenAccount by remember(accountId) { mutableStateOf<Account?>(null) }
+    val displayAccount = frozenAccount ?: uiState.account
+
+    when {
+        displayAccount != null -> {
+            AccountDetailScreenContent(
+                uiState = uiState.copy(account = displayAccount),
+                onBack = onBack,
+                onSave = viewModel::updateAccount,
+                onDelete = { deletedTransactions ->
+                    frozenAccount = displayAccount
+                    viewModel.deleteAccount(deletedTransactions)
+                    onBack()
+                },
+                onToggleDefaultAccount = viewModel::setDefaultAccount,
+                onActionClick = onActionClick,
+                onTransactionClick = { tx ->
+                    if (!displayAccount.isDeleted) {
+                        onTransactionClick(tx)
+                    }
+                },
+                onLoadMore = viewModel::loadMoreTransactions,
+                onClearError = viewModel::clearError,
+                isBalanceHidden = isBalanceHidden,
+                onToggleBalanceVisibility = onToggleBalanceVisibility,
+                modifier = modifier
+            )
+        }
+
+        uiState.isLoading -> {
+            Box(
+                modifier = modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        }
+
+        else -> {
+            LaunchedEffect(accountId) {
+                onBack()
+            }
+        }
+    }
+}
+
+/**
+ * Презентационный детальный экран счёта (Stateless).
+ *
+ * Отображает:
+ * 1. Верхнюю панель ([AccountDetailTopBar]) с названием счёта и кнопками редактирования/удаления;
+ * 2. Карточку баланса ([AccountBalanceCard]) со сводкой доходов/расходов за текущий месяц и
+ *    переключателем статуса «по умолчанию» (или баннером корзины для удалённого счёта);
+ * 3. Панель быстрых действий ([AccountQuickActionsRow]);
+ * 4. Сгруппированную по дням ленту операций счёта с постраничной дозагрузкой;
+ * 5. Шторку редактирования ([EditAccountBottomSheet]) и диалог подтверждения удаления
+ *    ([DeleteAccountConfirmDialog]).
+ *
+ * @param uiState Состояние экрана с данными счёта, балансами и историями операций.
+ * @param onBack Возврат на предыдущий экран.
+ * @param onSave Сохранение обновлённых параметров счёта.
+ * @param modifier Модификатор корневого контейнера экрана.
+ * @param onDelete Перемещение счёта в корзину с флагом удаления связанных операций.
+ * @param onToggleDefaultAccount Переключение статуса счёта по умолчанию.
+ * @param onActionClick Вызывается при нажатии на быстрые действия («Расход», «Доход», «Перевод»).
+ * @param onTransactionClick Вызывается при нажатии на строку операции в ленте.
+ * @param onLoadMore Запрос следующей страницы истории операций.
+ * @param onClearError Сброс ошибки после её показа в Snackbar.
+ * @param isBalanceHidden Признак скрытия финансовых сумм.
+ * @param onToggleBalanceVisibility Вызывается при клике на иконку «глаза».
+ */
+@Composable
+fun AccountDetailScreenContent(
+    uiState: AccountDetailUiState,
     onBack: () -> Unit,
     onSave: (Account) -> Unit,
     modifier: Modifier = Modifier,
-    onDelete: (String, Boolean) -> Unit = {_, _ ->},
-    transactions: List<Transaction> = emptyList(),
-    categories: List<Category> = emptyList(),
-    accounts: List<Account> = emptyList(),
-    monthName: String = "",
+    onDelete: (Boolean) -> Unit = {},
+    onToggleDefaultAccount: (Boolean) -> Unit = {},
     onActionClick: (TransactionType) -> Unit = {},
-    onGetAccountTransactions: (suspend (accountId: String, limit: Int) -> List<Transaction>)? = null,
-    onGetAccountMonthlySummary: ((accountId: String) -> Flow<MonthlySummary>)? = null,
-    onToggleDefaultAccount: ((accountId: String, isDefault: Boolean) -> Unit)? = null,
     onTransactionClick: (Transaction) -> Unit = {},
-    transactionRefreshKey: Int = 0,
+    onLoadMore: () -> Unit = {},
+    onClearError: () -> Unit = {},
     isBalanceHidden: Boolean = false,
-    onToggleBalanceVisibility: () -> Unit = {},
+    onToggleBalanceVisibility: () -> Unit = {}
 ) {
+    val account = uiState.account ?: return
+    
     var isEditing by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
     val listState = rememberLazyListState()
     val isInspectionMode = LocalInspectionMode.current
 
-    var transactionLimit by rememberSaveable(account.id) {
-        mutableIntStateOf(TransactionsPageSize)
-    }
-    var isLoadingMore by remember(account.id) { mutableStateOf(false) }
-    var hasMoreTransactions by remember(account.id) {
-        mutableStateOf(onGetAccountTransactions != null)
-    }
-    var loadedTransactions by remember(account.id) {
-        mutableStateOf<List<Transaction>?>(null)
-    }
+    /** Хост для показа всплывающих уведомлений об ошибках */
+    val snackbarHostState = remember { SnackbarHostState() }
+    val errorText = uiState.error?.let { stringResource(it.toMessage()) }
 
-    // Первичная загрузка активна, пока БД не вернула первый срез операций для этого счёта
-    val isInitialLoading = onGetAccountTransactions != null && loadedTransactions == null
-
-    // Загрузка операций при смене счёта, расширении лимита или обновлении транзакций
-    LaunchedEffect(account.id, transactionLimit, transactions, transactionRefreshKey, onGetAccountTransactions) {
-        val fetcher = onGetAccountTransactions ?: return@LaunchedEffect
-        try {
-            val list = fetcher(account.id, transactionLimit)
-            loadedTransactions = list
-            hasMoreTransactions = list.size >= transactionLimit
-            isLoadingMore = false
-        } catch (e : CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            if (loadedTransactions == null) {
-                loadedTransactions = emptyList()
-            }
-            hasMoreTransactions = false
-            isLoadingMore = false
+    LaunchedEffect(uiState.error) {
+        if (errorText != null) {
+            snackbarHostState.showSnackbar(
+                message = errorText,
+                duration = SnackbarDuration.Short
+            )
+            onClearError()
         }
     }
 
-    // При подключённой БД не подмешиваем общую ленту HomeScreen, чтобы избежать моргания при старте
-    val effectiveTransactions = if (onGetAccountTransactions != null) {
-        loadedTransactions.orEmpty()
-    } else {
-        transactions
-    }
-
-    // Фильтруем операции, относящиеся только к этому счёту (списание, пополнение или перевод)
-    val accountTransactions = remember(effectiveTransactions, account.id) {
-        effectiveTransactions.filter { it.accountId == account.id || it.targetAccountId == account.id }
-    }
-
-    var groupedDays by remember(account.id) {
-        mutableStateOf(
-            if (isInspectionMode) groupTransactionByDay(accountTransactions) else emptyList()
-        )
-    }
-
-    // Фоновая группировка операций по дням
-    LaunchedEffect(accountTransactions) {
-        groupedDays = withContext(Dispatchers.Default) {
-            groupTransactionByDay(accountTransactions)
-        }
-    }
-
-
-    // Реактивная сводка доходов и расходов за месяц (только для активного счета)
-    val monthlySummary by produceState(
-        initialValue = MonthlySummary(),
-        key1 = account.id,
-        key2 = account.isDeleted,
-        key3 = onGetAccountMonthlySummary
-    ) {
-        if (!account.isDeleted) {
-            onGetAccountMonthlySummary?.invoke(account.id)?.collect { value = it }
-        } else {
-            value = MonthlySummary()
-        }
-    }
-
-    // Пагинация разрешена только при наличии загрузчика, завершенный первой загрузке и непустом списке
     val canLoadMore by rememberUpdatedState(
-        onGetAccountTransactions != null &&
-        hasMoreTransactions &&
-        !isLoadingMore &&
-        !isInitialLoading &&
-        accountTransactions.isNotEmpty()
+        uiState.hasMoreTransactions &&
+        !uiState.isLoadingMore &&
+        !uiState.isLoading &&
+        uiState.groupedDays.isNotEmpty()
     )
 
-    // Триггер дозагрузки за 2 элемента до конца списка без пересоздания snapshotFlow
     LaunchedEffect(listState, account.id) {
         snapshotFlow {
             val layoutInfo = listState.layoutInfo
@@ -261,17 +273,17 @@ fun AccountDetailScreen(
             .distinctUntilChanged()
             .collect { nearBottom ->
                 if (nearBottom && canLoadMore) {
-                    isLoadingMore = true
-                    transactionLimit += TransactionsPageSize
+                    onLoadMore()
                 }
             }
     }
 
-    val accountsMap = remember(accounts) { accounts.associateBy { it.id } }
-    val categoriesMap = remember(categories) { categories.associateBy { it.id } }
+    val accountsMap = remember(uiState.allAccounts) { uiState.allAccounts.associateBy { it.id } }
+    val categoriesMap = remember(uiState.categories) { uiState.categories.associateBy { it.id } }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             AccountDetailTopBar(
@@ -295,10 +307,10 @@ fun AccountDetailScreen(
             item(key = "balance_card") {
                 AccountBalanceSection(
                     account = account,
-                    monthName = monthName,
-                    monthlySummary = monthlySummary,
+                    monthName = uiState.currentMonthName,
+                    monthlySummary = uiState.monthlySummary,
                     onToggleDefault = {
-                        onToggleDefaultAccount?.invoke(account.id, !account.isDefault)
+                        onToggleDefaultAccount(!account.isDefault)
                     },
                     isBalanceHidden = isBalanceHidden,
                     onToggleBalanceVisibility = onToggleBalanceVisibility
@@ -339,20 +351,20 @@ fun AccountDetailScreen(
 
             // Первичная загрузка, пустое состояние или список операций по дням
             when {
-                isInitialLoading -> {
+                uiState.isLoading -> {
                     item(key = "initial_loader") {
                         AccountPaginationLoader()
                     }
                 }
 
-                accountTransactions.isEmpty() -> {
+                uiState.groupedDays.isEmpty() -> {
                     item(key = "empty_transactions") {
                         AccountTransactionsEmptyState()
                     }
                 }
 
                 else -> {
-                    groupedDays.forEach { dayGroup ->
+                    uiState.groupedDays.forEach { dayGroup ->
                         // Передаем account = null, чтобы оба участника перевода разрешались accountsMap
                         transactionDayItems(
                             dayGroup = dayGroup,
@@ -369,7 +381,7 @@ fun AccountDetailScreen(
             }
 
             // Индикатор дозагрузки следующей страницы внизу списка
-            if (isLoadingMore) {
+            if (uiState.isLoadingMore) {
                 item(key = "pagination_loader") {
                     AccountPaginationLoader()
                 }
@@ -378,7 +390,7 @@ fun AccountDetailScreen(
     }
     if (isEditing) {
         EditAccountBottomSheet(
-            account = account,
+            account = uiState.account,
             onDismiss = { isEditing = false },
             onSave = onSave
         )
@@ -390,8 +402,7 @@ fun AccountDetailScreen(
             onDismiss = { showDeleteDialog = false },
             onConfirm = { deleteTransactions ->
                 showDeleteDialog = false
-                onDelete(account.id, deleteTransactions)
-                onBack()
+                onDelete(deleteTransactions)
             }
         )
     }
@@ -861,60 +872,75 @@ private val PreviewMonthlySummary = MonthlySummary(
 @Composable
 private fun AccountDetailScreenLightPreview() {
     FinancetrackerTheme(darkTheme = false) {
-        AccountDetailScreen(
-            account = PreviewActiveAccount,
+        AccountDetailScreenContent(
+            uiState = AccountDetailUiState(
+                isLoading = false,
+                account = PreviewActiveAccount,
+                allAccounts = listOf(PreviewActiveAccount, PreviewSavingsAccount),
+                categories = PreviewCategories,
+                groupedDays = groupTransactionByDay(PreviewTransactions),
+                monthlySummary = PreviewMonthlySummary,
+                currentMonthName = "ноябрь"
+            ),
             onBack = {},
-            onSave = {},
-            transactions = PreviewTransactions,
-            categories = PreviewCategories,
-            accounts = listOf(PreviewActiveAccount, PreviewSavingsAccount),
-            monthName = "ноябрь",
-            onGetAccountMonthlySummary = { flowOf(PreviewMonthlySummary) }
+            onSave = {}
         )
     }
 }
+
 @Preview(name = "Dark Theme", showBackground = true)
 @Composable
 private fun AccountDetailScreenDarkPreview() {
     FinancetrackerTheme(darkTheme = true) {
-        AccountDetailScreen(
-            account = PreviewActiveAccount.copy(isDefault = false),
+        AccountDetailScreenContent(
+            uiState = AccountDetailUiState(
+                isLoading = false,
+                account = PreviewActiveAccount.copy(isDefault = false),
+                allAccounts = listOf(PreviewActiveAccount, PreviewSavingsAccount),
+                categories = PreviewCategories,
+                groupedDays = groupTransactionByDay(PreviewTransactions),
+                monthlySummary = PreviewMonthlySummary,
+                currentMonthName = "ноябрь"
+            ),
             onBack = {},
-            onSave = {},
-            transactions = PreviewTransactions,
-            categories = PreviewCategories,
-            accounts = listOf(PreviewActiveAccount, PreviewSavingsAccount),
-            monthName = "ноябрь",
-            onGetAccountMonthlySummary = { flowOf(PreviewMonthlySummary) }
+            onSave = {}
         )
     }
 }
+
 @Preview(name = "Empty State", showBackground = true)
 @Composable
 private fun AccountDetailScreenEmptyPreview() {
     FinancetrackerTheme(darkTheme = false) {
-        AccountDetailScreen(
-            account = PreviewActiveAccount,
+        AccountDetailScreenContent(
+            uiState = AccountDetailUiState(
+                isLoading = false,
+                account = PreviewActiveAccount,
+                allAccounts = listOf(PreviewActiveAccount),
+                categories = PreviewCategories,
+                groupedDays = emptyList(),
+                currentMonthName = "ноябрь"
+            ),
             onBack = {},
-            onSave = {},
-            transactions = emptyList(),
-            categories = PreviewCategories,
-            accounts = listOf(PreviewActiveAccount),
-            monthName = "ноябрь"
+            onSave = {}
         )
     }
 }
+
 @Preview(name = "Deleted Account", showBackground = true)
 @Composable
 private fun AccountDetailScreenDeletedPreview() {
     FinancetrackerTheme(darkTheme = false) {
-        AccountDetailScreen(
-            account = PreviewDeletedAccount,
+        AccountDetailScreenContent(
+            uiState = AccountDetailUiState(
+                isLoading = false,
+                account = PreviewDeletedAccount,
+                allAccounts = listOf(PreviewActiveAccount, PreviewDeletedAccount),
+                categories = PreviewCategories,
+                groupedDays = emptyList()
+            ),
             onBack = {},
-            onSave = {},
-            transactions = emptyList(),
-            categories = PreviewCategories,
-            accounts = listOf(PreviewActiveAccount, PreviewDeletedAccount)
+            onSave = {}
         )
     }
 }

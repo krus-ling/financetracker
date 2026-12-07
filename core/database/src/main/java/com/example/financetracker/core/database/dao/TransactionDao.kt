@@ -98,4 +98,10 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transactions WHERE isDeleted = 1 AND deletedAt IS NOT NULL ORDER BY deletedAt DESC")
     fun getDeletedTransactions(): Flow<List<TransactionEntity>>
+
+    @Query("""
+        SELECT * FROM transactions WHERE (accountId = :accountId OR targetAccountId = :accountId) AND
+        deletedAt IS NULL ORDER BY dateTime DESC LIMIT :limit
+    """)
+    fun observeTransactionsByAccountId(accountId: Long, limit: Int = 30): Flow<List<TransactionEntity>>
 }

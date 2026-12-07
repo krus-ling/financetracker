@@ -17,6 +17,8 @@ class FakeAccountRepository : AccountRepository {
     val restoredAccountIds = mutableListOf<String>()
     val purgedAccountIds = mutableListOf<String>()
 
+    var exceptionToThrow: Throwable? = null
+
     fun setAccounts(list: List<Account>) {
         accountsFlow.value = list
     }
@@ -30,6 +32,7 @@ class FakeAccountRepository : AccountRepository {
     override fun getDeletedAccounts(): Flow<List<Account>> = deletedAccountsFlow
 
     override suspend fun checkAndSeedDefaultAccount() {
+        exceptionToThrow?.let { throw it }
         if (accountsFlow.value.isEmpty()) {
             val defaultAcc = Account(
                 id = "1",
@@ -41,14 +44,20 @@ class FakeAccountRepository : AccountRepository {
         }
     }
 
-    override suspend fun getAccountById(id: Long): Account? =
-        accountsFlow.value.find { it.id == id.toString() } ?: deletedAccountsFlow.value.find { it.id == id.toString() }
+    override suspend fun getAccountById(id: Long): Account? {
+        exceptionToThrow?.let { throw it }
+        return accountsFlow.value.find { it.id == id.toString() } ?: deletedAccountsFlow.value.find { it.id == id.toString() }
+    }
 
-    override suspend fun getAccountById(id: String): Account? =
-        accountsFlow.value.find { it.id == id } ?: deletedAccountsFlow.value.find { it.id == id }
+    override suspend fun getAccountById(id: String): Account? {
+        exceptionToThrow?.let { throw it }
+        return accountsFlow.value.find { it.id == id } ?: deletedAccountsFlow.value.find { it.id == id }
+    }
 
-    override suspend fun findDeletedAccountByName(name: String): Account? =
-        deletedAccountsFlow.value.find { it.name.equals(name, ignoreCase = true) }
+    override suspend fun findDeletedAccountByName(name: String): Account? {
+        exceptionToThrow?.let { throw it }
+        return deletedAccountsFlow.value.find { it.name.equals(name, ignoreCase = true) }
+    }
 
     override suspend fun createAccount(
         name: String,
@@ -57,6 +66,7 @@ class FakeAccountRepository : AccountRepository {
         isDefault: Boolean,
         type: AccountType
     ): Long {
+        exceptionToThrow?.let { throw it }
         val newId = (accountsFlow.value.size + deletedAccountsFlow.value.size + 1).toLong()
         val newAccount = Account(
             id = newId.toString(),
@@ -75,6 +85,7 @@ class FakeAccountRepository : AccountRepository {
     }
 
     override suspend fun updateAccount(account: Account) {
+        exceptionToThrow?.let { throw it }
         updatedAccounts += account
         accountsFlow.value = accountsFlow.value.map { if (it.id == account.id) account else it }
     }
@@ -84,6 +95,7 @@ class FakeAccountRepository : AccountRepository {
     }
 
     override suspend fun deleteAccount(id: String, deleteTransactions: Boolean) {
+        exceptionToThrow?.let { throw it }
         deletedAccountIds += id
         val acc = accountsFlow.value.find { it.id == id } ?: return
         accountsFlow.value = accountsFlow.value.filter { it.id != id }
@@ -91,6 +103,7 @@ class FakeAccountRepository : AccountRepository {
     }
 
     override suspend fun restoreAccount(id: String) {
+        exceptionToThrow?.let { throw it }
         restoredAccountIds += id
         val acc = deletedAccountsFlow.value.find { it.id == id } ?: return
         deletedAccountsFlow.value = deletedAccountsFlow.value.filter { it.id != id }
@@ -98,12 +111,14 @@ class FakeAccountRepository : AccountRepository {
     }
 
     override suspend fun purgeAccount(id: String) {
+        exceptionToThrow?.let { throw it }
         purgedAccountIds += id
         deletedAccountsFlow.value = deletedAccountsFlow.value.filter { it.id != id }
         accountsFlow.value = accountsFlow.value.filter { it.id != id }
     }
 
     override suspend fun setDefaultAccount(id: String, isDefault: Boolean) {
+        exceptionToThrow?.let { throw it }
         accountsFlow.value = accountsFlow.value.map { acc ->
             when {
                 acc.id == id -> acc.copy(isDefault = isDefault)
@@ -114,6 +129,7 @@ class FakeAccountRepository : AccountRepository {
     }
 
     override suspend fun purgeAllDeletedAccounts() {
+        exceptionToThrow?.let { throw it }
         deletedAccountsFlow.value = emptyList()
     }
 }

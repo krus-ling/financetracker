@@ -84,4 +84,11 @@ class FakeTransactionRepository: TransactionRepository {
     }
 
     override fun getDeletedTransactions(): Flow<List<Transaction>> = deletedFlow
+
+    override fun observeTransactionsByAccountId(accountId: String, limit: Int): Flow<List<Transaction>> {
+        requestedLimits += limit
+        return transactionsFlow.map { list ->
+            list.filter { it.accountId == accountId || it.targetAccountId == accountId }.take(limit)
+        }
+    }
 }
