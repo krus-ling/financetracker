@@ -34,13 +34,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
-import com.example.financetracker.core.model.Category
-import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.MonthlySummary
 import com.example.financetracker.core.model.Transaction
@@ -89,15 +89,6 @@ fun MainScaffold(
         },
         onUpdateAccount = { account ->
             homeViewModel.updateAccount(account)
-        },
-        onUpdateCategory = { category ->
-            homeViewModel.updateCategory(category)
-        },
-        onCreateCategory = { name, type, iconRes, limit ->
-            homeViewModel.createCategory(name, type, iconRes, limit)
-        },
-        onDeleteCategory = { categoryId ->
-            homeViewModel.deleteCategory(categoryId)
         },
         onDeleteAccount = { accountId, deleteTransactions ->
             homeViewModel.deleteAccount(accountId, deleteTransactions)
@@ -160,9 +151,6 @@ fun MainScaffoldContent(
     onAddTransaction: (Money, String?, String, String?, TransactionType, String, Long) -> Unit,
     onCreateAccount: (String, Money, Boolean, AccountType) -> Unit = { _, _, _, _ -> },
     onUpdateAccount: (Account) -> Unit,
-    onUpdateCategory: (Category) -> Unit = {},
-    onCreateCategory: (name: String, type: CategoryType, iconRes: String, limit: Money?) -> Unit = { _, _, _, _ -> },
-    onDeleteCategory: (categoryId: String) -> Unit = {},
     onDeleteAccount: (accountId: String, deleteTransactions: Boolean) -> Unit = { _, _ ->},
     onCheckDeletedAccount: suspend (String) -> Account? = { null },
     onRestoreAccount: (String) -> Unit = {},
@@ -218,6 +206,10 @@ fun MainScaffoldContent(
     // NavDisplay отрисовывает экраны, задаёт общие переходы и управляет системным "Назад"
     NavDisplay(
         backStack = backStack,
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator()
+        ),
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
@@ -334,11 +326,7 @@ fun MainScaffoldContent(
 
             is ScreenKey.Categories -> NavEntry(key) {
                 CategoriesScreen(
-                    categories = currentHomeUiState.categories,
                     onBack = { popScreen(key) },
-                    onSaveCategory  = { updated -> onUpdateCategory(updated) },
-                    onCreateCategory = onCreateCategory,
-                    onDeleteCategory = onDeleteCategory
                 )
             }
 

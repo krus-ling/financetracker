@@ -24,12 +24,16 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,55 +42,111 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.components.category.CategoryIcon
+import com.example.financetracker.core.uikit.error.toMessage
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.util.AmountFormatter
 import com.example.financetracker.feature.profile.components.sheet.AddCategorySheet
 import com.example.financetracker.feature.profile.components.sheet.EditCategorySheet
+import com.example.financetracker.feature.profile.presentation.categories.CategoriesUiState
+import com.example.financetracker.feature.profile.presentation.categories.CategoriesViewModel
+import org.koin.androidx.compose.koinViewModel
+
 
 /**
- * Экран управления категориями доходов и расходов и их месячными бюджетными лимитами.
+ * Корневой экран управления категориями (Stateful).
  *
- * Отображает вкладки «Расходы / Доходы», список категорий и открывает модальные шторки
- * создания ([AddCategorySheet]), редактирования ([EditCategorySheet]) и диалог удаления.
+ * Подключает [CategoriesViewModel], собирает [CategoriesUiState]
+ * и связывает пользовательские действия со свойствами и методами ViewModel.
  *
- * @param categories Полный список категорий (расходов и доходов).
  * @param onBack Колбэк возврата на предыдущий экран.
- * @param onSaveCategory Колбэк сохранения обновлённой категории.
- * @param onCreateCategory Колбэк создания новой категории.
- * @param onDeleteCategory Колбэк удаления категории по её идентификатору.
- * @param modifier Внешний модификатор корневого контейнера.
+ * @param modifier Модификатор корневого контейнера.
+ * @param viewModel Экземпляр [CategoriesViewModel], предоставляемый по умолчанию через Koin.
+ */
+@Composable
+fun CategoriesScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: CategoriesViewModel = koinViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    CategoriesScreenContent(
+        uiState = uiState,
+        onBack = onBack,
+        onSaveCategory = viewModel::updateCategory,
+        onCreateCategory = viewModel::createCategory,
+        onDeleteCategory = viewModel::deleteCategory,
+        modifier = modifier,
+        onClearError = viewModel::clearError
+    )
+}
+
+/**
+ * Презентационный экран управления категориями доходов и расходов и их бюджетными лимитами (Stateless).
+ *
+ * Отображает:
+ * 1. Верхнюю панель с заголовком и кнопкой возврата;
+ * 2. Переключатель вкладок «Расходы / Доходы»;
+ * 3. Фильтрованный список категорий активного типа;
+ * 4. Плавающую кнопку создания категории ([AddCategorySheet]);
+ * 5. Шторки редактирования ([EditCategorySheet]) и диалог подтверждения удаления.
+ *
+ * @param uiState Состояние экрана с загруженными категориями и ошибками.
+ * @param onBack Колбэк возврата на предыдущий экран.
+ * @param onSaveCategory Сохранение обновлённой категории.
+ * @param onCreateCategory Создание новой категории.
+ * @param onDeleteCategory Удаление категории по её идентификатору.
+ * @param modifier Модификатор контейнера.
+ * @param onClearError Сброс текущей ошибки после показа в Snackbar.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CategoriesScreen(
-    categories: List<Category>,
+fun CategoriesScreenContent(
+    uiState: CategoriesUiState,
     onBack: () -> Unit,
     onSaveCategory: (Category) -> Unit,
     onCreateCategory: (name: String, type: CategoryType, iconRes: String, budgetLimit: Money?) -> Unit,
     onDeleteCategory: (categoryId: String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClearError: () -> Unit = {},
 ) {
     var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
     val currentType = if (selectedTabIndex == 0) CategoryType.EXPENSE else CategoryType.INCOME
 
-    val filteredCategories = remember(categories, currentType) {
-        categories.filter { it.type == currentType }
+    val filteredCategories = remember(uiState.categories, currentType) {
+        uiState.categories.filter { it.type == currentType }
     }
+
+    val snackbarHostState = remember { SnackbarHostState() }
 
     var editingCategory by remember { mutableStateOf<Category?>(null) }
     var categoryToDelete by remember { mutableStateOf<Category?>(null) }
     var showAddCategorySheet by remember { mutableStateOf(false) }
 
+    val errorText = uiState.error?.let { stringResource(it.toMessage()) }
+
+    LaunchedEffect(uiState.error) {
+        if (errorText != null) {
+            snackbarHostState.showSnackbar(
+                message = errorText,
+                duration = SnackbarDuration.Short
+            )
+            onClearError()
+        }
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
@@ -114,7 +174,7 @@ fun CategoriesScreen(
             FloatingActionButton(
                 onClick = { showAddCategorySheet = true },
                 containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = Color.White
+                contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
                 Icon(
                     imageVector = Icons.Filled.Add,
@@ -308,35 +368,40 @@ private fun CategoryListItem(
     }
 }
 
+private val fakeCategories = listOf(
+    Category(
+        id = "1",
+        name = "Продукты",
+        type = CategoryType.EXPENSE,
+        iconRes = "ic_category_groceries",
+        budgetLimit = Money(25_000_00L),
+        isSystem = true
+    ),
+    Category(
+        id = "2",
+        name = "Спорт и фитнес",
+        type = CategoryType.EXPENSE,
+        iconRes = "ic_category_sport|0F5C4A|FFFFFF",
+        budgetLimit = Money(5_000_00L),
+        isSystem = false
+    ),
+    Category(
+        id = "3",
+        name = "Кофе",
+        type = CategoryType.EXPENSE,
+        iconRes = "ic_category_coffee",
+        isSystem = false
+    )
+)
+
 @Preview(name = "Список категорий — Светлая", showBackground = true)
 @Composable
 private fun CategoriesScreenLightPreview() {
     FinancetrackerTheme(darkTheme = false) {
-        CategoriesScreen(
-            categories = listOf(
-                Category(
-                    id = "1",
-                    name = "Продукты",
-                    type = CategoryType.EXPENSE,
-                    iconRes = "ic_category_groceries",
-                    budgetLimit = Money(25_000_00L),
-                    isSystem = true
-                ),
-                Category(
-                    id = "2",
-                    name = "Спорт и фитнес",
-                    type = CategoryType.EXPENSE,
-                    iconRes = "ic_category_sport|0F5C4A|FFFFFF",
-                    budgetLimit = Money(5_000_00L),
-                    isSystem = false
-                ),
-                Category(
-                    id = "3",
-                    name = "Кофе",
-                    type = CategoryType.EXPENSE,
-                    iconRes = "ic_category_coffee",
-                    isSystem = false
-                )
+        CategoriesScreenContent(
+            uiState = CategoriesUiState(
+                isLoading = false,
+                categories = fakeCategories,
             ),
             onBack = {},
             onSaveCategory = {},
@@ -350,21 +415,10 @@ private fun CategoriesScreenLightPreview() {
 @Composable
 private fun CategoriesScreenDarkPreview() {
     FinancetrackerTheme(darkTheme = true) {
-        CategoriesScreen(
-            categories = listOf(
-                Category(
-                    id = "1",
-                    name = "Спорт и фитнес",
-                    type = CategoryType.EXPENSE,
-                    iconRes = "ic_category_sport|D3E7E0|0F5C4A",
-                    budgetLimit = Money(5_000_00L),
-                ),
-                Category(
-                    id = "2",
-                    name = "Авто",
-                    type = CategoryType.EXPENSE,
-                    iconRes = "ic_category_car|E7EEFA|3A74D6"
-                )
+        CategoriesScreenContent(
+            uiState = CategoriesUiState(
+                isLoading = false,
+                categories = fakeCategories,
             ),
             onBack = {},
             onSaveCategory = {},
@@ -378,8 +432,11 @@ private fun CategoriesScreenDarkPreview() {
 @Composable
 private fun CategoriesScreenEmptyPreview() {
     FinancetrackerTheme(darkTheme = false) {
-        CategoriesScreen(
-            categories = emptyList(),
+        CategoriesScreenContent(
+            uiState = CategoriesUiState(
+                isLoading = false,
+                categories = emptyList(),
+            ),
             onBack = {},
             onSaveCategory = {},
             onCreateCategory = { _, _, _, _ -> },
