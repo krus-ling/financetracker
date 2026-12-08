@@ -21,7 +21,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.financetracker.core.uikit.theme.PrimarySoft
+import com.example.financetracker.core.uikit.theme.appColors
 
 /**
  * Базовый атомарный компонент дизайн-системы: круглая иконка с цветным фоном.
@@ -107,8 +107,8 @@ fun AppCircleIcon(
 private fun AppCircleIconPreview() {
     AppCircleIcon(
         icon = Icons.Default.AccountBalanceWallet,
-        backgroundColor = PrimarySoft,
-        iconTint = MaterialTheme.colorScheme.primary,
+        backgroundColor = MaterialTheme.appColors.primaryTint,
+        iconTint = MaterialTheme.appColors.primaryAccent,
         size = 44.dp
     )
 }

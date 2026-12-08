@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
-import com.example.financetracker.core.uikit.theme.TransferBlue
 import com.example.financetracker.core.uikit.theme.appColors
 
 private val AccountStatusChipShape = RoundedCornerShape(6.dp)
@@ -161,7 +160,7 @@ fun TransferRouteTitle(
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
             contentDescription = "в",
-            tint = TransferBlue,
+            tint = MaterialTheme.appColors.transfer,
             modifier = Modifier.size(14.dp)
         )
         AccountLabel(

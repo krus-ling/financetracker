@@ -35,13 +35,7 @@ import com.example.financetracker.core.uikit.components.account.AddAccountCardIt
 import com.example.financetracker.core.uikit.components.account.getIconRes
 import com.example.financetracker.core.uikit.components.category.CategoryIconChip
 import com.example.financetracker.core.uikit.components.indicator.AppPagerIndicator
-import com.example.financetracker.core.uikit.theme.InkPrimary
-import com.example.financetracker.core.uikit.theme.PrimaryTint
-import kotlin.collections.chunked
-import kotlin.collections.forEach
-import kotlin.collections.getOrNull
-import kotlin.collections.isNotEmpty
-import kotlin.collections.orEmpty
+import com.example.financetracker.core.uikit.theme.appColors
 
 /** Расстояние между элементами в сетке категорий */
 private val CategoryGridSpacing = 8.dp
@@ -264,12 +258,12 @@ internal fun AccountSelectorSection(
                         isSelected = isSelected,
                         isDefault = account.isDefault,
                         containerColor = if (isSelected) {
-                            PrimaryTint
+                            MaterialTheme.appColors.primaryTint
                         } else {
                             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
                         },
                         contentColor = if (isSelected) {
-                            InkPrimary
+                            MaterialTheme.colorScheme.onSurface
                         } else {
                             MaterialTheme.colorScheme.onSurface
                         },

@@ -38,6 +38,11 @@ val InkSecondary = Color(0xFF56605C)     // Второстепенный тек�
 val InkTertiary = Color(0xFF8A928F)      // Третичный текст (плейсхолдеры, иконки) (--color-ink-3)
 val InkDisabled = Color(0xFFB4B9B6)      // Текст и элементы в состоянии disabled (--color-ink-4)
 
+val PrimaryAccentDark = Color(0xFF47B89A)  // Яркий изумрудный акцент для иконок/текста в тёмной теме
+val IncomeGreenDark = Color(0xFF34B374)    // Осветлённый зелёный доходов для тёмной темы
+val TransferBlueDark = Color(0xFF5B9BFF)   // Осветлённый синий, переводы для тёмной темы
+val WarnDark = Color(0xFFF0A33A)           // Осветлённый оранжевый, предупреждений для тёмной темы
+
 // Аналоги для темной темы
 val InkPrimaryDark = Color(0xFFE6E8E7)   // Основной текст в темной теме
 val InkSecondaryDark = Color(0xFFA0A7A4) // Второстепенный текст в темной теме

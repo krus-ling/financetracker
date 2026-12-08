@@ -1,9 +1,6 @@
 package com.example.financetracker.feature.profile
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,7 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Person
@@ -26,8 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.financetracker.core.uikit.theme.Expense
-import com.example.financetracker.core.uikit.theme.ExpenseSoft
+import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
+import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.feature.profile.components.ProfileItemCard
 
 @Composable
@@ -46,7 +42,7 @@ fun ProfileScreen(
         Icon(
             imageVector = Icons.Filled.Person,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = MaterialTheme.appColors.primaryAccent,
             modifier = Modifier.size(48.dp)
         )
         Text(
@@ -66,7 +62,7 @@ fun ProfileScreen(
         Text(
             text = "Финансы",
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.appColors.primaryAccent,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 8.dp)
@@ -92,8 +88,8 @@ fun ProfileScreen(
                 title = "Корзина",
                 subtitle = "Удалённые счета и операции",
                 icon = Icons.Filled.DeleteOutline,
-                iconTint = Expense,
-                iconBackgroundColor = ExpenseSoft,
+                iconTint = MaterialTheme.colorScheme.error,
+                iconBackgroundColor = MaterialTheme.colorScheme.errorContainer,
                 onClick = onOpenTrash,
                 showDivider = false
             )
@@ -101,10 +97,18 @@ fun ProfileScreen(
     }
 }
 
-@Preview(showBackground = true)
+@Preview(name = "ProfileScreen - Light", showBackground = true)
 @Composable
 private fun ProfileScreenPreview() {
-    com.example.financetracker.core.uikit.theme.FinancetrackerTheme {
+    FinancetrackerTheme {
+        ProfileScreen()
+    }
+}
+
+@Preview(name = "ProfileScreen - Dark", showBackground = true)
+@Composable
+private fun ProfileScreenDarkPreview() {
+    FinancetrackerTheme(darkTheme = true) {
         ProfileScreen()
     }
 }

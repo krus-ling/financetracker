@@ -27,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -37,10 +36,7 @@ import com.example.financetracker.core.uikit.components.category.CategoryIconOpt
 import com.example.financetracker.core.uikit.components.category.CategoryStyleRegistry
 import com.example.financetracker.core.uikit.components.indicator.AppPagerIndicator
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
-import com.example.financetracker.core.uikit.theme.OnPrimary2
-import com.example.financetracker.core.uikit.theme.Primary
-import com.example.financetracker.core.uikit.theme.PrimaryTint
-import kotlin.collections.chunked
+import com.example.financetracker.core.uikit.theme.appColors
 
 // Параметры сетки иконок
 private const val IconGridColumns = 6
@@ -86,10 +82,6 @@ fun CategoryIconGridSection(
         }
     }
 
-    val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val selectedBg = if (isDarkTheme) Primary.copy(alpha = 0.22f) else PrimaryTint
-    val selectedTint = if (isDarkTheme) OnPrimary2 else Primary
-
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -108,7 +100,7 @@ fun CategoryIconGridSection(
                 Text(
                     text = if (isStylePanelVisible) "Скрыть цвета" else "Нажмите для настройки цвета",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Primary,
+                    color = MaterialTheme.appColors.primaryAccent,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
@@ -127,8 +119,8 @@ fun CategoryIconGridSection(
                 CategoryIconGridPage(
                     pageRows = pages[pageIndex],
                     selectedIconKey = selectedIconKey,
-                    selectedBg = selectedBg,
-                    selectedTint = selectedTint,
+                    selectedBg = MaterialTheme.appColors.primaryTint,
+                    selectedTint = MaterialTheme.appColors.primaryAccent,
                     onIconClick = onIconClick
                 )
             }
@@ -221,7 +213,7 @@ private fun CategoryIconGridCell(
                 if (isSelected) {
                     Modifier.border(
                         width = 1.5.dp,
-                        color = Primary,
+                        color = MaterialTheme.appColors.primaryAccent,
                         shape = RoundedCornerShape(12.dp)
                     )
                 } else {

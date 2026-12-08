@@ -54,13 +54,14 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
-import com.example.financetracker.core.uikit.theme.Primary
-import com.example.financetracker.core.uikit.theme.PrimaryTint
+import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
+import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.feature.home.domain.model.ParsedTransactionDraft
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -144,7 +145,7 @@ fun FastInputSection(
                 .padding(bottom = bottomSpacing)
                 .clip(RoundedCornerShape(16.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                .border(1.dp, Primary.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+                .border(1.dp, MaterialTheme.appColors.primaryAccent, RoundedCornerShape(16.dp))
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -157,7 +158,7 @@ fun FastInputSection(
                     text = "Быстрый ввод",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Primary
+                    color = MaterialTheme.appColors.primaryAccent
                 )
                 IconButton(
                     onClick = {
@@ -218,7 +219,7 @@ fun FastInputSection(
                         Icon(
                             imageVector = Icons.Default.Mic,
                             contentDescription = "Голосовой ввод",
-                            tint = Primary
+                            tint = MaterialTheme.appColors.primaryAccent
                         )
                     }
                 },
@@ -227,7 +228,7 @@ fun FastInputSection(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surface,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                    focusedBorderColor = Primary,
+                    focusedBorderColor = MaterialTheme.appColors.primaryAccent,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
                 ),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -260,12 +261,12 @@ fun FastInputSection(
                         },
                         shape = RoundedCornerShape(8.dp),
                         color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, Primary.copy(alpha = 0.15f))
+                        border = BorderStroke(1.dp, MaterialTheme.appColors.primaryAccent)
                     ) {
                         Text(
                             text = suggestion,
                             style = MaterialTheme.typography.labelSmall,
-                            color = Primary,
+                            color = MaterialTheme.appColors.primaryAccent,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             fontSize = 11.sp
                         )
@@ -286,8 +287,8 @@ fun FastInputTriggerChip(
         onClick = onClick,
         enabled = enabled,
         shape = CircleShape,
-        color = PrimaryTint,
-        border = BorderStroke(1.dp, Primary.copy(alpha = 0.2f)),
+        color = MaterialTheme.appColors.primaryTint,
+        border = BorderStroke(1.dp, MaterialTheme.appColors.primaryAccent),
         modifier = modifier
     ) {
         Row(
@@ -298,15 +299,51 @@ fun FastInputTriggerChip(
             Icon(
                 imageVector = Icons.Default.Mic,
                 contentDescription = null,
-                tint = Primary,
+                tint = MaterialTheme.appColors.primaryAccent,
                 modifier = Modifier.size(16.dp)
             )
             Text(
                 text = "Быстрый ввод",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                color = Primary
+                color = MaterialTheme.appColors.primaryAccent
             )
         }
+    }
+}
+
+private val previewCategories = listOf(
+    Category(id = "cat1", name = "Продукты", type = CategoryType.EXPENSE, iconRes = "ic_category_groceries"),
+    Category(id = "cat2", name = "Кафе", type = CategoryType.EXPENSE, iconRes = "ic_category_cafe"),
+    Category(id = "cat3", name = "Транспорт", type = CategoryType.EXPENSE, iconRes = "ic_category_transport"),
+    Category(id = "cat4", name = "Одежда", type = CategoryType.EXPENSE, iconRes = "ic_category_clothing"),
+    Category(id = "cat5", name = "Зарплата", type = CategoryType.INCOME, iconRes = "ic_category_salary")
+)
+
+@Preview(name = "FastInputSection - Light", showBackground = true)
+@Composable
+private fun FastInputSectionLightPreview() {
+    FinancetrackerTheme(darkTheme = false) {
+        FastInputSection(
+            isExpanded = true,
+            onExpandedChange = {},
+            categories = previewCategories,
+            defaultAccountId = "1",
+            onDraftParsed = {}
+        )
+    }
+}
+
+@Preview(name = "FastInputSection - Dark", showBackground = true)
+@Composable
+private fun FastInputSectionDarkPreview() {
+    FinancetrackerTheme(darkTheme = true) {
+        FastInputSection(
+            isExpanded = true,
+            onExpandedChange = {},
+            categories = previewCategories,
+            defaultAccountId = "1",
+            onDraftParsed = {}
+        )
     }
 }

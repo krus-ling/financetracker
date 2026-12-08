@@ -41,7 +41,6 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import com.example.financetracker.core.model.Money
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -50,7 +49,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -58,7 +56,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -72,6 +69,7 @@ import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.MonthlySummary
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
@@ -81,23 +79,19 @@ import com.example.financetracker.core.uikit.components.account.AccountBalanceCa
 import com.example.financetracker.core.uikit.components.account.DeletedAccountBanner
 import com.example.financetracker.core.uikit.components.transaction.TransactionTrailingMode
 import com.example.financetracker.core.uikit.error.toMessage
-import com.example.financetracker.core.uikit.theme.Expense
-import com.example.financetracker.core.uikit.theme.ExpenseSoft
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
+import com.example.financetracker.core.uikit.theme.appColors
+import com.example.financetracker.feature.home.presentation.accountdetail.AccountDetailUiState
+import com.example.financetracker.feature.home.presentation.accountdetail.AccountDetailViewModel
 import com.example.financetracker.feature.home.presentation.components.sheet.EditAccountBottomSheet
 import com.example.financetracker.feature.home.presentation.components.transactionDayItems
 import com.example.financetracker.feature.home.util.groupTransactionByDay
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flowOf
+import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import com.example.financetracker.core.uikit.theme.StarGold
-import com.example.financetracker.feature.home.presentation.accountdetail.AccountDetailUiState
-import com.example.financetracker.feature.home.presentation.accountdetail.AccountDetailViewModel
-import kotlinx.coroutines.flow.collect
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 /** Горизонтальный отступ контента от краёв экрана */
 private val AccountDetailHorizontalPadding = 20.dp
@@ -589,7 +583,7 @@ private fun DefaultAccountStarButton(
                 "Сделать счётом по умолчанию"
             },
             tint = if (isDefault) {
-                StarGold
+                MaterialTheme.appColors.star
             } else {
                 MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
             },
@@ -704,13 +698,13 @@ private fun DeleteAccountConfirmDialog(
                 modifier = Modifier
                     .size(52.dp)
                     .clip(CircleShape)
-                    .background(ExpenseSoft),
+                    .background(MaterialTheme.colorScheme.errorContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.DeleteOutline,
                     contentDescription = null,
-                    tint = Expense,
+                    tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(26.dp)
                 )
             }
@@ -749,8 +743,8 @@ private fun DeleteAccountConfirmDialog(
                             checked = deleteTransactions,
                             onCheckedChange = { deleteTransactions = it },
                             colors = CheckboxDefaults.colors(
-                                checkedColor = Expense,
-                                checkmarkColor = Color.White
+                                checkedColor = MaterialTheme.colorScheme.error,
+                                checkmarkColor = MaterialTheme.colorScheme.onError
                             )
                         )
                         Spacer(Modifier.width(8.dp))
@@ -785,8 +779,8 @@ private fun DeleteAccountConfirmDialog(
                 Button(
                     onClick = { onConfirm(deleteTransactions) },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Expense,
-                        contentColor = Color.White
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
                     ),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.weight(2f)

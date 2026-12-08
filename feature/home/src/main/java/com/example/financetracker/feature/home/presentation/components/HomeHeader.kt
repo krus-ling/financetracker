@@ -24,11 +24,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
+import com.example.financetracker.core.uikit.theme.appColors
 
 /**
  * Заглушка верхней панели профиля и уведомлений на главном экране.
@@ -57,13 +57,13 @@ fun HomeHeader(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                    .background(MaterialTheme.appColors.primaryTint),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Person,
                     contentDescription = "Профиль",
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.appColors.primaryAccent,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -106,7 +106,7 @@ fun HomeHeader(
                     if (notificationCount > 0) {
                         Badge(
                             containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = Color.White
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         ) {
                             Text(
                                 text = notificationCount.toString(),

@@ -41,7 +41,7 @@ import com.example.financetracker.core.uikit.components.color.AppColorPickerDial
 import com.example.financetracker.core.uikit.components.color.ColorPickerTarget
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.InkPrimary
-import com.example.financetracker.core.uikit.theme.Primary
+import com.example.financetracker.core.uikit.theme.appColors
 
 private val SwatchSize = 30.dp
 private val SwatchSpacing = 8.dp
@@ -202,7 +202,7 @@ private fun ColorSwatchCircle(
             .background(color)
             .border(
                 width = if (isSelected) 2.dp else 1.dp,
-                color = if (isSelected) Primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
+                color = if (isSelected) MaterialTheme.appColors.primaryAccent else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
                 shape = CircleShape
             )
             .clickable(onClick = onClick),
@@ -239,7 +239,7 @@ private fun MoreColorButton(
             .background(MaterialTheme.colorScheme.surface)
             .border(
                 width = if (isCustomActive) 2.dp else 1.dp,
-                color = if (isCustomActive) Primary else MaterialTheme.colorScheme.outline,
+                color = if (isCustomActive) MaterialTheme.appColors.primaryAccent else MaterialTheme.colorScheme.outline,
                 shape = CircleShape
             )
             .clickable(onClick = onClick)
