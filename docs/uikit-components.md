@@ -71,9 +71,9 @@
 ---
 
 ### 7. `transaction/` — Элементы ленты операций
-- **`AppSegmentControl.kt`** (`AppSegmentedControl`): универсальный сегментированный переключатель со скользящей пружинной анимацией (используется для типа операции и вкладок корзины «Счета» / «Операции»).
+- **`AppSegmentedControl.kt`** (`AppSegmentedControl`): универсальный сегментированный переключатель со скользящей пружинной анимацией (используется для типа операции и вкладок корзины «Счета» / «Операции»).
 - **`TransactionRowItem.kt`**: базовая двухколончатая строка операции с поддержкой `titleContent`, `trailingSubtitle`, nullable `onClick` и `isAmountHidden: Boolean`.
-- **`TransactionListRow.kt`**: доменная обёртка над `TransactionRowItem` для всех лент приложения (`HomeScreen`, `AccountDetailScreen`, «Дежавю» в `AddAccount`, `DeletedAccountCard`, `DeletedTransactionCard`). Поддерживает 3 режима правой подписи через `TransactionTrailingMode`:
+- **`TransactionListRow.kt`**: доменная обёртка над `TransactionRowItem` для всех лент приложения (`HomeScreen`, `AccountDetailScreen`, «Дежавю» в `AddAccountBottomSheet`, `DeletedAccountCard`, `DeletedTransactionCard`). Поддерживает 3 режима правой подписи через `TransactionTrailingMode`:
   - `ACCOUNT` — название или чип состояния счёта (или «Перевод»);
   - `TIME` — время операции (`HH:mm`);
   - `DATE` — короткая дата (`24 ноя`).

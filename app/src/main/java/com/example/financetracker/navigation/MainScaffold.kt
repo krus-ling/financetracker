@@ -43,16 +43,16 @@ import com.example.financetracker.core.navigation.ScreenKey
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.analytics.AnalyticsScreen
 import com.example.financetracker.feature.home.domain.model.ParsedTransactionDraft
-import com.example.financetracker.feature.home.presentation.AccountDetailScreen
-import com.example.financetracker.feature.home.presentation.HomeScreenContent
-import com.example.financetracker.feature.home.presentation.HomeUiState
-import com.example.financetracker.feature.home.presentation.HomeViewModel
-import com.example.financetracker.feature.home.presentation.components.sheet.AddAccount
-import com.example.financetracker.feature.home.presentation.components.sheet.EditTransactionSheet
-import com.example.financetracker.feature.home.presentation.components.sheet.QuickAddTransactionSheet
-import com.example.financetracker.feature.profile.CategoriesScreen
-import com.example.financetracker.feature.profile.ProfileScreen
-import com.example.financetracker.feature.profile.TrashScreen
+import com.example.financetracker.feature.home.presentation.accountdetail.AccountDetailScreen
+import com.example.financetracker.feature.home.presentation.home.HomeScreenContent
+import com.example.financetracker.feature.home.presentation.home.HomeUiState
+import com.example.financetracker.feature.home.presentation.home.HomeViewModel
+import com.example.financetracker.feature.home.presentation.sheets.account.AddAccountBottomSheet
+import com.example.financetracker.feature.home.presentation.sheets.transaction.EditTransactionSheet
+import com.example.financetracker.feature.home.presentation.sheets.transaction.QuickAddTransactionSheet
+import com.example.financetracker.feature.profile.presentation.categories.CategoriesScreen
+import com.example.financetracker.feature.profile.presentation.profile.ProfileScreen
+import com.example.financetracker.feature.profile.presentation.trash.TrashScreen
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
@@ -274,7 +274,7 @@ fun MainScaffoldContent(
     }
 
     if (showAddAccountSheet) {
-        AddAccount(
+        AddAccountBottomSheet(
             onDismiss = {
                 showAddAccountSheet = false
                 // При закрытии возвращаем шторку операции назад

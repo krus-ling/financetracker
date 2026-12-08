@@ -36,11 +36,11 @@
     - [x] `CategoryIconGridSection` (постраничная сетка `3×6`, автоскролл к странице выбранной иконки, сброс старого `ripple` при смене текста);
     - [x] `CategoryStylePanel` и `CategoryIconAndStyleSection` (быстрые пресеты + кнопка «Ещё» с HSV-пикером);
     - [x] `CategoryBudgetLimitSlot` (фиксация слота `trailingIcon` очистки, тематические чипы популярных лимитов и инфо-карточка для категорий доходов).
-- [x] Замена `EditBudgetLimitSheet` на полноценную `EditCategorySheet` (`EditCategory.kt`): редактирование названия, иконки, цветов и лимита, контекстная кнопка сброса правок и удаление пользовательских категорий.
+- [x] Замена `EditBudgetLimitSheet` на полноценную `EditCategorySheet` (`EditCategorySheet.kt`): редактирование названия, иконки, цветов и лимита, контекстная кнопка сброса правок и удаление пользовательских категорий.
 - [x] Прокидывание `HomeViewModel.updateCategory()` через `MainScaffold` и `CategoriesScreen` (+ кликабельные `Card` без квадратного `ripple` и расширенные `@Preview` с KDoc).
 
 ### 4. Архитектурный рефакторинг, навигация и стабильность UI (`:app`, `:core:uikit`, `:feature:home`)
-- [x] Выделение `DateTimeUtils` и чистка `HomeViewModel`; рефакторинг `HomeScreen`, `AccountDetailScreen`, `QuickAddTransactionSheet` (State Holder), `AddAccount` и `EditAccountBottomSheet` (`DefaultAccountSwitchRow`).
+- [x] Выделение `DateTimeUtils` и чистка `HomeViewModel`; рефакторинг `HomeScreen`, `AccountDetailScreen`, `QuickAddTransactionSheet` (State Holder), `AddAccountBottomSheet` и `EditAccountBottomSheet` (`DefaultAccountSwitchRow`).
 - [x] Унификация переходов `NavDisplay`, перенос `BottomNavBar` внутрь вкладок и укрепление стека навигации.
 - [x] Стабилизация `AppFormBottomSheet` (управление `softInputMode`, порядок `.navigationBarsPadding().imePadding()`, `weight(1f)` заголовка при наличии правых кнопок) и однострочный `label` в `AmountInputField`.
 
