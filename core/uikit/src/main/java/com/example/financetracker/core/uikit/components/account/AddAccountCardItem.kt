@@ -30,8 +30,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
-import com.example.financetracker.core.uikit.theme.Primary
-import com.example.financetracker.core.uikit.theme.PrimaryTint
+import com.example.financetracker.core.uikit.theme.appColors
 
 /**
  * Карточка добавления счёта для горизонтальной карусели.
@@ -62,13 +61,13 @@ fun AddAccountCardItem(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .background(PrimaryTint, CircleShape),
+                    .background(MaterialTheme.appColors.primaryTint, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = accountIcon,
                     contentDescription = title,
-                    tint = Primary,
+                    tint = MaterialTheme.appColors.primaryAccent,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -78,7 +77,7 @@ fun AddAccountCardItem(
                 style = TextStyle(
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Primary
+                    color = MaterialTheme.appColors.primaryAccent
                 ),
                 maxLines = 1
             )

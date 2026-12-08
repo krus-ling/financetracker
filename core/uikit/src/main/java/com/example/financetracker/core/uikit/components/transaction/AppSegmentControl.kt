@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
@@ -36,8 +35,6 @@ import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
-import com.example.financetracker.core.uikit.theme.PrimarySoft
-import com.example.financetracker.core.uikit.theme.Surface2Dark
 
 /**
  * Универсальный сегментированный переключатель со скользящей пружинной анимацией.
@@ -53,7 +50,7 @@ fun <T> AppSegmentedControl(
     selectedItem: T,
     onItemSelected: (T) -> Unit,
     modifier: Modifier = Modifier,
-    trackColor: Color = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Surface2Dark else PrimarySoft,
+    trackColor: Color = MaterialTheme.colorScheme.secondaryContainer,
     label: (T) -> String = { it.toString() }
 ) {
     if (items.isEmpty()) return
@@ -100,7 +97,7 @@ fun <T> AppSegmentedControl(
 
                 // Плавное перетекание цвета текста
                 val textColor by animateColorAsState(
-                    targetValue = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                    targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                     animationSpec = tween(durationMillis = 200),
                     label = "textColor"
                 )

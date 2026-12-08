@@ -12,12 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import com.example.financetracker.core.uikit.R
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -33,11 +29,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.uikit.R
 import com.example.financetracker.core.uikit.components.icon.AppCircleIcon
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
-import com.example.financetracker.core.uikit.theme.Primary
-import com.example.financetracker.core.uikit.theme.PrimaryTint
-import com.example.financetracker.core.uikit.theme.StarGold
+import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.core.uikit.util.AmountFormatter
 
 
@@ -85,9 +80,9 @@ fun AccountCardItem(
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             val iconBgColor = if (isSelected) {
-                Primary.copy(alpha = 0.2f)
+                MaterialTheme.appColors.primaryAccent.copy(alpha = 0.2f)
             } else {
-                PrimaryTint
+                MaterialTheme.appColors.primaryTint
             }
 
             Row(
@@ -99,7 +94,7 @@ fun AccountCardItem(
                 AppCircleIcon(
                     iconRes = accountIcon,
                     backgroundColor = iconBgColor,
-                    iconTint = Primary, // цвет иконки
+                    MaterialTheme.appColors.primaryAccent,
                     size = 32.dp
                 )
 
@@ -108,7 +103,7 @@ fun AccountCardItem(
                     Icon(
                         painter = painterResource(R.drawable.ic_star_filled),
                         contentDescription = "Счёт по умолчанию",
-                        tint = StarGold,
+                        tint = MaterialTheme.appColors.star,
                         modifier = Modifier.size(20.dp)
                     )
                 }

@@ -5,13 +5,11 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
@@ -39,10 +37,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.components.icon.AppCircleIcon
-import com.example.financetracker.core.uikit.theme.Expense
-import com.example.financetracker.core.uikit.theme.ExpenseSoft
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
-import com.example.financetracker.core.uikit.theme.PrimarySoft
+import com.example.financetracker.core.uikit.theme.appColors
 
 /**
  * Универсальный элемент списка в настройках / профиле.
@@ -54,8 +50,8 @@ fun ProfileItemCard(
     painter: Painter, // векторная иконка
     onClick: () -> Unit, // параметр, который выполнится при нажатии на карточку
     modifier: Modifier = Modifier,
-    iconTint: Color = MaterialTheme.colorScheme.primary, // цвет иконки по умолчанию
-    iconBackgroundColor: Color = PrimarySoft, // цвет кругляшка-подложки за иконкой
+    iconTint: Color = MaterialTheme.appColors.primaryAccent, // цвет иконки по умолчанию
+    iconBackgroundColor: Color = MaterialTheme.appColors.primaryTint, // цвет кругляшка-подложки за иконкой
     showDivider: Boolean = false // флаг: нужно ли рисовать тонкую разделительную линию под этой карточкой
 ) {
     Column(modifier = modifier.fillMaxWidth()) { // всё, что находится внутри него, выстраивается сверху вниз
@@ -129,8 +125,8 @@ fun ProfileItemCard(
     icon: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    iconTint: Color = MaterialTheme.colorScheme.primary,
-    iconBackgroundColor: Color = PrimarySoft,
+    iconTint: Color = MaterialTheme.appColors.primaryAccent,
+    iconBackgroundColor: Color = MaterialTheme.appColors.primaryTint,
     showDivider: Boolean = false
 ) {
     ProfileItemCard(
@@ -155,8 +151,8 @@ fun ProfileItemCard(
     @DrawableRes iconRes: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    iconTint: Color = MaterialTheme.colorScheme.primary,
-    iconBackgroundColor: Color = PrimarySoft,
+    iconTint: Color = MaterialTheme.appColors.primaryAccent,
+    iconBackgroundColor: Color = MaterialTheme.appColors.primaryTint,
     showDivider: Boolean = false
 ) {
     ProfileItemCard(
@@ -195,8 +191,8 @@ private fun ProfileItemTrashPreview() {
                 title = "Корзина",
                 subtitle = "Удалённые счета и операции",
                 icon = Icons.Filled.DeleteOutline,
-                iconTint = Expense,
-                iconBackgroundColor = ExpenseSoft,
+                iconTint = MaterialTheme.colorScheme.error,
+                iconBackgroundColor = MaterialTheme.colorScheme.errorContainer,
                 onClick = {}
             )
         }

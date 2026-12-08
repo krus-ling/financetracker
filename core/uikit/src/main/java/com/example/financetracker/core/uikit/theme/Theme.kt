@@ -113,6 +113,10 @@ data class AppExtendedColors(
     val transferContainer: Color,
     val warn: Color,
     val warnContainer: Color,
+    val primaryAccent: Color,
+    val primaryTint: Color,
+    val star: Color,
+    val onBrand: Color,
 )
 
 private val LightExtendedColors = AppExtendedColors(
@@ -122,15 +126,23 @@ private val LightExtendedColors = AppExtendedColors(
     transferContainer = TransferSoft,
     warn = Warn,
     warnContainer = WarnSoft,
+    primaryAccent = Primary,
+    primaryTint = PrimaryTint,
+    star = StarGold,
+    onBrand = OnPrimary
 )
 
 private val DarkExtendedColors = AppExtendedColors(
-    income = IncomeGreen,
-    incomeContainer = IncomeGreen.copy(alpha = 0.16f),
-    transfer = TransferBlue,
-    transferContainer = TransferBlue.copy(alpha = 0.16f),
-    warn = Warn,
-    warnContainer = Warn.copy(alpha = 0.16f),
+    income = IncomeGreenDark,
+    incomeContainer = IncomeGreenDark.copy(alpha = 0.16f),
+    transfer = TransferBlueDark,
+    transferContainer = TransferBlueDark.copy(alpha = 0.16f),
+    warn = WarnDark,
+    warnContainer = WarnDark.copy(alpha = 0.16f),
+    primaryAccent = PrimaryAccentDark,
+    primaryTint = Primary.copy(alpha = 0.22f),
+    star = StarGold,
+    onBrand = OnPrimary,
 )
 
 private val LocalAppExtendedColors = staticCompositionLocalOf { LightExtendedColors }

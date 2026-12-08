@@ -15,8 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
-import com.example.financetracker.core.uikit.theme.IncomeGreen
-import com.example.financetracker.core.uikit.theme.TransferBlue
+import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.core.uikit.util.AmountFormatter
 
 /**
@@ -51,7 +50,7 @@ fun AmountText(
         when (type) {
             TransactionType.INCOME -> {
                 prefix = "+ "
-                IncomeGreen
+                MaterialTheme.appColors.income
             }
             TransactionType.EXPENSE -> {
                 prefix = "− "
@@ -59,7 +58,7 @@ fun AmountText(
             }
             TransactionType.TRANSFER -> {
                 prefix = ""
-                TransferBlue
+                MaterialTheme.appColors.transfer
             }
             null -> {
                 prefix = if (amount.isNegative) "– " else ""

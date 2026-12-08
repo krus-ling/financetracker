@@ -22,7 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
-import com.example.financetracker.core.uikit.theme.Primary
+import com.example.financetracker.core.uikit.theme.appColors
 
 /**
  * Индикатор текущей страницы для [androidx.compose.foundation.pager.HorizontalPager]:
@@ -39,7 +39,7 @@ fun AppPagerIndicator(
     pageCount: Int,
     currentPage: Int,
     modifier: Modifier = Modifier,
-    activeColor: Color = Primary,
+    activeColor: Color = MaterialTheme.appColors.primaryAccent,
     inactiveColor: Color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
 ) {
     if (pageCount <= 1) return

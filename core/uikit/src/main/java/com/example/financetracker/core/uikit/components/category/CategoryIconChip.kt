@@ -32,8 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
-import com.example.financetracker.core.uikit.theme.Primary
-import com.example.financetracker.core.uikit.theme.PrimaryTint
+import com.example.financetracker.core.uikit.theme.appColors
 
 /**
  * Чип категории для сетки выбора в BottomSheet (по макету).
@@ -77,7 +76,7 @@ fun CategoryIconChip(
     enabled: Boolean = true,
 ) {
     // Фоновая подложка выделенной карточки
-    val containerBg = if (isSelected) PrimaryTint else Color.Transparent
+    val containerBg = if (isSelected) MaterialTheme.appColors.primaryTint else Color.Transparent
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -97,7 +96,7 @@ fun CategoryIconChip(
                     if (isSelected) {
                         Modifier.border(
                             width = 2.dp,
-                            color = Primary,
+                            color = MaterialTheme.appColors.primaryAccent,
                             shape = CircleShape
                         )
                     } else if (style.backgroundColor == Color.Transparent) {
@@ -126,7 +125,7 @@ fun CategoryIconChip(
             text = title,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            color = if (isSelected) Primary else MaterialTheme.colorScheme.onSurface,
+            color = if (isSelected) MaterialTheme.appColors.primaryAccent else MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             minLines = 2,
             overflow = TextOverflow.Ellipsis,
