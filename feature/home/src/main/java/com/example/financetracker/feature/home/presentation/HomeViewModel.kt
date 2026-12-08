@@ -268,6 +268,9 @@ class HomeViewModel(
         return transactionRepository.getTransactionsByAccountId(accountId, limit)
     }
 
+    /**
+     * Обновляет существующую финансовую операцию.
+     */
     fun updateTransaction(transaction: Transaction) {
         viewModelScope.launch(errorHandler) {
             transactionRepository.updateTransaction(transaction)
@@ -275,6 +278,9 @@ class HomeViewModel(
         }
     }
 
+    /**
+     * Мягко удаляет финансовую операцию в корзину.
+     */
     fun deleteTransaction(transactionId: String) {
         viewModelScope.launch(errorHandler) {
             transactionRepository.deleteTransaction(transactionId)
@@ -282,6 +288,9 @@ class HomeViewModel(
         }
     }
 
+    /**
+     * Переключает режим скрытия балансов (blur) на главном экране.
+     */
     fun toggleBalanceVisibility() {
         savedStateHandle[KEY_BALANCE_HIDDEN] = !uiState.value.isBalanceHidden
     }
@@ -392,7 +401,7 @@ class HomeViewModel(
     }
 
     /**
-     * Находит удалённый счёт по имени (для проверки на режим дежавю).
+     * Находит удалённый счёт по имени (для проверки на режим дежавю при создании нового счёта).
      */
     suspend fun findDeletedAccountByName(name: String): Account? {
         return accountRepository.findDeletedAccountByName(name)
