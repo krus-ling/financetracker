@@ -28,9 +28,6 @@ import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.util.AmountFormatter
 import com.example.financetracker.core.uikit.util.toMoneyOrNull
 
-/** Максимальная длина названия счёта */
-private const val MaxAccountNameLength = 30
-
 /** Отображаемые названия поддерживаемых валют */
 private val CurrencyDisplayTitles = mapOf(
     "RUB" to "RUB · Российский рубль",
