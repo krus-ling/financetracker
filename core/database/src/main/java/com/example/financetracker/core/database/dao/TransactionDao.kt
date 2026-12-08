@@ -104,4 +104,12 @@ interface TransactionDao {
         deletedAt IS NULL ORDER BY dateTime DESC LIMIT :limit
     """)
     fun observeTransactionsByAccountId(accountId: Long, limit: Int = 30): Flow<List<TransactionEntity>>
+
+    @Query("""
+        SELECT * FROM transactions
+        WHERE isDeleted = 0
+          AND dateTime >= :startTime AND dateTime < :endTime
+        ORDER BY dateTime DESC
+    """)
+    fun observeTransactionsInRange(startTime: Long, endTime: Long): Flow<List<TransactionEntity>>
 }

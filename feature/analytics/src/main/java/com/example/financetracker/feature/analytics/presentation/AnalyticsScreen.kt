@@ -1,4 +1,4 @@
-package com.example.financetracker.feature.analytics
+package com.example.financetracker.feature.analytics.presentation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

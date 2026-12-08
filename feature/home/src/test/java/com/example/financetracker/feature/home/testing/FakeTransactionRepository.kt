@@ -91,4 +91,14 @@ class FakeTransactionRepository: TransactionRepository {
             list.filter { it.accountId == accountId || it.targetAccountId == accountId }.take(limit)
         }
     }
+
+    override fun observeTransactionsInRange(
+        startTime: Long,
+        endTime: Long
+    ): Flow<List<Transaction>> {
+        return transactionsFlow.map { list ->
+            list.filter { !it.isDeleted && it.dateTime in startTime..<endTime }
+                .sortedByDescending { it.dateTime }
+        }
+    }
 }

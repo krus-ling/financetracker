@@ -41,7 +41,7 @@ import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.navigation.ScreenKey
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
-import com.example.financetracker.feature.analytics.AnalyticsScreen
+import com.example.financetracker.feature.analytics.presentation.AnalyticsScreen
 import com.example.financetracker.feature.home.domain.model.ParsedTransactionDraft
 import com.example.financetracker.feature.home.presentation.accountdetail.AccountDetailScreen
 import com.example.financetracker.feature.home.presentation.home.HomeScreenContent

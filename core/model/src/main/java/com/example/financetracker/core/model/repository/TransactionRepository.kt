@@ -35,4 +35,6 @@ interface TransactionRepository {
     fun getDeletedTransactions(): Flow<List<Transaction>>
 
     fun observeTransactionsByAccountId(accountId: String, limit: Int = 30): Flow<List<Transaction>>
+
+    fun observeTransactionsInRange(startTime: Long, endTime: Long): Flow<List<Transaction>>
 }
