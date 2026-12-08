@@ -6,11 +6,17 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,6 +33,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -37,6 +44,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.theme.CategoryPalette
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
+import com.example.financetracker.feature.analytics.R
 import com.example.financetracker.feature.analytics.presentation.model.DonutSegmentUi
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -46,6 +54,23 @@ import kotlin.math.sqrt
 private const val FullCircleDegrees = 360.0
 private const val TopAngleDegrees = -90f
 
+/**
+ * Карточка с круговой диаграммой (пончиком) для отображения разбивки по категориям
+ * (или другим сгруппированным данным).
+ * 
+ * Компонент рисует сегменты диаграммы с учетом доли каждого сектора, позволяет выбирать
+ * сегмент по тапу, отображает сводную информацию в центре кольца и, опционально, кнопку
+ * перехода к деталям по выбранной категории. 
+ *
+ * @param segments Список моделей сегментов для отрисовки дуг. Если список пуст, рисуется серое пустое кольцо.
+ * @param centerTitle Заголовок в центре кольца (например, "Расходы за период"). Отображается, когда не выбран конкретный сегмент.
+ * @param totalAmountText Суммарное значение всех сегментов, отображаемое в центре, когда не выбран конкретный сегмент.
+ * @param subtitleText Подзаголовок в центре кольца (например, "7 категорий"), когда не выбран конкретный сегмент.
+ * @param selectedSegmentId Идентификатор выбранного сектора, либо null, если ничего не выбрано.
+ * @param onSegmentClick Колбэк при тапе по сектору. Возвращает `id` выбранного сектора или `null`, если клик снял выделение.
+ * @param modifier Модификатор контейнера.
+ * @param onCategoryDetailClick Колбэк при нажатии на кнопку-пилюлю перехода к деталям выбранной категории под диаграммой.
+ */
 @Composable
 fun AnalyticsDonutChartCard(
     segments: List<DonutSegmentUi>,
@@ -55,6 +80,7 @@ fun AnalyticsDonutChartCard(
     selectedSegmentId: String?,
     onSegmentClick: (String?) -> Unit,
     modifier: Modifier = Modifier,
+    onCategoryDetailClick: ((String) -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
     val arcs = remember(segments) { calculateDonutArcs(segments) }
@@ -144,16 +170,49 @@ fun AnalyticsDonutChartCard(
                 DonutCenter(
                     title = selectedSegment?.name ?: centerTitle,
                     amount = selectedSegment?.amountText ?: totalAmountText,
-                    subtitle = selectedSegment?.let { "${it.percent}% от суммы" } ?: subtitleText,
+                    subtitle = selectedSegment?.let {
+                        stringResource(R.string.analytics_donut_percent_of_total, it.percent)
+                    } ?: subtitleText,
                     modifier = Modifier.matchParentSize(),
                 )
             }
-            Text(
-                text = "Нажмите на сектор, чтобы увидеть детали",
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+
+            if (arcs.isNotEmpty()) {
+                if (selectedSegment != null && onCategoryDetailClick != null) {
+                    Surface(
+                        onClick = { onCategoryDetailClick(selectedSegment.id) },
+                        shape = CircleShape,
+                        color = colors.primaryContainer.copy(alpha = 0.45f),
+                        contentColor = colors.onPrimaryContainer
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.analytics_donut_detail_action, selectedSegment.name),
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                } else {
+                    Text(
+                        text = stringResource(R.string.analytics_donut_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
         }
     }
 }
@@ -212,7 +271,7 @@ private fun DonutCenter(title: String, amount: String, subtitle: String, modifie
             }
         }
 
-        // The title may ellipsize. Keep the amount and its supporting label whole when fitting.
+        // Заголовок может сокращаться с многоточием. Сохраняем сумму и подзаголовок целиком при масштабировании.
         fun List<DonutTextRow>.fits(): Boolean =
             all { it.maxWidth > 0 } && drop(1).all { it.textWidth <= it.maxWidth }
 
@@ -290,7 +349,7 @@ private fun calculateDonutArcs(segments: List<DonutSegmentUi>): List<DonutArc> {
     if (visible.size == 1) return listOf(DonutArc(visible.single(), 0.0, FullCircleDegrees))
 
     val total = visible.sumOf { it.fraction.toDouble() }
-    // Reserve a small sweep for very thin slices, then fit all slices into one turn.
+    // Резервируем небольшую дугу для очень тонких сегментов, затем вписываем все в один оборот.
     val minimumSpan = minOf(1.0, FullCircleDegrees / (4.0 * visible.size))
     val spans = visible.map { maxOf(minimumSpan, it.fraction / total * FullCircleDegrees) }
     val scale = FullCircleDegrees / spans.sum()
@@ -360,6 +419,7 @@ private fun AnalyticsDonutPreview(
                 selectedSegmentId = selected,
                 onSegmentClick = { selected = it },
                 modifier = Modifier.padding(16.dp),
+                onCategoryDetailClick = {},
             )
         }
     }

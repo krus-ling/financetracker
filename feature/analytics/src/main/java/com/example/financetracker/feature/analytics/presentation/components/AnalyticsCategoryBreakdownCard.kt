@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,6 +26,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,12 +36,21 @@ import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.components.category.CategoryIcon
 import com.example.financetracker.core.uikit.theme.CategoryPalette
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
+import com.example.financetracker.feature.analytics.R
 import com.example.financetracker.feature.analytics.presentation.model.CategoryBreakdownItemUi
 
 /**
- * Секция «Категории»: заголовок над карточкой + список категорий с долей от общей суммы.
- * Использует обычный Column (а не LazyColumn), чтобы встроиться в общий скролл экрана.
- * первым опциональным параметром идёт modifier: Modifier = Modifier
+ * Секция «Категории» на экране аналитики.
+ *
+ * Отображает заголовок секции и карточку-список (внутри [Column]) категорий
+ * с указанием потраченной суммы и доли от общего объёма (прогресс-бар). 
+ * Позволяет выделять строку по `categoryId`.
+ *
+ * @param items Список UI-моделей категорий для отображения. Если пуст — секция не отрисовывается.
+ * @param selectedCategoryId Идентификатор текущей выбранной категории (строка будет подсвечена). Если null — ничего не выбрано.
+ * @param onCategoryClick Вызывается при нажатии на строку с категорией (передача `categoryId`).
+ * @param modifier Модификатор контейнера.
+ * @param sectionTitle Заголовок секции, по умолчанию "Категории".
  */
 @Composable
 fun AnalyticsCategoryBreakdownCard(
@@ -47,15 +58,12 @@ fun AnalyticsCategoryBreakdownCard(
     selectedCategoryId: String?,
     onCategoryClick: (String) -> Unit,
     modifier: Modifier = Modifier,
-    sectionTitle: String = "Категории",
+    sectionTitle: String = stringResource(R.string.analytics_categories_title),
 ) {
     // при items.isEmpty() секция ничего не отрисовывает (return), чтобы не показывать пустую рамку
     if (items.isEmpty()) return
 
     Column(modifier = modifier.fillMaxWidth()) {
-        // Шапка секции: название слева и пояснение «Доля от суммы» справа
-        // заголовок секции сверху (Row): слева sectionTitle (titleMedium, SemiBold),
-        // справа мелкая подпись "Доля от суммы" (labelMedium, onSurfaceVariant)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -70,15 +78,12 @@ fun AnalyticsCategoryBreakdownCard(
                 color = MaterialTheme.colorScheme.onBackground
             )
             Text(
-                text = "Доля от суммы",
+                text = stringResource(R.string.analytics_categories_share_hint),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        // Основная карточка в стиле One UI с разделителями между строками
-        // единая карточка Surface (RoundedCornerShape(22.dp), surface, граница outline.copy(alpha = 0.5f))
-        // используем Column, а не вложенный LazyColumn, т.к. блок попадёт в общий скроллящийся экран
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(22.dp),
@@ -92,8 +97,7 @@ fun AnalyticsCategoryBreakdownCard(
                         isSelected = item.id == selectedCategoryId,
                         onClick = { onCategoryClick(item.id) }
                     )
-                    // линия-разделитель между строками (после последней не рисуем)
-                    // строки через HorizontalDivider(color = outline.copy(alpha = 0.45f), padding(horizontal = 14.dp))
+
                     if (index < items.lastIndex) {
                         HorizontalDivider(
                             color = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
@@ -107,8 +111,14 @@ fun AnalyticsCategoryBreakdownCard(
 }
 
 /**
- * Одна строка категории: иконка слева, название + сумма и шкала доли по центру, стрелка справа.
- * Row, кликабельна, padding(horizontal = 14.dp, vertical = 12.dp)
+ * Одна строка разбивки по категории (элемент списка [AnalyticsCategoryBreakdownCard]).
+ * 
+ * Отображает иконку, название категории, долю в процентах, абсолютную сумму и 
+ * прогресс-бар доли в общем объёме.
+ *
+ * @param item UI-модель данных для текущей категории.
+ * @param isSelected Флаг выделения (подсвечивает фон строки, если категория выбрана).
+ * @param onClick Вызывается при нажатии на строку.
  */
 @Composable
 private fun CategoryBreakdownRow(
@@ -117,12 +127,14 @@ private fun CategoryBreakdownRow(
     onClick: () -> Unit,
 ) {
     // Подсвечиваем строку, если эта категория сейчас выбрана пользователем
-    // если item.id == selectedCategoryId — подсветить фон строки MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
     val rowBackground = if (isSelected) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
     } else {
-        MaterialTheme.colorScheme.surface
+        Color.Transparent
     }
+
+    // Защита от NaN / Infinity
+    val safeFraction = if (item.fraction.isFinite()) item.fraction.coerceIn(0f, 1f) else 0f
 
     Row(
         modifier = Modifier
@@ -133,17 +145,12 @@ private fun CategoryBreakdownRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-
-        // слева готовый CategoryIcon(iconRes = item.iconRes, size = 38.dp) из :core:uikit
+        
         CategoryIcon(
             iconRes = item.iconRes,
             size = 38.dp
         )
-        // по центру (Modifier.weight(1f))
         Column(modifier = Modifier.weight(1f)) {
-            // Верхняя строка: название категории и сумма одной строкой без переносов
-            // верхняя строка — item.name (maxLines = 1, overflow = TextOverflow.Ellipsis, weight(1f))
-            // и item.amountText (FontWeight.Bold, maxLines = 1, softWrap = false)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -170,8 +177,7 @@ private fun CategoryBreakdownRow(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Нижняя строка: полоса прогресса высотой 6.dp с CircleShape и процент текстом справа
-            
+            // Нижняя строка: полоса прогресса
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -184,10 +190,9 @@ private fun CategoryBreakdownRow(
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 ) {
-                    // Цветное заполнение пропорционально доле категории (ограничиваем диапазоном 0..1)
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(item.fraction.coerceIn(0f, 1f))
+                            .fillMaxWidth(safeFraction)
                             .fillMaxHeight()
                             .clip(CircleShape)
                             .background(item.accentColor)
@@ -202,12 +207,11 @@ private fun CategoryBreakdownRow(
                     textAlign = TextAlign.End,
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.width(36.dp)
+                    modifier = Modifier.widthIn(min = 36.dp)
                 )
             }
         }
 
-        // Стрелка-шеврон справа подсказывает, что по строке можно нажать
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
@@ -216,7 +220,6 @@ private fun CategoryBreakdownRow(
     }
 }
 
-// Превью 1: светлая тема, 5 категорий, одна категория выделена
 @Preview(name = "1. Категории (Светлая, с выделением)", showBackground = true)
 @Composable
 private fun AnalyticsCategoryBreakdownLightPreview() {
@@ -239,7 +242,6 @@ private fun AnalyticsCategoryBreakdownLightPreview() {
     }
 }
 
-// Превью 2: тёмная тема, длинные названия категорий и крупные суммы
 @Preview(name = "2. Категории (Тёмная, длинные названия)", showBackground = true)
 @Composable
 private fun AnalyticsCategoryBreakdownDarkPreview() {

@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,7 +37,22 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.analytics.presentation.model.AnalyticsPeriodType
+import com.example.financetracker.feature.analytics.R
 
+/**
+ * Карточка выбора периода для аналитики.
+ * Позволяет переключаться между предустановленными типами периодов (Неделя, Месяц, Год, Произвольный),
+ * а также листать конкретные промежутки назад и вперёд.
+ *
+ * @param selectedPeriod Текущий выбранный тип периода.
+ * @param periodTitle Текстовое описание текущего промежутка (например, «Октябрь 2023» или «12 окт - 18 окт»).
+ * @param onPeriodSelected Вызывается при переключении типа периода.
+ * @param onPreviousClick Вызывается при клике на стрелку влево (переход к предыдущему периоду).
+ * @param onNextClick Вызывается при клике на стрелку вправо (переход к следующему периоду).
+ * @param modifier Модификатор контейнера карточки.
+ * @param canNavigateForward Флаг, разрешающий переход к следующему периоду (активирует кнопку «Вперёд»). Обычно блокируется, чтобы пользователь не мог переключаться на будущие даты, в которых нет данных.
+ * @param onCustomRangeClick Вызывается при нажатии на кнопку-иконку календаря для задания произвольного диапазона дат. Отображается и доступна для нажатия только если выбран режим [AnalyticsPeriodType.CUSTOM].
+ */
 @Composable
 fun AnalyticsPeriodCard(
     selectedPeriod: AnalyticsPeriodType,
@@ -90,7 +106,7 @@ fun AnalyticsPeriodCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = period.label,
+                            text = stringResource(period.labelRes),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                             color = if (selected) colors.onSurface else colors.onSurfaceVariant,
@@ -105,7 +121,7 @@ fun AnalyticsPeriodCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PeriodArrow(
                     icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                    description = "Предыдущий период",
+                    description = stringResource(R.string.analytics_period_prev_cd),
                     onClick = onPreviousClick,
                 )
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -123,7 +139,7 @@ fun AnalyticsPeriodCard(
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.DateRange,
-                                    contentDescription = "Выбрать диапазон дат",
+                                    contentDescription = stringResource(R.string.analytics_period_pick_range_cd),
                                     modifier = Modifier.size(16.dp),
                                 )
                                 PeriodTitle(periodTitle)
@@ -135,7 +151,7 @@ fun AnalyticsPeriodCard(
                 }
                 PeriodArrow(
                     icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    description = "Следующий период",
+                    description = stringResource(R.string.analytics_period_next_cd),
                     onClick = onNextClick,
                     enabled = canNavigateForward,
                 )

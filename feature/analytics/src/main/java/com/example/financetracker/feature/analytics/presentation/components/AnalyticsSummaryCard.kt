@@ -17,14 +17,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
+import com.example.financetracker.feature.analytics.R
 import com.example.financetracker.feature.analytics.presentation.model.AnalyticsSummaryUi
+import com.example.financetracker.feature.analytics.presentation.model.BalanceTone
 
+/**
+ * Карточка сводной финансовой статистики на экране аналитики.
+ *
+ * Отображает три колонки: общие доходы, общие расходы и разницу (баланс) между ними
+ * за выбранный период. Цвет суммы баланса зависит от [BalanceTone] (положительный,
+ * отрицательный или нейтральный).
+ *
+ * @param summary Модель [AnalyticsSummaryUi] с отформатированными строками сумм и тоном баланса.
+ * @param modifier Модификатор контейнера карточки.
+ */
 @Composable
 fun AnalyticsSummaryCard(
     summary: AnalyticsSummaryUi,
@@ -47,14 +60,28 @@ fun AnalyticsSummaryCard(
                 .padding(horizontal = 10.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SummaryColumn("Доходы", summary.incomeText, incomeColor, Modifier.weight(1f))
-            VerticalDivider(modifier = Modifier.height(28.dp), thickness = 1.dp, color = lineColor)
-            SummaryColumn("Расходы", summary.expenseText, colors.error, Modifier.weight(1f))
+            SummaryColumn(
+                stringResource(R.string.analytics_summary_income),
+                summary.incomeText,
+                incomeColor,
+                Modifier.weight(1f)
+            )
             VerticalDivider(modifier = Modifier.height(28.dp), thickness = 1.dp, color = lineColor)
             SummaryColumn(
-                title = "Разница",
+                stringResource(R.string.analytics_summary_expense),
+                summary.expenseText,
+                colors.error,
+                Modifier.weight(1f)
+            )
+            VerticalDivider(modifier = Modifier.height(28.dp), thickness = 1.dp, color = lineColor)
+            SummaryColumn(
+                title = stringResource(R.string.analytics_summary_balance),
                 value = summary.balanceText,
-                valueColor = if (summary.isBalancePositive) incomeColor else colors.error,
+                valueColor = when (summary.balanceTone) {
+                    BalanceTone.POSITIVE -> incomeColor
+                    BalanceTone.NEGATIVE -> colors.error
+                    BalanceTone.NEUTRAL -> colors.onSurface
+                },
                 modifier = Modifier.weight(1f),
             )
         }
@@ -98,7 +125,7 @@ private fun SummaryColumn(
 private fun AnalyticsSummaryLightPreview() {
     AnalyticsSummaryPreview(
         darkTheme = false,
-        summary = AnalyticsSummaryUi("76 625 ₽", "69 830 ₽", "+6 795 ₽", true),
+        summary = AnalyticsSummaryUi("76 625 ₽", "69 830 ₽", "+6 795 ₽", BalanceTone.POSITIVE),
     )
 }
 
@@ -108,7 +135,7 @@ private fun AnalyticsSummaryLightPreview() {
 private fun AnalyticsSummaryDarkPreview() {
     AnalyticsSummaryPreview(
         darkTheme = true,
-        summary = AnalyticsSummaryUi("1 250 000 ₽", "1 450 000 ₽", "−200 000 ₽", false),
+        summary = AnalyticsSummaryUi("1 250 000 ₽", "1 450 000 ₽", "−200 000 ₽", BalanceTone.NEGATIVE),
     )
 }
 

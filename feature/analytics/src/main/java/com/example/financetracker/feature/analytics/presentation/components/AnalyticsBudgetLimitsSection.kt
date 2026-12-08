@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -33,12 +34,23 @@ import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.components.category.CategoryIcon
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
+import com.example.financetracker.feature.analytics.R
 import com.example.financetracker.feature.analytics.presentation.model.BudgetLimitItemUi
 import com.example.financetracker.feature.analytics.presentation.model.BudgetLimitStatus
 
 /**
- * Секция «Лимиты бюджета» со светофором и опциональным баннером превышения
- * stateless-компонент; первым опциональным параметром идёт modifier: Modifier = Modifier
+ * Секция «Лимиты бюджета» на экране аналитики.
+ *
+ * Отображает список наиболее критичных лимитов со шкалой прогресса и статусами исполнения
+ * (светофор: ОК, Внимание, Превышен). При наличии перерасхода сверху секции может
+ * отображаться Alert-баннер.
+ *
+ * @param items Список UI-моделей лимитов для отображения. Если пуст — секция не отрисовывается.
+ * @param onLimitClick Вызывается при нажатии на карточку конкретного лимита (передача `categoryId`).
+ * @param onOpenAllLimitsClick Вызывается при нажатии на кнопку "Все лимиты" в заголовке секции.
+ * @param modifier Модификатор контейнера.
+ * @param exceededAlertText Текст предупреждения о превышении (например, "Кафе и рестораны: лимит превышен на 450 ₽"). Если `null`, баннер скрыт.
+ * @param sectionTitle Заголовок секции, по умолчанию "Лимиты бюджета".
  */
 @Composable
 fun AnalyticsBudgetLimitsSection(
@@ -47,8 +59,11 @@ fun AnalyticsBudgetLimitsSection(
     onOpenAllLimitsClick: () -> Unit,
     modifier: Modifier = Modifier,
     exceededAlertText: String? = null,
-    sectionTitle: String = "Лимиты бюджета",
+    sectionTitle: String = stringResource(R.string.analytics_limits_title),
 ) {
+    // Если элементов списка нет — не рисуем пустую карточку лимитов
+    if (items.isEmpty()) return
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -69,7 +84,7 @@ fun AnalyticsBudgetLimitsSection(
                 color = MaterialTheme.colorScheme.onBackground
             )
             Text(
-                text = "Все лимиты",
+                text = stringResource(R.string.analytics_limits_all),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
@@ -111,9 +126,6 @@ fun AnalyticsBudgetLimitsSection(
             }
         }
 
-        // Если элементов списка нет — не рисуем пустую карточку лимитов
-        if (items.isEmpty()) return
-
         // карточка лимитов — Surface (RoundedCornerShape(22.dp)), строки разделены HorizontalDivider
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -140,22 +152,28 @@ fun AnalyticsBudgetLimitsSection(
 }
 
 /**
- * Одна строка лимита категории со светофором, шкалой прогресса и статусом.
+ * Одна строка лимита категории (элемент списка [AnalyticsBudgetLimitsSection]).
+ *
+ * Отображает иконку категории, название, процент израсходованного лимита, 
+ * цветовой индикатор-светофор прогресса (зелёный/жёлтый/красный), и 
+ * текстовое описание оставшегося или превышенного лимита.
+ *
+ * @param item UI-модель данных для текущего лимита бюджета.
+ * @param onClick Вызывается при нажатии на строку.
  */
 @Composable
 private fun BudgetLimitRow(
     item: BudgetLimitItemUi,
     onClick: () -> Unit,
 ) {
-    // определение цвета:
-    // OK - MaterialTheme.appColors.income
-    // WARNING - MaterialTheme.appColors.warn
-    // EXCEEDED - MaterialTheme.colorScheme.error
     val statusColor: Color = when (item.status) {
         BudgetLimitStatus.OK -> MaterialTheme.appColors.income
         BudgetLimitStatus.WARNING -> MaterialTheme.appColors.warn
         BudgetLimitStatus.EXCEEDED -> MaterialTheme.colorScheme.error
     }
+
+    // Защита от NaN / Infinity
+    val safeProgress = if (item.progress.isFinite()) item.progress.coerceIn(0f, 1f) else 0f
 
     Row(
         modifier = Modifier
@@ -165,15 +183,12 @@ private fun BudgetLimitRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // в каждой строке CategoryIcon(iconRes = item.iconRes, size = 38.dp)
         CategoryIcon(
             iconRes = item.iconRes,
             size = 38.dp
         )
 
         Column(modifier = Modifier.weight(1f)) {
-            // верхняя строка — item.name (maxLines = 1, overflow = TextOverflow.Ellipsis)
-            // + справа "${item.percent}%" цветом светофора (FontWeight.Bold)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -200,8 +215,6 @@ private fun BudgetLimitRow(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // средняя строка — полоса прогресса высотой 6.dp (CircleShape),
-            // ширина заполнения item.progress.coerceIn(0f, 1f), цвет светофора
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -211,7 +224,7 @@ private fun BudgetLimitRow(
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(item.progress.coerceIn(0f, 1f))
+                        .fillMaxWidth(safeProgress)
                         .fillMaxHeight()
                         .clip(CircleShape)
                         .background(statusColor)
@@ -220,8 +233,6 @@ private fun BudgetLimitRow(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // нижняя строка — слева "${item.spentText} из ${item.limitText}" (onSurfaceVariant),
-            // справа item.statusText (при OK цветом onSurfaceVariant, при WARNING/EXCEEDED цветом статуса и FontWeight.SemiBold)
             val isAttentionStatus = item.status == BudgetLimitStatus.WARNING ||
                     item.status == BudgetLimitStatus.EXCEEDED
             val statusTextColor = if (isAttentionStatus) {
@@ -241,7 +252,7 @@ private fun BudgetLimitRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "${item.spentText} из ${item.limitText}",
+                    text = stringResource(R.string.analytics_limits_spent_of, item.spentText, item.limitText),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -261,7 +272,6 @@ private fun BudgetLimitRow(
     }
 }
 
-// @Preview — светлая тема: с alert-баннером и всеми 3 статусами (EXCEEDED 106%, WARNING 84%, OK 47%)
 @Preview(name = "1. Лимиты бюджета (Светлая, баннер и все статусы)", showBackground = true)
 @Composable
 private fun AnalyticsBudgetLimitsLightPreview() {
@@ -314,7 +324,6 @@ private fun AnalyticsBudgetLimitsLightPreview() {
     }
 }
 
-// ТЗ: обязательный @Preview — тёмная тема: без alert-баннера (exceededAlertText = null, все лимиты в норме)
 @Preview(name = "2. Лимиты бюджета (Тёмная, без баннера, всё в норме)", showBackground = true)
 @Composable
 private fun AnalyticsBudgetLimitsDarkPreview() {
