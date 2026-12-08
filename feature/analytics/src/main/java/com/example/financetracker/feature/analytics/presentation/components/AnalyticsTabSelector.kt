@@ -6,23 +6,35 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.components.selector.AppSegmentedControl
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.analytics.presentation.model.AnalyticsTab
 
+/**
+ * Компонент переключения основных вкладок на экране аналитики.
+ *
+ * Оборачивает универсальный [AppSegmentedControl], подготавливая переводы вкладок 
+ * ([AnalyticsTab.labelRes]) для отображения.
+ *
+ * @param selectedTab Текущая выбранная вкладка (например, Расходы, Доходы, Динамика).
+ * @param onTabSelected Вызывается при нажатии на одну из вкладок с передачей нового значения [AnalyticsTab].
+ * @param modifier Модификатор контейнера компонента.
+ */
 @Composable
 fun AnalyticsTabSelector(
     selectedTab: AnalyticsTab,
     onTabSelected: (AnalyticsTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val labels = AnalyticsTab.entries.associateWith { stringResource(it.labelRes) }
     AppSegmentedControl(
         items = remember { AnalyticsTab.entries },
         selectedItem = selectedTab,
         onItemSelected = onTabSelected,
-        label = { it.label },
+        label = { labels[it].orEmpty() },
         modifier = modifier,
     )
 }

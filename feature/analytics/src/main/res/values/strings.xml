@@ -1,0 +1,63 @@
+<resources>
+    <!-- Заголовок и выбор периода -->
+    <string name="analytics_title">Аналитика</string>
+    <string name="analytics_period_week">Неделя</string>
+    <string name="analytics_period_month">Месяц</string>
+    <string name="analytics_period_year">Год</string>
+    <string name="analytics_period_custom">Период</string>
+    <string name="analytics_period_prev_cd">Предыдущий период</string>
+    <string name="analytics_period_next_cd">Следующий период</string>
+    <string name="analytics_period_pick_range_cd">Выбрать диапазон дат</string>
+    <string name="analytics_period_year_format">%1$d год</string>
+    <string name="analytics_date_range_title">Выберите период</string>
+    <string name="analytics_date_range_apply">Применить</string>
+    <string name="analytics_date_range_cancel">Отмена</string>
+
+    <!-- Вкладки -->
+    <string name="analytics_tab_expense">Расходы</string>
+    <string name="analytics_tab_income">Доходы</string>
+    <string name="analytics_tab_dynamics">Динамика</string>
+
+    <!-- Сводка (KPI) -->
+    <string name="analytics_summary_income">Доходы</string>
+    <string name="analytics_summary_expense">Расходы</string>
+    <string name="analytics_summary_balance">Разница</string>
+    <string name="analytics_hidden_amount">•••• ₽</string>
+
+    <!-- Кольцевая диаграмма -->
+    <string name="analytics_donut_expenses_title">Расходы</string>
+    <string name="analytics_donut_incomes_title">Доходы</string>
+    <string name="analytics_donut_percent_of_total">%1$d%% от суммы</string>
+    <string name="analytics_donut_hint">Нажмите на сектор, чтобы выделить категорию</string>
+    <string name="analytics_donut_detail_action">%1$s · Подробнее</string>
+    <string name="analytics_donut_no_categories">Нет категорий</string>
+    <plurals name="analytics_categories_count">
+        <item quantity="one">%d категория</item>
+        <item quantity="few">%d категории</item>
+        <item quantity="many">%d категорий</item>
+        <item quantity="other">%d категорий</item>
+    </plurals>
+
+    <!-- Список категорий -->
+    <string name="analytics_categories_title">Категории</string>
+    <string name="analytics_categories_share_hint">Доля от суммы</string>
+    <string name="analytics_category_uncategorized">Без категории</string>
+
+    <!-- Лимиты бюджета -->
+    <string name="analytics_limits_title">Лимиты бюджета</string>
+    <string name="analytics_limits_all">Все лимиты</string>
+    <string name="analytics_limits_spent_of">%1$s из %2$s</string>
+    <string name="analytics_limits_remaining">Осталось %1$s</string>
+    <string name="analytics_limits_exceeded_by">Превышен на %1$s</string>
+    <string name="analytics_limits_alert_single">%1$s: лимит превышен на %2$s</string>
+    <string name="analytics_limits_alert_multiple">%1$s: лимит превышен на %2$s (+ ещё %3$d)</string>
+
+    <!-- Динамика и пустые состояния -->
+    <string name="analytics_dynamics_title">Раздел «Динамика» в разработке</string>
+    <string name="analytics_dynamics_description">Скоро здесь появится интерактивный график расходов и доходов по дням и месяцам с масштабированием.</string>
+    <string name="analytics_empty_operations_title">За этот период нет операций</string>
+    <string name="analytics_empty_operations_description">Выберите другой интервал дат или добавьте первую операцию, чтобы увидеть аналитику.</string>
+    <string name="analytics_empty_limits_title">Лимиты бюджета не заданы</string>
+    <string name="analytics_empty_limits_description">Установите месячные лимиты по категориям, чтобы отслеживать перерасход и остаток средств.</string>
+    <string name="analytics_empty_limits_action">Настроить лимиты</string>
+</resources>

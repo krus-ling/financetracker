@@ -25,8 +25,18 @@ import com.example.financetracker.core.uikit.components.icon.AppCircleIcon
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 
 /**
- * Универсальная карточка пустого состояния (для периода без операций или отсутствующих лимитов)
- * stateless-компонент; первым опциональным параметром идёт modifier: Modifier = Modifier
+ * Универсальная карточка-заглушка "Пустое состояние" (Empty State).
+ *
+ * Используется на экране аналитики (и в других местах) для отображения ситуаций, 
+ * когда нет данных: например, нет операций за выбранный период или не заданы лимиты бюджета.
+ * Может опционально отображать кнопку действия для исправления ситуации.
+ *
+ * @param icon Векторная иконка, которая будет отображаться в центре круглого фона.
+ * @param title Главный заголовок заглушки (например, "Нет операций").
+ * @param description Подробное описание причины пустого состояния.
+ * @param modifier Модификатор контейнера карточки.
+ * @param actionLabel Текст опциональной кнопки действия.
+ * @param onActionClick Колбэк нажатия на опциональную кнопку действия. Если `actionLabel` или этот колбэк равны `null`, кнопка не отображается.
  */
 @Composable
 fun AnalyticsEmptyStateCard(
@@ -37,8 +47,6 @@ fun AnalyticsEmptyStateCard(
     actionLabel: String? = null,
     onActionClick: (() -> Unit)? = null,
 ) {
-    // карточка Surface (RoundedCornerShape(22.dp), surface, отступы 24.dp),
-    // центрированная Column(horizontalAlignment = Alignment.CenterHorizontally)
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
@@ -52,8 +60,6 @@ fun AnalyticsEmptyStateCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // круглая иконка через AppCircleIcon из :core:uikit
-            // (size = 52.dp, backgroundColor = primaryContainer, iconTint = primary)
             AppCircleIcon(
                 icon = icon,
                 backgroundColor = MaterialTheme.colorScheme.primaryContainer,
@@ -61,7 +67,6 @@ fun AnalyticsEmptyStateCard(
                 size = 52.dp
             )
 
-            // заголовок title (titleMedium, SemiBold, TextAlign.Center)
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
@@ -70,7 +75,6 @@ fun AnalyticsEmptyStateCard(
                 textAlign = TextAlign.Center
             )
 
-            // описание description (bodyMedium, onSurfaceVariant, TextAlign.Center)
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodyMedium,
@@ -78,8 +82,7 @@ fun AnalyticsEmptyStateCard(
                 textAlign = TextAlign.Center
             )
 
-            // если actionLabel != null && onActionClick != null — показать AppSecondaryButton
-            if (actionLabel != null && onActionClick != null) {
+            if ((actionLabel != null) && (onActionClick != null)) {
                 AppSecondaryButton(
                     text = actionLabel,
                     onClick = onActionClick,
@@ -90,7 +93,6 @@ fun AnalyticsEmptyStateCard(
     }
 }
 
-// сценарий 1 (светлая тема) — "За этот период нет операций" без кнопки
 @Preview(name = "1. Пустое состояние — Нет операций (Светлая)", showBackground = true)
 @Composable
 private fun AnalyticsEmptyStateNoOperationsLightPreview() {
@@ -108,7 +110,6 @@ private fun AnalyticsEmptyStateNoOperationsLightPreview() {
     }
 }
 
-// сценарий 2 (тёмная тема) — "Лимиты бюджета не заданы" с кнопкой "Настроить лимиты"
 @Preview(name = "2. Пустое состояние — Нет лимитов (Тёмная)", showBackground = true)
 @Composable
 private fun AnalyticsEmptyStateNoLimitsDarkPreview() {

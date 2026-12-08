@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -41,7 +42,9 @@ import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.navigation.ScreenKey
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
-import com.example.financetracker.feature.analytics.AnalyticsScreen
+import com.example.financetracker.feature.analytics.presentation.AnalyticsScreen
+import com.example.financetracker.feature.analytics.presentation.AnalyticsScreenContent
+import com.example.financetracker.feature.analytics.presentation.AnalyticsUiState
 import com.example.financetracker.feature.home.domain.model.ParsedTransactionDraft
 import com.example.financetracker.feature.home.presentation.accountdetail.AccountDetailScreen
 import com.example.financetracker.feature.home.presentation.home.HomeScreenContent
@@ -55,6 +58,7 @@ import com.example.financetracker.feature.profile.presentation.profile.ProfileSc
 import com.example.financetracker.feature.profile.presentation.trash.TrashScreen
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+import java.time.LocalDate
 
 @Composable
 fun MainScaffold(
@@ -109,6 +113,13 @@ fun MainScaffold(
         },
         onClearError = {
             homeViewModel.clearError()
+        },
+        analyticsContent = { padding, isBalanceHidden, onOpenCategories ->
+            AnalyticsScreen(
+                contentPadding = padding,
+                isBalanceHidden = isBalanceHidden,
+                onOpenCategories = onOpenCategories
+            )
         }
     )
 }
@@ -128,6 +139,21 @@ fun MainScaffoldContent(
     onLearnFromFastInput: (String, String?, String?, Boolean, Boolean) -> Unit = { _, _, _, _, _ -> },
     onParseFastInput: (suspend (text: String, defaultAccountId: String?) -> ParsedTransactionDraft)? = null,
     onToggleBalanceVisibility: () -> Unit = {},
+    analyticsContent: @Composable (
+        contentPadding: PaddingValues,
+        isBalanceHidden: Boolean,
+        onOpenCategories: () -> Unit
+    ) -> Unit = { padding, isBalanceHidden, _ ->
+        AnalyticsScreenContent(
+            uiState = AnalyticsUiState(
+                periodStartDate = LocalDate.of(2026, 5, 1),
+                periodEndDate = LocalDate.of(2026, 5, 31),
+                isLoading = false,
+            ),
+            isBalanceHidden = isBalanceHidden,
+            contentPadding = padding,
+        )
+    },
     onClearError: () -> Unit = {}
 ) {
 
@@ -207,6 +233,7 @@ fun MainScaffoldContent(
                     },
                     onTransactionClick = { editingTransaction = it },
                     onToggleBalanceVisibility = onToggleBalanceVisibility,
+                    analyticsContent = analyticsContent,
                 )
             }
 
@@ -331,6 +358,11 @@ private fun MainTabsContent(
     onAddTransactionClick: () -> Unit,
     onTransactionClick: (Transaction) -> Unit,
     onToggleBalanceVisibility: () -> Unit,
+    analyticsContent: @Composable (
+        contentPadding: PaddingValues,
+        isBalanceHidden: Boolean,
+        onOpenCategories: () -> Unit,
+    ) -> Unit,
 ) {
     // Пейджер для горизонтального свайпа между тремя вкладками
     val pagerState = rememberPagerState(
@@ -401,8 +433,10 @@ private fun MainTabsContent(
                     onToggleBalanceVisibility = onToggleBalanceVisibility,
                 )
 
-                1 -> AnalyticsScreen(
-                    Modifier.padding(innerPadding)
+                1 -> analyticsContent(
+                    innerPadding,
+                    homeUiState.isBalanceHidden,
+                    onOpenCategories
                 )
 
                 2 -> ProfileScreen(

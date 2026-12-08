@@ -3,6 +3,7 @@ package com.example.financetracker
 import android.app.Application
 import com.example.financetracker.core.database.di.databaseModule
 import com.example.financetracker.di.dispatchersModule
+import com.example.financetracker.feature.analytics.di.analyticsModule
 import com.example.financetracker.feature.home.di.homeModule
 import com.example.financetracker.feature.profile.di.profileModule
 import org.koin.android.ext.koin.androidContext
@@ -22,6 +23,7 @@ class FinanceApp : Application() {
                 homeModule,
                 dispatchersModule,
                 profileModule,
+                analyticsModule
             )
         }
     }
