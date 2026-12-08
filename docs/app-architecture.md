@@ -73,8 +73,8 @@
    - верхний уровень — `HorizontalPager` (3 вкладки `NavTab`: Главная, Аналитика, Профиль) с `BottomNavBar` и `BackHandler` на вкладках ≠ Главная;
    - детальные экраны — Navigation 3 (`rememberNavBackStack(ScreenKey.Home)` + `NavDisplay` + `NavigationTransitions`).
 2. **Модальные шторки и цепочка создания счёта:**
-   - в корне управляются `QuickAddTransactionSheet`, `EditTransactionSheet` и `AddAccount`;
-   - при создании нового счёта из шторки добавления операции `MainScaffold` бесшовно переключает пользователя между `QuickAddTransactionSheet` и `AddAccount` с сохранением контекста.
+   - в корне управляются `QuickAddTransactionSheet`, `EditTransactionSheet` и `AddAccountBottomSheet`;
+   - при создании нового счёта из шторки добавления операции `MainScaffold` бесшовно переключает пользователя между `QuickAddTransactionSheet` и `AddAccountBottomSheet` с сохранением контекста.
 
 ---
 

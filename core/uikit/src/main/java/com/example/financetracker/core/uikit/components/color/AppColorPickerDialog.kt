@@ -59,7 +59,7 @@ import com.example.financetracker.core.uikit.components.button.AppPrimaryButton
 import com.example.financetracker.core.uikit.components.button.AppSecondaryButton
 import com.example.financetracker.core.uikit.components.icon.AppCircleIcon
 import com.example.financetracker.core.uikit.components.input.AppTextField
-import com.example.financetracker.core.uikit.components.transaction.AppSegmentedControl
+import com.example.financetracker.core.uikit.components.selector.AppSegmentedControl
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import java.util.Locale
 

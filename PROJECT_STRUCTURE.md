@@ -172,7 +172,7 @@ Features are strictly isolated horizontally and do **not** depend on each other 
 - `AccountDetailScreen.kt`: Account balance card (default/trash badges, balance visibility toggle), action buttons, monthly summary, paginated account operations, editing and soft-deletion.
 - `HomeViewModel.kt`: Orchestrates reactive `HomeUiState` across repositories, pagination, ONNX warm-up, and session-scoped balance visibility via `SavedStateHandle` (shared across `HomeScreen` and `AccountDetailScreen`).
 - `domain/` & `data/ai/`: 7-stage offline `FastTransactionParser`, `RussianStemmer`, adaptive keyword/alias matchers, and ONNX `OnDeviceBertEmbedder` (`rubert-mini-retriever`).
-- `components/sheet/`: `QuickAddTransactionSheet`, `EditTransactionSheet`, `AddAccount` (with DejaVu deleted-account recovery), `EditAccountBottomSheet`.
+- `components/sheet/`: `QuickAddTransactionSheet`, `EditTransactionSheet`, `AddAccountBottomSheet` (with DejaVu deleted-account recovery), `EditAccountBottomSheet`.
 
 ### 4.2 `:feature:analytics`
 - `AnalyticsScreen.kt`: Placeholder screen for the Analytics tab; interactive charts and category/budget analytics will be built here in Iteration 7 with its own `AnalyticsViewModel`.
@@ -191,7 +191,7 @@ Features are strictly isolated horizontally and do **not** depend on each other 
 - **`navigation/MainScaffold.kt`**: Root orchestrator:
   - Hosts `HorizontalPager` with 3 tabs (`NavTab`) and `BottomNavBar`.
   - Hosts Navigation 3 `NavDisplay` (`NavigationTransitions`) for detailed screens (`AccountDetail`, `Categories`, `Trash`).
-  - Coordinates modal bottom sheets (`QuickAddTransactionSheet`, `AddAccount`, `EditTransactionSheet`).
+  - Coordinates modal bottom sheets (`QuickAddTransactionSheet`, `AddAccountBottomSheet`, `EditTransactionSheet`).
 - **`navigation/BottomNavBar.kt`**: Material 3 bottom navigation bar.
 
 ---
