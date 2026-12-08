@@ -68,8 +68,6 @@ fun AnalyticsBudgetLimitsSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // заголовок секции — слева sectionTitle (titleMedium, SemiBold),
-        // справа кликабельная текстовая кнопка "Все лимиты" (MaterialTheme.colorScheme.primary, onOpenAllLimitsClick)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -95,10 +93,7 @@ fun AnalyticsBudgetLimitsSection(
             )
         }
 
-        // alert-баннер превышения отображается только если !exceededAlertText.isNullOrBlank()
         if (!exceededAlertText.isNullOrBlank()) {
-            // Surface (RoundedCornerShape(16.dp), фон MaterialTheme.colorScheme.errorContainer,
-            // текст/иконка MaterialTheme.colorScheme.onErrorContainer / error)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -126,7 +121,6 @@ fun AnalyticsBudgetLimitsSection(
             }
         }
 
-        // карточка лимитов — Surface (RoundedCornerShape(22.dp)), строки разделены HorizontalDivider
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(22.dp),

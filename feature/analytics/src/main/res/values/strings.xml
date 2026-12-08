@@ -8,6 +8,7 @@
     <string name="analytics_period_prev_cd">Предыдущий период</string>
     <string name="analytics_period_next_cd">Следующий период</string>
     <string name="analytics_period_pick_range_cd">Выбрать диапазон дат</string>
+    <string name="analytics_period_year_format">%1$d год</string>
     <string name="analytics_date_range_title">Выберите период</string>
     <string name="analytics_date_range_apply">Применить</string>
     <string name="analytics_date_range_cancel">Отмена</string>
@@ -24,8 +25,8 @@
     <string name="analytics_hidden_amount">•••• ₽</string>
 
     <!-- Кольцевая диаграмма -->
-    <string name="analytics_donut_expenses_title">Расходы за период</string>
-    <string name="analytics_donut_incomes_title">Доходы за период</string>
+    <string name="analytics_donut_expenses_title">Расходы</string>
+    <string name="analytics_donut_incomes_title">Доходы</string>
     <string name="analytics_donut_percent_of_total">%1$d%% от суммы</string>
     <string name="analytics_donut_hint">Нажмите на сектор, чтобы выделить категорию</string>
     <string name="analytics_donut_detail_action">%1$s · Подробнее</string>
