@@ -45,6 +45,8 @@ import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.analytics.presentation.AnalyticsScreen
 import com.example.financetracker.feature.analytics.presentation.AnalyticsScreenContent
 import com.example.financetracker.feature.analytics.presentation.AnalyticsUiState
+import com.example.financetracker.feature.analytics.presentation.categorydetail.CategoryAnalyticsScreen
+import com.example.financetracker.feature.analytics.presentation.model.AnalyticsPeriodType
 import com.example.financetracker.feature.home.domain.model.ParsedTransactionDraft
 import com.example.financetracker.feature.home.presentation.accountdetail.AccountDetailScreen
 import com.example.financetracker.feature.home.presentation.home.HomeScreenContent
@@ -59,6 +61,13 @@ import com.example.financetracker.feature.profile.presentation.trash.TrashScreen
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import java.time.LocalDate
+
+internal typealias OnOpenCategoryDetail = (
+    categoryId: String,
+    periodType: AnalyticsPeriodType,
+    startDate: LocalDate,
+    endDate: LocalDate,
+) -> Unit
 
 @Composable
 fun MainScaffold(
@@ -114,18 +123,19 @@ fun MainScaffold(
         onClearError = {
             homeViewModel.clearError()
         },
-        analyticsContent = { padding, isBalanceHidden, onOpenCategories ->
+        analyticsContent = { padding, isBalanceHidden, onOpenCategories, onOpenCategoryDetail ->
             AnalyticsScreen(
                 contentPadding = padding,
                 isBalanceHidden = isBalanceHidden,
-                onOpenCategories = onOpenCategories
+                onOpenCategories = onOpenCategories,
+                onOpenCategoryDetail = onOpenCategoryDetail
             )
-        }
+        },
     )
 }
 
 @Composable
-fun MainScaffoldContent(
+internal fun MainScaffoldContent(
     homeUiState: HomeUiState,
     onAddTransaction: (Money, String?, String, String?, TransactionType, String, Long) -> Unit,
     onCreateAccount: (String, Money, Boolean, AccountType) -> Unit = { _, _, _, _ -> },
@@ -142,8 +152,9 @@ fun MainScaffoldContent(
     analyticsContent: @Composable (
         contentPadding: PaddingValues,
         isBalanceHidden: Boolean,
-        onOpenCategories: () -> Unit
-    ) -> Unit = { padding, isBalanceHidden, _ ->
+        onOpenCategories: () -> Unit,
+        onOpenCategoryDetail: OnOpenCategoryDetail,
+    ) -> Unit = { padding, isBalanceHidden, _, _ ->
         AnalyticsScreenContent(
             uiState = AnalyticsUiState(
                 periodStartDate = LocalDate.of(2026, 5, 1),
@@ -226,6 +237,16 @@ fun MainScaffoldContent(
                     onOpenTrash = {
                         navigateTo(ScreenKey.Trash)
                     },
+                    onOpenCategoryDetail = { categoryId, periodType, startDate, endDate ->
+                        navigateTo(
+                            ScreenKey.CategoryAnalytics(
+                                categoryId = categoryId,
+                                periodTypeName = periodType.name,
+                                startEpochDay = startDate.toEpochDay(),
+                                endEpochDay = endDate.toEpochDay(),
+                            )
+                        )
+                    },
                     onAddTransactionClick = {
                         quickAddType = TransactionType.EXPENSE
                         quickAddAccountId = null
@@ -257,6 +278,20 @@ fun MainScaffoldContent(
             is ScreenKey.Categories -> NavEntry(key) {
                 CategoriesScreen(
                     onBack = { popScreen(key) },
+                )
+            }
+
+            is ScreenKey.CategoryAnalytics -> NavEntry(key) {
+                val periodType = AnalyticsPeriodType.entries
+                    .find { it.name == key.periodTypeName } ?: AnalyticsPeriodType.MONTH
+                CategoryAnalyticsScreen(
+                    categoryId = key.categoryId,
+                    periodType = periodType,
+                    periodStartDate = LocalDate.ofEpochDay(key.startEpochDay),
+                    periodEndDate = LocalDate.ofEpochDay(key.endEpochDay),
+                    isBalanceHidden = currentHomeUiState.isBalanceHidden,
+                    onBack = { popScreen(key) },
+                    onTransactionClick = { editingTransaction = it }
                 )
             }
 
@@ -355,6 +390,7 @@ private fun MainTabsContent(
     onClearError: () -> Unit,
     onOpenCategories: () -> Unit,
     onOpenTrash: () -> Unit,
+    onOpenCategoryDetail: OnOpenCategoryDetail,
     onAddTransactionClick: () -> Unit,
     onTransactionClick: (Transaction) -> Unit,
     onToggleBalanceVisibility: () -> Unit,
@@ -362,6 +398,7 @@ private fun MainTabsContent(
         contentPadding: PaddingValues,
         isBalanceHidden: Boolean,
         onOpenCategories: () -> Unit,
+        onOpenCategoryDetail: OnOpenCategoryDetail,
     ) -> Unit,
 ) {
     // Пейджер для горизонтального свайпа между тремя вкладками
@@ -436,7 +473,8 @@ private fun MainTabsContent(
                 1 -> analyticsContent(
                     innerPadding,
                     homeUiState.isBalanceHidden,
-                    onOpenCategories
+                    onOpenCategories,
+                    onOpenCategoryDetail,
                 )
 
                 2 -> ProfileScreen(
