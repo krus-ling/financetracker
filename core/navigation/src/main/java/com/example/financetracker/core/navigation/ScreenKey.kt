@@ -17,4 +17,12 @@ sealed interface ScreenKey : NavKey {
 
     @Serializable
     data object Trash : ScreenKey
+
+    @Serializable
+    data class CategoryAnalytics(
+        val categoryId: String,
+        val periodTypeName: String,
+        val startEpochDay: Long,
+        val endEpochDay: Long,
+    ) : ScreenKey
 }

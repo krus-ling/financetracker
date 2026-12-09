@@ -64,7 +64,8 @@ import java.time.ZoneOffset
  * @param contentPadding Отступы содержимого (например, с учётом системных баров или `BottomBar`).
  * @param isBalanceHidden Флаг скрытия денежных сумм в интерфейсе.
  * @param onOpenCategories Вызывается при переходе на экран управления категориями и лимитами.
- * @param onOpenCategoryDetail Вызывается при переходе к деталям конкретной категории с передачей её `categoryId`.
+ * @param onOpenCategoryDetail Вызывается при переходе к деталям категории с передачей
+ *   `categoryId`, типа периода и границ интервала (`startDate`, `endDate`).
  * @param viewModel Экземпляр [AnalyticsViewModel], предоставляемый Koin.
  */
 @Composable
@@ -73,7 +74,12 @@ fun AnalyticsScreen(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     isBalanceHidden: Boolean = false,
     onOpenCategories: () -> Unit = {},
-    onOpenCategoryDetail: (String) -> Unit = {},
+    onOpenCategoryDetail: (
+        categoryId: String,
+        periodType: AnalyticsPeriodType,
+        startDate: LocalDate,
+        endDate: LocalDate,
+    ) -> Unit = { _, _, _, _ -> },
     viewModel: AnalyticsViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -112,7 +118,7 @@ fun AnalyticsScreen(
  * @param onTabSelected Вызывается при переключении вкладки (`Расходы` / `Доходы` / `Динамика`).
  * @param onSegmentClick Вызывается при выборе или снятии выделения сектора диаграммы.
  * @param onOpenCategories Вызывается при переходе к управлению всеми лимитами/категориями.
- * @param onOpenCategoryDetail Вызывается при переходе к деталям конкретной категории с передачей её `categoryId`.
+ * @param onOpenCategoryDetail Вызывается при переходе к деталям категории с передачей
  */
 @Composable
 fun AnalyticsScreenContent(
@@ -127,7 +133,12 @@ fun AnalyticsScreenContent(
     onTabSelected: (AnalyticsTab) -> Unit = {},
     onSegmentClick: (String?) -> Unit = {},
     onOpenCategories: () -> Unit = {},
-    onOpenCategoryDetail: (String) -> Unit = {}
+    onOpenCategoryDetail: (
+        categoryId: String,
+        periodType: AnalyticsPeriodType,
+        startDate: LocalDate,
+        endDate: LocalDate,
+    ) -> Unit = { _, _, _, _ -> },
 ) {
     var showDateRangePicker by rememberSaveable { mutableStateOf(false) }
 
@@ -233,7 +244,12 @@ fun AnalyticsScreenContent(
 
                 val openDetailIfValid: (String) -> Unit = { categoryId ->
                     if (categoryId != AnalyticsViewModel.UNCATEGORIZED_ID) {
-                        onOpenCategoryDetail(categoryId)
+                        onOpenCategoryDetail(
+                            categoryId,
+                            uiState.periodType,
+                            uiState.periodStartDate,
+                            uiState.periodEndDate,
+                        )
                     }
                 }
 
@@ -283,7 +299,7 @@ fun AnalyticsScreenContent(
                             item(key = "limits") {
                                 AnalyticsBudgetLimitsSection(
                                     items = budgetLimitItems,
-                                    onLimitClick = onOpenCategoryDetail,
+                                    onLimitClick = openDetailIfValid,
                                     onOpenAllLimitsClick = onOpenCategories,
                                     exceededAlertText = exceededAlertText,
                                 )

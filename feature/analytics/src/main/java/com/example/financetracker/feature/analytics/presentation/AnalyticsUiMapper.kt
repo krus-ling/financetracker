@@ -18,7 +18,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-
 private val RuLocale: Locale = Locale.forLanguageTag("ru")
 
 private val MonthYearFormatter = DateTimeFormatter.ofPattern("LLLL yyyy", RuLocale)
@@ -45,7 +44,6 @@ fun formatPeriodTitle(
     currentYear: Int = LocalDate.now().year,
 ): String {
     return when (type) {
-
         AnalyticsPeriodType.MONTH ->
             startDate.format(MonthYearFormatter).replaceFirstChar { it.titlecase(RuLocale) }
 
@@ -172,6 +170,39 @@ fun AnalyticsUiState.toCategoryBreakdownItems(isBalanceHidden: Boolean): List<Ca
     }
 }
 
+/**
+ * Преобразует [BudgetLimitProgress] в UI-модель элемента лимита бюджета [BudgetLimitItemUi].
+ *
+ * @param isBalanceHidden Признак скрытия сумм.
+ * @return Модель [BudgetLimitItemUi] с подставленными строковыми ресурсами статусов.
+ */
+@Composable
+fun BudgetLimitProgress.toBudgetLimitItemUi(isBalanceHidden: Boolean): BudgetLimitItemUi {
+    val hiddenPlaceholder = stringResource(R.string.analytics_hidden_amount)
+    val statusText = if (remaining.isNegative) {
+        stringResource(
+            R.string.analytics_limits_exceeded_by,
+            formatMoneyText(remaining.abs(), isBalanceHidden, hiddenPlaceholder),
+        )
+    } else {
+        stringResource(
+            R.string.analytics_limits_remaining,
+            formatMoneyText(remaining, isBalanceHidden, hiddenPlaceholder),
+        )
+    }
+    return BudgetLimitItemUi(
+        categoryId = categoryId,
+        name = name,
+        iconRes = iconRes,
+        spentText = formatMoneyText(spent, isBalanceHidden, hiddenPlaceholder),
+        limitText = formatMoneyText(limit, isBalanceHidden, hiddenPlaceholder),
+        percent = percent,
+        progress = progress,
+        status = status,
+        statusText = statusText,
+    )
+}
+
 /** Преобразует [AnalyticsUiState.budgetLimits] в строки секции лимитов [BudgetLimitItemUi].
  *
  * @param isBalanceHidden Признак скрытия сумм.
@@ -179,31 +210,7 @@ fun AnalyticsUiState.toCategoryBreakdownItems(isBalanceHidden: Boolean): List<Ca
  */
 @Composable
 fun AnalyticsUiState.toBudgetLimitItems(isBalanceHidden: Boolean): List<BudgetLimitItemUi> {
-    val hiddenPlaceholder = stringResource(R.string.analytics_hidden_amount)
-    return budgetLimits.map { item ->
-        val statusText = if (item.remaining.isNegative) {
-            stringResource(
-                R.string.analytics_limits_exceeded_by,
-                formatMoneyText(item.remaining.abs(), isBalanceHidden, hiddenPlaceholder),
-            )
-        } else {
-            stringResource(
-                R.string.analytics_limits_remaining,
-                formatMoneyText(item.remaining, isBalanceHidden, hiddenPlaceholder),
-            )
-        }
-        BudgetLimitItemUi(
-            categoryId = item.categoryId,
-            name = item.name,
-            iconRes = item.iconRes,
-            spentText = formatMoneyText(item.spent, isBalanceHidden, hiddenPlaceholder),
-            limitText = formatMoneyText(item.limit, isBalanceHidden, hiddenPlaceholder),
-            percent = item.percent,
-            progress = item.progress,
-            status = item.status,
-            statusText = statusText,
-        )
-    }
+    return budgetLimits.map { it.toBudgetLimitItemUi(isBalanceHidden) }
 }
 
 /** Формирует текст alert-баннера при превышении одного или нескольких лимитов бюджета, либо `null`.
