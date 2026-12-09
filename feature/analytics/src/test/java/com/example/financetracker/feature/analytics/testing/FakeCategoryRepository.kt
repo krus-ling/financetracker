@@ -13,6 +13,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class FakeCategoryRepository : CategoryRepository {
     private val categoriesFlow = MutableStateFlow<List<Category>>(emptyList())
 
+    /** Исключение, выбрасываемое при следующем вызове мутирующего метода в тестах. */
+    var exceptionToThrow: Throwable? = null
+
     /** Обновляет список категорий в реактивном потоке [getAllCategories]. */
     fun setCategories(list: List<Category>) {
         categoriesFlow.value = list
@@ -50,6 +53,7 @@ class FakeCategoryRepository : CategoryRepository {
     }
 
     override suspend fun updateBudgetLimit(categoryId: String, budgetLimit: Money?) {
+        exceptionToThrow?.let { throw it }
         categoriesFlow.value = categoriesFlow.value.map {
             if (it.id == categoryId) it.copy(budgetLimit = budgetLimit) else it
         }
