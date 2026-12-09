@@ -92,6 +92,18 @@ class FakeTransactionRepository: TransactionRepository {
         }
     }
 
+    override fun observeTransactionsByCategoryIdByRange(
+        categoryId: String,
+        startTime: Long,
+        endTime: Long
+    ): Flow<List<Transaction>> {
+        return transactionsFlow.map { list ->
+            list
+                .filter { !it.isDeleted && it.categoryId == categoryId && it.dateTime in startTime..<endTime }
+                .sortedByDescending { it.dateTime }
+        }
+    }
+
     override fun observeTransactionsInRange(
         startTime: Long,
         endTime: Long

@@ -8,39 +8,53 @@ import androidx.room.Update
 import com.example.financetracker.core.database.entity.TransactionEntity
 import kotlinx.coroutines.flow.Flow
 
+/**
+ * Кортеж для агрегации доходов и расходов в SQL-запросах.
+ *
+ * @property income Сумма доходов в минимальных единицах (копейках).
+ * @property expense Сумма расходов в минимальных единицах (копейках).
+ */
 data class MonthlySummaryTuple(
     val income: Long = 0L,
     val expense: Long = 0L
 )
 
+/**
+ * Data Access Object для работы с таблицей транзакций (`transactions`).
+ */
 @Dao
 interface TransactionDao {
 
-    // Последние операции с лимитом, для гл экрана
+    /** Возвращает не удалённые операции, отсортированные от новых к старым. */
     @Query("SELECT * FROM TRANSACTIONS WHERE isDeleted = 0 ORDER BY dateTime DESC LIMIT :limit")
     fun getRecentTransaction(limit: Int = 10): Flow<List<TransactionEntity>>
 
+    /** Вставляет новую операцию или заменяет существующую при совпадении первичного ключа. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTransaction(transaction: TransactionEntity): Long
 
-    // Мягкое удаление и восстановление связанных операций счёта
+    /** Мягко скрывает все операции счёта при его удалении (`isDeleted = 1`, `deletedAt = NULL`). */
     @Query("UPDATE transactions SET isDeleted = 1 WHERE accountId = :accountId OR targetAccountId = :accountId")
     suspend fun softDeleteTransactionsByAccountId(accountId: Long)
 
-    // Восстанавливает только скрытые со счётом операции
+    /** Восстанавливает операции, скрытые при удалении счёта (`isDeleted = 0`, где `deletedAt IS NULL`). */
     @Query("""
        UPDATE transactions SET isDeleted = 0 WHERE
         (accountId = :accountId OR targetAccountId = :accountId) AND deletedAt IS NULL
     """)
     suspend fun restoreTransactionsByAccountId(accountId: Long)
 
+    /** Разовый выбор операций по конкретному счёту. */
     @Query("""
        SELECT * FROM transactions WHERE (accountId = :accountId OR targetAccountId = :accountId) AND
         deletedAt IS NULL ORDER BY dateTime DESC LIMIT :limit 
     """)
     suspend fun getTransactionsByAccountId(accountId: Long, limit: Int = 10): List<TransactionEntity>
 
-    // Доходы и расходы за период по всем счетам (переводы не учитываются в доходах/расходах)
+    /**
+     * Агрегирует суммы доходов и расходов за период по всем счетам.
+     * Переводы (`TRANSFER`) автоматически исключаются через `CASE WHEN type = ...`.
+     */
     @Query("""
         SELECT
             COALESCE(SUM(CASE WHEN type = 'INCOME' THEN amount ELSE 0 END), 0) AS income,
@@ -51,7 +65,10 @@ interface TransactionDao {
     """)
     fun getMonthlySummary(startTime: Long, endTime: Long): Flow<MonthlySummaryTuple>
 
-    // Доходы и расходы за период для конкретного счёта
+    /**
+     * Агрегирует суммы доходов и расходов за период для одного конкретного счёта.
+     * Учитываются операции, где счёт выступает отправителем (`accountId`) или получателем (`targetAccountId`).
+     */
     @Query("""
         SELECT 
             COALESCE(SUM(CASE WHEN type = 'INCOME' THEN amount ELSE 0 END), 0) AS income,
@@ -63,27 +80,35 @@ interface TransactionDao {
     """)
     fun getMonthlySummaryByAccountId(accountId: Long, startTime: Long, endTime: Long): Flow<MonthlySummaryTuple>
 
+    /** Ищет операцию по первичному ключу. */
     @Query("SELECT * FROM transactions WHERE id = :id LIMIT 1")
     suspend fun getTransactionById(id: Long): TransactionEntity?
 
+    /** Обновляет поля сущности операции. */
     @Update
     suspend fun updateTransaction(transaction: TransactionEntity)
 
+    /** Помещает операцию в корзину с проставлением отметки времени [deletedAt]. */
     @Query("UPDATE transactions SET isDeleted = 1, deletedAt = :deletedAt WHERE id = :id")
     suspend fun softDeleteTransaction(id: Long, deletedAt: Long = System.currentTimeMillis())
 
+    /** Извлекает операцию из корзины со сбросом `deletedAt`. */
     @Query("UPDATE transactions SET isDeleted = 0, deletedAt = NULL WHERE id = :id")
     suspend fun restoreTransaction(id: Long)
 
+    /** Удаляет запись операции из таблицы по ID. */
     @Query("DELETE FROM transactions WHERE id = :id")
     suspend fun deletedTransactionById(id: Long)
 
+    /** Обновляет снимок имени счёта отправителя для исторических записей. */
     @Query("UPDATE transactions SET accountNameSnapshot = :accountName WHERE accountId = :accountId")
     suspend fun saveAccountNameSnapshot(accountId: Long, accountName: String)
 
+    /** Обновляет снимок имени счёта получателя для исторических записей переводов. */
     @Query("UPDATE transactions SET targetAccountNameSnapshot = :accountName WHERE targetAccountId = :accountId")
     suspend fun saveTargetAccountNameSnapshot(accountId: Long, accountName: String)
 
+    /** Безвозвратно удаляет скрытые операции при полном удалении счёта. */
     @Query(
         """
         DELETE FROM transactions
@@ -93,18 +118,22 @@ interface TransactionDao {
     )
     suspend fun deleteHiddenTransactionsByAccountId(accountId: Long)
 
+    /** Полная очистка корзины пользователя от всех удалённых операций. */
     @Query("DELETE FROM transactions WHERE isDeleted = 1 AND deletedAt IS NOT NULL")
     suspend fun purgeAllDeletedTransactions()
 
+    /** Запрашивает поток вручную удалённых пользователем операций для корзины. */
     @Query("SELECT * FROM transactions WHERE isDeleted = 1 AND deletedAt IS NOT NULL ORDER BY deletedAt DESC")
     fun getDeletedTransactions(): Flow<List<TransactionEntity>>
 
+    /** Наблюдает за операциями конкретного счёта в реальном времени. */
     @Query("""
         SELECT * FROM transactions WHERE (accountId = :accountId OR targetAccountId = :accountId) AND
         deletedAt IS NULL ORDER BY dateTime DESC LIMIT :limit
     """)
     fun observeTransactionsByAccountId(accountId: Long, limit: Int = 30): Flow<List<TransactionEntity>>
 
+    /** Наблюдает за не удалёнными операциями в выбранном полуинтервале времени `[startTime, endTime)`. */
     @Query("""
         SELECT * FROM transactions
         WHERE isDeleted = 0
@@ -112,4 +141,18 @@ interface TransactionDao {
         ORDER BY dateTime DESC
     """)
     fun observeTransactionsInRange(startTime: Long, endTime: Long): Flow<List<TransactionEntity>>
+
+    /** Наблюдает за не удалёнными операциями конкретной категории в выбранном полуинтервале времени `[startTime, endTime)`. */
+    @Query("""
+        SELECT * FROM transactions
+        WHERE isDeleted = 0
+          AND categoryId = :categoryId
+          AND dateTime >= :startTime AND dateTime < :endTime
+        ORDER BY dateTime DESC
+    """)
+    fun observeTransactionsByCategoryInRange(
+        categoryId: Long,
+        startTime: Long,
+        endTime: Long,
+    ): Flow<List<TransactionEntity>>
 }

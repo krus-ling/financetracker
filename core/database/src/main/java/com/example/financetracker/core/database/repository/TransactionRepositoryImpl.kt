@@ -174,6 +174,16 @@ class TransactionRepositoryImpl(
             .map { list -> list.map { it.toDomain() } }
     }
 
+    override fun observeTransactionsByCategoryIdByRange(
+        categoryId: String,
+        startTime: Long,
+        endTime: Long
+    ): Flow<List<Transaction>> {
+        val catId = categoryId.toLongOrNull() ?: return flowOf(emptyList())
+        return transactionDao.observeTransactionsByCategoryInRange(catId, startTime, endTime)
+            .map { list -> list.map { it.toDomain() } }
+    }
+
     // Применяет операцию к балансу
     private suspend fun applyBalanceDelta(entity: TransactionEntity, sign: Int) {
         val delta = entity.amount * sign
