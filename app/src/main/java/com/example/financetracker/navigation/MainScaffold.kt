@@ -301,6 +301,7 @@ internal fun MainScaffoldContent(
                     onOpenAccountDetails = { accountId ->
                         navigateTo(ScreenKey.AccountDetail(accountId))
                     },
+                    isBalanceHidden = currentHomeUiState.isBalanceHidden
                 )
             }
 
@@ -361,6 +362,7 @@ internal fun MainScaffoldContent(
             categories = currentHomeUiState.categories,
             deletedAccounts = currentHomeUiState.deletedAccounts,
             accounts = currentHomeUiState.accounts,
+            isBalanceHidden = currentHomeUiState.isBalanceHidden,
         )
     }
 

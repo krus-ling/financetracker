@@ -64,6 +64,7 @@ internal fun DeletedTransactionCard(
     transactionDateText: String? = null,
     onRestore: () -> Unit = {},
     onPurge: () -> Unit = {},
+    isBalanceHidden: Boolean = false
 ) {
     val isAccountPurged = account == null ||
             (transaction.type == TransactionType.TRANSFER && targetAccount == null)
@@ -112,7 +113,8 @@ internal fun DeletedTransactionCard(
                     targetAccount = targetAccount,
                     trailingMode = TransactionTrailingMode.ACCOUNT,
                     onClick = null,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    isAmountHidden = isBalanceHidden,
                 )
 
                 Icon(

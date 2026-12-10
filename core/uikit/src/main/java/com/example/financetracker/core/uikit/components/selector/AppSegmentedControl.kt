@@ -1,11 +1,11 @@
 package com.example.financetracker.core.uikit.components.selector
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -27,21 +27,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.TransactionType
+import com.example.financetracker.core.uikit.R
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 
 /**
- * Универсальный сегментированный переключатель со скользящей пружинной анимацией.
+ * Универсальный сегментированный переключатель со скользящей анимацией плашки.
  *
  * @param items Список вариантов любого типа [T].
  * @param selectedItem Текущий выбранный элемент.
  * @param onItemSelected Колбэк при клике на сегмент.
+ * @param modifier Модификатор контейнера компонента.
+ * @param trackColor Цвет фона подложки трека (по умолчанию [MaterialTheme.colorScheme.surfaceVariant]).
+ * @param indicatorColor Цвет анимируемой скользящей плашки (по умолчанию [MaterialTheme.colorScheme.surface]).
  * @param label Функция маппинга элемента в текстовую подпись.
  */
 @Composable
@@ -50,7 +57,8 @@ fun <T> AppSegmentedControl(
     selectedItem: T,
     onItemSelected: (T) -> Unit,
     modifier: Modifier = Modifier,
-    trackColor: Color = MaterialTheme.colorScheme.secondaryContainer,
+    trackColor: Color = MaterialTheme.colorScheme.surfaceVariant,
+    indicatorColor: Color = MaterialTheme.colorScheme.surface,
     label: (T) -> String = { it.toString() }
 ) {
     if (items.isEmpty()) return
@@ -70,10 +78,7 @@ fun <T> AppSegmentedControl(
         // Анимация движения плашки
         val indicatorOffset by animateDpAsState(
             targetValue = tabWidth * selectedIndex,
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioLowBouncy,
-                stiffness = Spring.StiffnessMediumLow
-            ),
+            animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
             label = "indicatorOffset"
         )
 
@@ -83,8 +88,13 @@ fun <T> AppSegmentedControl(
                 .width(tabWidth)
                 .fillMaxHeight()
                 .offset { IntOffset(x = indicatorOffset.roundToPx(), y = 0) }
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary)
+                .shadow(elevation = 2.dp, shape = CircleShape)
+                .background(indicatorColor, CircleShape)
+                .border(
+                    width = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                    shape = CircleShape
+                )
         )
 
         // Текстовые метки и кликабельные зоны поверх плашки
@@ -97,7 +107,11 @@ fun <T> AppSegmentedControl(
 
                 // Плавное перетекание цвета текста
                 val textColor by animateColorAsState(
-                    targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    targetValue = if (isSelected) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     animationSpec = tween(durationMillis = 200),
                     label = "textColor"
                 )
@@ -119,7 +133,10 @@ fun <T> AppSegmentedControl(
                         text = label(item),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = textColor
+                        color = textColor,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -137,11 +154,15 @@ fun TransactionTypeSelector(
     onTypeSelected: (TransactionType) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val types = remember {
+    val expenseLabel = stringResource(R.string.transaction_type_expense)
+    val incomeLabel = stringResource(R.string.transaction_type_income)
+    val transferLabel = stringResource(R.string.transaction_type_transfer)
+
+    val types = remember(expenseLabel, incomeLabel, transferLabel) {
         listOf(
-            TransactionType.EXPENSE to "Расход",
-            TransactionType.INCOME to "Доход",
-            TransactionType.TRANSFER to "Перевод"
+            TransactionType.EXPENSE to expenseLabel,
+            TransactionType.INCOME to incomeLabel,
+            TransactionType.TRANSFER to transferLabel
         )
     }
     AppSegmentedControl(
@@ -162,10 +183,13 @@ fun CategoryTypeSelector(
     onTypeSelected: (CategoryType) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val types = remember {
+    val expenseLabel = stringResource(R.string.transaction_type_expense)
+    val incomeLabel = stringResource(R.string.transaction_type_income)
+
+    val types = remember(expenseLabel, incomeLabel) {
         listOf(
-            CategoryType.EXPENSE to "Расход",
-            CategoryType.INCOME to "Доход"
+            CategoryType.EXPENSE to expenseLabel,
+            CategoryType.INCOME to incomeLabel
         )
     }
     AppSegmentedControl(

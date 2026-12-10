@@ -106,7 +106,7 @@ fun HomeHeader(
                     if (notificationCount > 0) {
                         Badge(
                             containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
+                            contentColor = MaterialTheme.colorScheme.onError
                         ) {
                             Text(
                                 text = notificationCount.toString(),

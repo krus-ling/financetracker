@@ -175,7 +175,7 @@ internal fun AccountBalanceSection(
                             Icons.Outlined.Visibility
                         },
                         contentDescription = if (isBalanceHidden) "Показать баланс" else "Скрыть баланс",
-                        tint = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
+                        tint = MaterialTheme.appColors.onBrand.copy(alpha = 0.8f)
                     )
                 }
             }
@@ -195,13 +195,13 @@ internal fun AccountBalanceSection(
 private fun DeletedAccountBadge() {
     Surface(
         shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f)
+        color = MaterialTheme.appColors.onBrand.copy(alpha = 0.2f)
     ) {
         Text(
             text = "В корзине",
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onPrimary,
+            color = MaterialTheme.appColors.onBrand,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
         )
     }
@@ -234,7 +234,7 @@ private fun DefaultAccountStarButton(
             tint = if (isDefault) {
                 MaterialTheme.appColors.star
             } else {
-                MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
+                MaterialTheme.appColors.onBrand.copy(alpha = 0.8f)
             },
             modifier = Modifier.size(30.dp)
         )
