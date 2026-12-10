@@ -23,8 +23,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Account
@@ -124,64 +122,39 @@ internal fun CategoryGridSection(
                 HorizontalPager(
                     state = pagerState,
                     verticalAlignment = Alignment.Top,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateContentSize()
                 ) { pageIndex ->
                     val pageRows = pages[pageIndex]
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(CategoryGridSpacing)
                     ) {
-                        repeat(CategoryGridRows) { rowIndex ->
-                            val rowCategories = pageRows.getOrNull(rowIndex).orEmpty()
-                            if (rowCategories.isNotEmpty()) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(CategoryGridSpacing)
-                                ) {
-                                    rowCategories.forEach { category ->
-                                        val isSelected = category.id == selectedCategoryId
-                                        Box(modifier = Modifier.weight(1f)) {
-                                            CategoryIconChip(
-                                                iconRes = category.iconRes,
-                                                title = category.name,
-                                                isSelected = isSelected,
-                                                onClick = {
-                                                    if (isIncome) {
-                                                        onCategoryClick(if (isSelected) null else category.id)
-                                                    } else {
-                                                        onCategoryClick(category.id)
-                                                    }
-                                                }
-                                            )
-                                        }
-                                    }
-                                    repeat(CategoryGridColumns - rowCategories.size) {
-                                        Spacer(modifier = Modifier.weight(1f))
-                                    }
-                                }
-                            } else {
-                                // Сохраняем фиксированную высоту второго ряда без кликов и TalkBack-фокуса
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(CategoryGridSpacing)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .alpha(0f)
-                                            .clearAndSetSemantics {}
-                                    ) {
+                        pageRows.forEach { rowCategories ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(CategoryGridSpacing)
+                            ) {
+                                rowCategories.forEach { category ->
+                                    val isSelected = category.id == selectedCategoryId
+                                    Box(modifier = Modifier.weight(1f)) {
                                         CategoryIconChip(
-                                            iconRes = null,
-                                            title = " ",
-                                            isSelected = false,
-                                            enabled = false,
-                                            onClick = {}
+                                            iconRes = category.iconRes,
+                                            title = category.name,
+                                            isSelected = isSelected,
+                                            onClick = {
+                                                if (isIncome) {
+                                                    onCategoryClick(if (isSelected) null else category.id)
+                                                } else {
+                                                    onCategoryClick(category.id)
+                                                }
+                                            }
                                         )
                                     }
-                                    repeat(CategoryGridColumns - 1) {
-                                        Spacer(modifier = Modifier.weight(1f))
-                                    }
+                                }
+                                repeat(CategoryGridColumns - rowCategories.size) {
+                                    Spacer(modifier = Modifier.weight(1f))
                                 }
                             }
                         }
