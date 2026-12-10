@@ -72,7 +72,8 @@ private fun EditAccountBottomSheetContent(
     onDismiss: () -> Unit,
     onSave: (Account) -> Unit,
     initialName: String = account.name,
-    initialBalance: String = AmountFormatter.formatForInput(account.balance),
+    initialBalance: String = if (account.balance.isZero) "" else
+        AmountFormatter.formatForInput(account.balance),
 ) {
     // Поля формы (сохраняются при повороте экрана)
     var name by rememberSaveable(account.id) { mutableStateOf(initialName) }
@@ -83,7 +84,11 @@ private fun EditAccountBottomSheetContent(
 
     // Валидация и вычисляемые значения
     val validBalance = remember(balance) {
-        balance.toMoneyOrNull()?.takeIf { it.isPositive || it.isZero }
+        if (balance.isBlank()) {
+            Money.ZERO
+        } else {
+            balance.toMoneyOrNull()?.takeIf { it.isPositive || it.isZero }
+        }
     }
     val trimmedName = name.trim()
     val isNameValid = trimmedName.isNotEmpty()
