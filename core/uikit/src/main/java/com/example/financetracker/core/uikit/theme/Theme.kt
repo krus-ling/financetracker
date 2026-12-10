@@ -42,8 +42,8 @@ private val LightColorScheme = lightColorScheme(
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Primary,
-    onPrimary = OnPrimary,
+    primary = PrimaryAccentDark,
+    onPrimary = SurfaceBgDark,
     primaryContainer = PrimaryStrong,
     onPrimaryContainer = PrimarySoft,
 
@@ -116,6 +116,7 @@ data class AppExtendedColors(
     val primaryAccent: Color,
     val primaryTint: Color,
     val star: Color,
+    val brand: Color,
     val onBrand: Color,
 )
 
@@ -129,6 +130,7 @@ private val LightExtendedColors = AppExtendedColors(
     primaryAccent = Primary,
     primaryTint = PrimaryTint,
     star = StarGold,
+    brand = Primary,
     onBrand = OnPrimary
 )
 
@@ -142,6 +144,7 @@ private val DarkExtendedColors = AppExtendedColors(
     primaryAccent = PrimaryAccentDark,
     primaryTint = Primary.copy(alpha = 0.22f),
     star = StarGold,
+    brand = Primary,
     onBrand = OnPrimary,
 )
 

@@ -54,6 +54,7 @@ import com.example.financetracker.core.uikit.components.account.AccountBalanceCa
 import com.example.financetracker.core.uikit.components.account.AddAccountCardItem
 import com.example.financetracker.core.uikit.error.toMessage
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
+import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.core.uikit.util.rememberHalfWidth
 import com.example.financetracker.feature.home.presentation.home.components.HomeAccountCard
 import com.example.financetracker.feature.home.presentation.home.components.HomeHeader
@@ -258,7 +259,7 @@ fun HomeScreenContent(
                                         } else {
                                             "Скрыть баланс"
                                         },
-                                        tint = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
+                                        tint = MaterialTheme.appColors.onBrand.copy(alpha = 0.8f)
                                     )
                                 }
                             },

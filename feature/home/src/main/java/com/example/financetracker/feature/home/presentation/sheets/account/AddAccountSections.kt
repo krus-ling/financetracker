@@ -46,6 +46,7 @@ import com.example.financetracker.core.uikit.components.input.AmountInputField
 import com.example.financetracker.core.uikit.components.input.AppTextField
 import com.example.financetracker.core.uikit.components.transaction.TransactionListRow
 import com.example.financetracker.core.uikit.components.transaction.TransactionTrailingMode
+import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.core.uikit.util.AmountFormatter
 import com.example.financetracker.feature.home.presentation.components.TransactionDayGroupView
 import com.example.financetracker.feature.home.util.groupTransactionByDay
@@ -95,13 +96,13 @@ internal fun DeletedAccountTransactionsContent(
         trailingContent = {
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f)
+                color = MaterialTheme.appColors.onBrand.copy(alpha = 0.2f)
             ) {
                 Text(
                     text = "В корзине",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onPrimary,
+                    color = MaterialTheme.appColors.onBrand,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                 )
             }
