@@ -61,6 +61,7 @@ fun AddAccountBottomSheet(
     categories: List<Category> = emptyList(),
     accounts: List<Account> = emptyList(),
     deletedAccounts: List<Account> = emptyList(),
+    isBalanceHidden: Boolean = false,
 ) {
     AddAccountBottomSheetContent(
         onDismiss = onDismiss,
@@ -71,7 +72,8 @@ fun AddAccountBottomSheet(
         onGetAccountTransactions = onGetAccountTransactions,
         categories = categories,
         accounts = accounts,
-        deletedAccounts = deletedAccounts
+        deletedAccounts = deletedAccounts,
+        isBalanceHidden = isBalanceHidden,
     )
 }
 
@@ -96,6 +98,7 @@ private fun AddAccountBottomSheetContent(
     initialBalanceText: String = "",
     initialSubmitted: Boolean = false,
     initialDeletedTransactions: List<Transaction> = emptyList(),
+    isBalanceHidden: Boolean = false
 ) {
     val state = rememberAddAccountState(
         categories = categories,
@@ -183,7 +186,8 @@ private fun AddAccountBottomSheetContent(
                 account = currentDeleted,
                 transactions = state.deletedTransactions,
                 categoriesMap = state.categoriesMap,
-                accountsMap = state.accountsMap
+                accountsMap = state.accountsMap,
+                isBalanceHidden = isBalanceHidden,
             )
         } else {
             // Переключатель режима (только если счёт найден в корзине)
@@ -204,7 +208,8 @@ private fun AddAccountBottomSheetContent(
                     isLoadingTransactions = state.isLoadingTransactions,
                     categoriesMap = state.categoriesMap,
                     accountsMap = state.accountsMap,
-                    onViewAllTransactions = { state.isViewingAllTransactions = true }
+                    onViewAllTransactions = { state.isViewingAllTransactions = true },
+                    isBalanceHidden = isBalanceHidden,
                 )
             } else {
                 // РЕЖИМ 2: Создание нового счёта (или ввод имени заново поверх счёта из корзины)

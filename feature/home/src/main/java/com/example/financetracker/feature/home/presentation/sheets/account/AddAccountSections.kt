@@ -78,7 +78,8 @@ internal fun DeletedAccountTransactionsContent(
     account: Account,
     transactions: List<Transaction>,
     categoriesMap: Map<String, Category>,
-    accountsMap: Map<String, Account>
+    accountsMap: Map<String, Account>,
+    isBalanceHidden: Boolean = false
 ) {
     val deletedSubtitle = remember(account.deletedAt) {
         account.deletedAt?.let { millis ->
@@ -106,7 +107,8 @@ internal fun DeletedAccountTransactionsContent(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                 )
             }
-        }
+        },
+        isHidden = isBalanceHidden,
     )
     // Информационный баннер корзины
     DeletedAccountBanner()
@@ -144,6 +146,7 @@ internal fun DeletedAccountTransactionsContent(
                 accountsMap = accountsMap,
                 headerHorizontalPadding = 0.dp,
                 trailingMode = TransactionTrailingMode.TIME,
+                isAmountHidden = isBalanceHidden,
             )
         }
     }
@@ -166,7 +169,8 @@ internal fun DeletedAccountRestoreSection(
     isLoadingTransactions: Boolean,
     categoriesMap: Map<String, Category>,
     accountsMap: Map<String, Account>,
-    onViewAllTransactions: () -> Unit
+    onViewAllTransactions: () -> Unit,
+    isBalanceHidden: Boolean = false,
 ) {
     val formattedBalance = remember(account.balance) {
         AmountFormatter.formatForInput(account.balance)
@@ -190,21 +194,40 @@ internal fun DeletedAccountRestoreSection(
         }
     )
     // Заблокированный баланс из корзины
-    AmountInputField(
-        value = formattedBalance,
-        onValueChange = {},
-        label = "Баланс из корзины",
-        readOnly = true,
-        enabled = false,
-        trailingIcon = {
-            Icon(
-                imageVector = Icons.Default.Lock,
-                contentDescription = "Заблокировано",
-                modifier = Modifier.size(18.dp)
-            )
-        }
-    )
+    if (isBalanceHidden) {
+        AppTextField(
+            value = "•••• ₽",
+            onValueChange = {},
+            label = "Баланс из корзины",
+            readOnly = true,
+            enabled = false,
+            trailingIcon = {
+                Icon(
+                    imageVector = Icons.Default.Lock,
+                    contentDescription = "Заблокировано",
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        )
+    } else {
+        AmountInputField(
+            value = formattedBalance,
+            onValueChange = {},
+            label = "Баланс из корзины",
+            readOnly = true,
+            enabled = false,
+            trailingIcon = {
+                Icon(
+                    imageVector = Icons.Default.Lock,
+                    contentDescription = "Заблокировано",
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        )
+    }
+
     Spacer(modifier = Modifier.height(4.dp))
+
     when {
         isLoadingTransactions -> {
             Box(
@@ -251,7 +274,8 @@ internal fun DeletedAccountRestoreSection(
                             account = accountsMap[tx.accountId] ?: account,
                             targetAccount = accountsMap[tx.targetAccountId],
                             trailingMode = TransactionTrailingMode.DATE,
-                            onClick = null
+                            onClick = null,
+                            isAmountHidden = isBalanceHidden,
                         )
                     }
                     HorizontalDivider(

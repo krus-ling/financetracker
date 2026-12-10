@@ -70,6 +70,7 @@ internal fun DeletedAccountCard(
     onRestore: () -> Unit,
     onPurge: () -> Unit,
     modifier: Modifier = Modifier,
+    isBalanceHidden: Boolean = false,
     accountsMap: Map<String, Account> = emptyMap(),
     onGetAccountTransactions: (suspend (String) -> List<Transaction>)? = null,
     onOpenAccountDetails: ((String) -> Unit)? = null,
@@ -114,7 +115,8 @@ internal fun DeletedAccountCard(
                 account = account,
                 isExpanded = isExpanded,
                 chevronRotation = chevronRotation,
-                onToggleExpand = onToggleExpand
+                onToggleExpand = onToggleExpand,
+                isBalanceHidden = isBalanceHidden,
             )
 
             // 2. Раскрывающийся контент (только когда карточка развёрнута)
@@ -136,7 +138,8 @@ internal fun DeletedAccountCard(
                         isLoading = isLoading,
                         categoriesMap = categoriesMap,
                         accountsMap = accountsMap,
-                        onOpenAccountDetails = onOpenAccountDetails
+                        onOpenAccountDetails = onOpenAccountDetails,
+                        isAmountHidden = isBalanceHidden,
                     )
 
                     TrashCardActionsRow(
@@ -154,6 +157,7 @@ private fun DeletedAccountCardHeader(
     account: Account,
     isExpanded: Boolean,
     chevronRotation: Float,
+    isBalanceHidden: Boolean = false,
     onToggleExpand: () -> Unit,
 ) {
     Row(
@@ -206,7 +210,8 @@ private fun DeletedAccountCardHeader(
             type = null,
             style = MaterialTheme.typography.titleMedium.copy(
                 fontWeight = FontWeight.SemiBold
-            )
+            ),
+            isHidden = isBalanceHidden
         )
 
         Spacer(modifier = Modifier.width(8.dp))
@@ -230,6 +235,7 @@ private fun DeletedAccountTransactionsSection(
     categoriesMap: Map<String, Category> = emptyMap(),
     accountsMap: Map<String, Account> = emptyMap(),
     onOpenAccountDetails: ((String) -> Unit)? = null,
+    isAmountHidden: Boolean = false
 ) {
     when {
         isLoading -> {
@@ -279,7 +285,8 @@ private fun DeletedAccountTransactionsSection(
                             account = accountsMap[tx.accountId] ?: account,
                             targetAccount = accountsMap[tx.targetAccountId],
                             trailingMode = TransactionTrailingMode.DATE,
-                            onClick = null
+                            onClick = null,
+                            isAmountHidden = isAmountHidden
                         )
                     }
 

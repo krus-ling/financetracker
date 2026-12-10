@@ -75,6 +75,7 @@ private enum class TrashTab { ACCOUNTS, TRANSACTIONS }
 fun TrashScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    isBalanceHidden: Boolean = false,
     onOpenAccountDetails: ((String) -> Unit)? = null,
     viewModel: TrashViewModel = koinViewModel()
 ) {
@@ -86,6 +87,7 @@ fun TrashScreen(
         onRestoreAccount = viewModel::restoreAccount,
         onPurgeAccount = viewModel::purgeAccount,
         modifier = modifier,
+        isBalanceHidden = isBalanceHidden,
         onPurgeAllAccounts = viewModel::purgeAllDeletedAccounts,
         onGetAccountTransactions = { id -> viewModel.getAccountTransactions(id, 100) },
         onOpenAccountDetails = onOpenAccountDetails,
@@ -128,6 +130,7 @@ private fun TrashScreenContent(
     onRestoreAccount: (String) -> Unit,
     onPurgeAccount: (String) -> Unit,
     modifier: Modifier = Modifier,
+    isBalanceHidden: Boolean = false,
     onPurgeAllAccounts: () -> Unit = {},
     onGetAccountTransactions: (suspend (String) -> List<Transaction>)? = null,
     onOpenAccountDetails: ((String) -> Unit)? = null,
@@ -265,7 +268,7 @@ private fun TrashScreenContent(
                                     onPurge = { accountToPurge = account },
                                     onGetAccountTransactions = onGetAccountTransactions,
                                     onOpenAccountDetails = onOpenAccountDetails,
-
+                                    isBalanceHidden = isBalanceHidden
                                 )
                             }
                         }
@@ -302,7 +305,8 @@ private fun TrashScreenContent(
                                         expandedTransactionId = if (isExpanded) null else transaction.id
                                     },
                                     onRestore = { onRestoreTransaction(transaction.id) },
-                                    onPurge = { transactionToPurge = transaction }
+                                    onPurge = { transactionToPurge = transaction },
+                                    isBalanceHidden = isBalanceHidden,
                                 )
                             }
                         }

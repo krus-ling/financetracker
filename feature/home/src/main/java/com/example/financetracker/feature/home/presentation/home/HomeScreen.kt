@@ -349,6 +349,7 @@ fun HomeScreenContent(
             categories = uiState.categories,
             deletedAccounts = uiState.deletedAccounts,
             accounts = uiState.accounts,
+            isBalanceHidden = uiState.isBalanceHidden,
         )
     }
 }
