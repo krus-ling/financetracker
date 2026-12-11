@@ -3,6 +3,8 @@ package com.example.financetracker.feature.home.presentation.home
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.example.financetracker.core.model.Account
+import com.example.financetracker.core.model.Category
+import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.MonthlySummary
 import com.example.financetracker.core.model.Transaction
@@ -11,11 +13,13 @@ import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.error.UiError
 import com.example.financetracker.feature.home.testing.FakeAccountRepository
 import com.example.financetracker.feature.home.testing.FakeCategoryRepository
+import com.example.financetracker.feature.home.testing.FakeFastInputHistoryRepository
 import com.example.financetracker.feature.home.testing.FakeKeywordRepository
 import com.example.financetracker.feature.home.testing.FakeTextEmbedder
 import com.example.financetracker.feature.home.testing.FakeTransactionRepository
 import com.example.financetracker.feature.home.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -28,7 +32,8 @@ import org.junit.Test
 
 /**
  * Юнит-тесты ViewModel главного экрана [HomeViewModel] с использованием [FakeAccountRepository],
- * [FakeTransactionRepository], [FakeCategoryRepository], [FakeKeywordRepository] и библиотеки Turbine.
+ * [FakeTransactionRepository], [FakeCategoryRepository], [FakeKeywordRepository],
+ * [FakeFastInputHistoryRepository] и библиотеки Turbine.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
@@ -40,6 +45,8 @@ class HomeViewModelTest {
     private lateinit var transactionRepository: FakeTransactionRepository
     private lateinit var categoryRepository: FakeCategoryRepository
     private lateinit var keywordRepository: FakeKeywordRepository
+    private lateinit var fastInputHistoryRepository: FakeFastInputHistoryRepository
+    private val usageRefreshTimes = MutableStateFlow(System.currentTimeMillis())
     private lateinit var textEmbedder: FakeTextEmbedder
 
     @Before
@@ -48,6 +55,7 @@ class HomeViewModelTest {
         transactionRepository = FakeTransactionRepository()
         categoryRepository = FakeCategoryRepository()
         keywordRepository = FakeKeywordRepository()
+        fastInputHistoryRepository = FakeFastInputHistoryRepository()
         textEmbedder = FakeTextEmbedder()
     }
 
@@ -58,10 +66,12 @@ class HomeViewModelTest {
         transactionRepository = transactionRepository,
         categoryRepository = categoryRepository,
         keywordRepository = keywordRepository,
+        fastInputHistoryRepository = fastInputHistoryRepository,
         textEmbedder = textEmbedder,
         savedStateHandle = savedStateHandle,
         ioDispatcher = mainDispatcherRule.testDispatcher,
         defaultDispatcher = mainDispatcherRule.testDispatcher,
+        usageRefreshTimes = usageRefreshTimes,
     )
 
     /**
@@ -110,6 +120,60 @@ class HomeViewModelTest {
                 assertEquals(Money(25_000_00L), loaded.monthlyExpense)
                 assertEquals(1, loaded.groupedDays.size)
                 assertTrue(textEmbedder.wasWarmedUp)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    /**
+     * Проверяет сохранене фраз быстрого ввода в историю и их присутствие в [HomeUiState.recentFastInputPhrases].
+     */
+    @Test
+    fun learnFromFastInput_savesPhraseToHistoryAndExposesInUiState() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = createViewModel()
+
+            viewModel.uiState.test {
+                awaitItem()
+                advanceUntilIdle()
+
+                viewModel.learnFromFastInput(
+                    rawText = "такси 500",
+                    categoryId = "1",
+                    accountId = "1"
+                )
+                advanceUntilIdle()
+
+                val state = expectMostRecentItem()
+                assertEquals(listOf("такси 500"), state.recentFastInputPhrases)
+                assertEquals(listOf("такси 500"), fastInputHistoryRepository.addedPhrases)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    /**
+     * Проверяет очистку истории фраз быстрого ввода методом [HomeViewModel.clearFastInputHistory].
+     */
+    @Test
+    fun clearFastInputHistory_clearsPhrasesAndUpdatesUiState() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = createViewModel()
+
+            viewModel.uiState.test {
+                awaitItem()
+                advanceUntilIdle()
+
+                viewModel.learnFromFastInput("кофе 200", "1", "1")
+                advanceUntilIdle()
+                assertEquals(listOf("кофе 200"), expectMostRecentItem().recentFastInputPhrases)
+
+                viewModel.clearFastInputHistory()
+                advanceUntilIdle()
+
+                val clearedState = expectMostRecentItem()
+                assertTrue(clearedState.recentFastInputPhrases.isEmpty())
+                assertTrue(fastInputHistoryRepository.wasCleared)
 
                 cancelAndIgnoreRemainingEvents()
             }
@@ -247,7 +311,8 @@ class HomeViewModelTest {
                     type = TransactionType.TRANSFER,
                     note = "",
                     accountId = "1",
-                    targetAccountId = "1"
+                    targetAccountId = "1",
+                    onSaved = { error("Failed transaction triggered learning") }
                 )
                 advanceUntilIdle()
 
@@ -358,6 +423,95 @@ class HomeViewModelTest {
 
                 val state3 = expectMostRecentItem()
                 assertFalse(state3.isBalanceHidden)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    /**
+     * Проверяет сортировку категорий по частоте операций за последние 90 дней
+     * и удержание системной категории «Другое» в самом конце списка.
+     */
+    @Test
+    fun categories_areSortedByUsageFrequencyWithSystemOtherLast() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val now = System.currentTimeMillis()
+            val hundredDaysAgo = now - 100L * 24 * 60 * 60 * 1000
+
+            categoryRepository.setCategories(
+                listOf(
+                    Category(id = "c_other", name = "Другое", type = CategoryType.EXPENSE, iconRes = "ic_other", isSystem = true),
+                    Category(id = "c_food", name = "Продукты", type = CategoryType.EXPENSE, iconRes = "ic_food", isSystem = true),
+                    Category(id = "c_cafe", name = "Кафе", type = CategoryType.EXPENSE, iconRes = "ic_cafe", isSystem = true),
+                    Category(id = "c_sport", name = "Спорт", type = CategoryType.EXPENSE, iconRes = "ic_sport", isSystem = true),
+                )
+            )
+            transactionRepository.setTransactions(
+                listOf(
+                    // 3 операции у «Другое» — всё равно должно оставаться последним
+                    Transaction(id = "1", amount = Money.ofMajor(100), categoryId = "c_other", accountId = "1", type = TransactionType.EXPENSE, dateTime = now),
+                    Transaction(id = "2", amount = Money.ofMajor(100), categoryId = "c_other", accountId = "1", type = TransactionType.EXPENSE, dateTime = now),
+                    Transaction(id = "3", amount = Money.ofMajor(100), categoryId = "c_other", accountId = "1", type = TransactionType.EXPENSE, dateTime = now),
+                    // 2 свежих у «Спорт» -> должно стать 1-м
+                    Transaction(id = "4", amount = Money.ofMajor(500), categoryId = "c_sport", accountId = "1", type = TransactionType.EXPENSE, dateTime = now),
+                    Transaction(id = "5", amount = Money.ofMajor(500), categoryId = "c_sport", accountId = "1", type = TransactionType.EXPENSE, dateTime = now),
+                    // 1 свежая у «Кафе» -> должно стать 2-м
+                    Transaction(id = "6", amount = Money.ofMajor(300), categoryId = "c_cafe", accountId = "1", type = TransactionType.EXPENSE, dateTime = now),
+                    // У «Продукты» старая (100 дней) и удалённая -> не учитываются (0), идёт 3-м
+                    Transaction(id = "7", amount = Money.ofMajor(700), categoryId = "c_food", accountId = "1", type = TransactionType.EXPENSE, dateTime = hundredDaysAgo),
+                    Transaction(id = "8", amount = Money.ofMajor(700), categoryId = "c_food", accountId = "1", type = TransactionType.EXPENSE, dateTime = now, isDeleted = true),
+                )
+            )
+
+            val viewModel = createViewModel()
+
+            viewModel.uiState.test {
+                awaitItem()
+                advanceUntilIdle()
+
+                val loaded = expectMostRecentItem()
+                assertEquals(
+                    listOf("c_sport", "c_cafe", "c_food", "c_other"),
+                    loaded.categories.map { it.id }
+                )
+
+                usageRefreshTimes.value = now + 91L * 24 * 60 * 60 * 1000
+                advanceUntilIdle()
+                assertEquals(listOf("c_food", "c_cafe", "c_sport", "c_other"),
+                    expectMostRecentItem().categories.map { it.id })
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    /**
+     * Проверяет сохранение фраз быстрого ввода в историю, регистронезависимую дедупликацию
+     * с подъёмом наверх и полную очистку истории.
+     */
+    @Test
+    fun fastInputHistory_addsDeduplicatesReordersAndClears() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = createViewModel()
+
+            viewModel.uiState.test {
+                awaitItem()
+                advanceUntilIdle()
+                assertTrue(expectMostRecentItem().recentFastInputPhrases.isEmpty())
+
+                viewModel.learnFromFastInput("кофе 300", categoryId = null, accountId = null)
+                viewModel.learnFromFastInput("такси 500", categoryId = null, accountId = null)
+                viewModel.learnFromFastInput("Кофе 300", categoryId = null, accountId = null)
+                advanceUntilIdle()
+
+                assertEquals(
+                    listOf("Кофе 300", "такси 500"),
+                    expectMostRecentItem().recentFastInputPhrases
+                )
+
+                viewModel.clearFastInputHistory()
+                advanceUntilIdle()
+
+                assertTrue(expectMostRecentItem().recentFastInputPhrases.isEmpty())
 
                 cancelAndIgnoreRemainingEvents()
             }

@@ -1,12 +1,15 @@
 package com.example.financetracker.core.database.di
 
 import com.example.financetracker.core.database.AppDatabase
+import com.example.financetracker.core.database.preferences.SeedPreferences
 import com.example.financetracker.core.database.repository.AccountRepositoryImpl
 import com.example.financetracker.core.database.repository.CategoryRepositoryImpl
+import com.example.financetracker.core.database.repository.FastInputHistoryRepositoryImpl
 import com.example.financetracker.core.database.repository.KeywordRepositoryImpl
 import com.example.financetracker.core.database.repository.TransactionRepositoryImpl
 import com.example.financetracker.core.model.repository.AccountRepository
 import com.example.financetracker.core.model.repository.CategoryRepository
+import com.example.financetracker.core.model.repository.FastInputHistoryRepository
 import com.example.financetracker.core.model.repository.KeywordRepository
 import com.example.financetracker.core.model.repository.TransactionRepository
 import org.koin.android.ext.koin.androidContext
@@ -15,6 +18,9 @@ import org.koin.dsl.module
 val databaseModule = module {
     // Единственный экземпляр бд на все приложение
     single { AppDatabase.buildDatabase(androidContext()) }
+
+    // Хранилище настроек сидирования
+    single { SeedPreferences(androidContext()) }
 
     // Предоставление dao через базу
     single { get<AppDatabase>().accountDao() }
@@ -39,12 +45,18 @@ val databaseModule = module {
     }
     single<CategoryRepository> {
         CategoryRepositoryImpl(
-            categoryDao = get()
+            categoryDao = get(),
+            seedPreferences = get()
         )
     }
     single<KeywordRepository> {
         KeywordRepositoryImpl(
             keywordDao = get()
+        )
+    }
+    single<FastInputHistoryRepository> {
+        FastInputHistoryRepositoryImpl(
+            context = androidContext()
         )
     }
 }

@@ -24,23 +24,22 @@ object TypeExtractor {
     )
 
     private val INCOME_KEYWORDS = setOf(
-        "зарплата", "зарплату", "зарплатой", "аванс", "доход",
-        "стипендия", "стипендию", "премия", "премию", "бонус",
-        "кешбэк", "кэшбэк", "подарок", "получка", "получил", "получила",
-        "начислили", "пришло", "вернули"
+        "доход", "зарплата", "зарплату", "зарплатой", "аванс", "получка", "получил",
+        "получила", "начислили", "пришло", "пришел", "пришла", "пришли",
+        "поступил", "поступила", "зачислили", "вернули", "подарили"
     )
 
     fun extract(
         tokens: List<String>,
         excludedIndices: Set<Int> = emptySet()
     ): ExtractedType {
-        val lowerTokens = tokens.map { it.lowercase().trim() }
+        val lowerTokens = tokens.map { it.lowercase().replace('ё', 'е').trim { !it.isLetterOrDigit() } }
 
         // 1. Проверка маркеров перевода
         for (i in lowerTokens.indices) {
             if (i in excludedIndices) continue
             val token = lowerTokens[i]
-            if (TRANSFER_KEYWORDS.any { token.startsWith(it) }) {
+            if (token in TRANSFER_KEYWORDS) {
                 return ExtractedType(TransactionType.TRANSFER, setOf(i))
             }
         }
@@ -49,7 +48,7 @@ object TypeExtractor {
         for (i in lowerTokens.indices) {
             if (i in excludedIndices) continue
             val token = lowerTokens[i]
-            if (INCOME_KEYWORDS.any { token.startsWith(it) }) {
+            if (token in INCOME_KEYWORDS) {
                 return ExtractedType(TransactionType.INCOME, setOf(i))
             }
         }

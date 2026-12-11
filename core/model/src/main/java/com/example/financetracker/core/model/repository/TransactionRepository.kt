@@ -92,4 +92,7 @@ interface TransactionRepository {
         startTime: Long,
         endTime: Long,
     ): Flow<List<Transaction>>
+
+    /** Возвращает карту "ID категории -> количество операций за период начиная с [sinceTime]". */
+    fun observeCategoryUsageCounts(sinceTime: Long): Flow<Map<String, Int>>
 }

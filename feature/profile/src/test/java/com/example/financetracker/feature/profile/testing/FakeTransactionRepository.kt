@@ -121,4 +121,12 @@ class FakeTransactionRepository : TransactionRepository {
                 .sortedByDescending { it.dateTime }
         }
     }
+
+    override fun observeCategoryUsageCounts(sinceTime: Long): Flow<Map<String, Int>> =
+        transactionsFlow.map { list ->
+            list.asSequence()
+                .filter { !it.isDeleted && it.dateTime >= sinceTime && it.categoryId.isNotBlank() }
+                .groupingBy { it.categoryId }
+                .eachCount()
+        }
 }

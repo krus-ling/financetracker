@@ -64,6 +64,7 @@ object CategoryStyleRegistry {
     val Percent = CategoryStyle(R.drawable.ic_category_percent, Color(0xFFE4F3F5), Color(0xFF1E9BB0))
     val Cashback = CategoryStyle(R.drawable.ic_category_cashback, Color(0xFFF6F0DC), Color(0xFFC9A227))
     val Settings = CategoryStyle(R.drawable.ic_category_settings, Color.Transparent, Color(0xFF8A928F))
+    val Sport = CategoryStyle(R.drawable.ic_category_sport, Color(0xFFE2F4E8), Color(0xFF218C4A))
 
     // =========================================================================
     // 2. Палитра готовых цветов для шторки создания категории
@@ -107,10 +108,10 @@ object CategoryStyleRegistry {
         option("ic_category_bar", R.drawable.ic_category_bar, BackgroundPresets[3]),
         option("ic_category_bakery", R.drawable.ic_category_bakery, BackgroundPresets[6]),
         option("ic_category_fruits", R.drawable.ic_category_fruits, BackgroundPresets[7]),
-        option("ic_category_shopping", R.drawable.ic_category_shopping, BackgroundPresets[5]),
+        option("ic_category_shopping", R.drawable.ic_category_shopping, BackgroundPresets[6]),
         option("ic_category_delivery", R.drawable.ic_category_delivery, BackgroundPresets[1]),
         option("ic_category_transport", Transport),
-        option("ic_category_car", R.drawable.ic_category_car, BackgroundPresets[2]),
+        option("ic_category_car", R.drawable.ic_category_car, BackgroundPresets[1]),
         option("ic_category_fuel", R.drawable.ic_category_fuel, BackgroundPresets[4]),
         option("ic_category_train", R.drawable.ic_category_train, BackgroundPresets[2]),
         option("ic_category_bike", R.drawable.ic_category_bike, BackgroundPresets[0]),
@@ -129,7 +130,7 @@ object CategoryStyleRegistry {
         option("ic_category_health", Health),
         option("ic_category_pharmacy", R.drawable.ic_category_pharmacy, BackgroundPresets[4]),
         option("ic_category_doctor", R.drawable.ic_category_doctor, BackgroundPresets[0]),
-        option("ic_category_sport", R.drawable.ic_category_sport, BackgroundPresets[0]),
+        option("ic_category_sport", Sport),
         option("ic_category_beauty", R.drawable.ic_category_beauty, BackgroundPresets[5]),
         option("ic_category_care", R.drawable.ic_category_care, BackgroundPresets[3]),
         option("ic_category_pets", R.drawable.ic_category_pets, BackgroundPresets[1]),
@@ -155,14 +156,14 @@ object CategoryStyleRegistry {
         option("ic_category_freelance", Freelance),
         option("ic_category_percent", Percent),
         option("ic_category_cashback", Cashback),
-        option("ic_category_investments", R.drawable.ic_category_investments, BackgroundPresets[0]),
+        option("ic_category_investments", R.drawable.ic_category_investments, BackgroundPresets[3]),
         option("ic_category_savings", R.drawable.ic_category_savings, BackgroundPresets[5]),
         option("ic_category_bank", R.drawable.ic_category_bank, BackgroundPresets[2]),
         option("ic_category_dividends", R.drawable.ic_category_dividends, BackgroundPresets[6]),
         option("ic_category_allowance", R.drawable.ic_category_allowance, BackgroundPresets[0]),
         option("ic_category_bills", R.drawable.ic_category_bills, BackgroundPresets[8]),
         option("ic_category_insurance", R.drawable.ic_category_insurance, BackgroundPresets[2]),
-        option("ic_category_bonus", R.drawable.ic_category_bonus, BackgroundPresets[6]),
+        option("ic_category_bonus", R.drawable.ic_category_bonus, BackgroundPresets[1]),
         option("ic_category_debt", R.drawable.ic_category_debt, BackgroundPresets[1]),
         option("ic_category_business", R.drawable.ic_category_business, BackgroundPresets[8]),
         option("ic_category_other", Other)

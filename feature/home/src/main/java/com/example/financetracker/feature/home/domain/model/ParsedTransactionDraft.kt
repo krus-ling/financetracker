@@ -10,6 +10,7 @@ data class ParsedTransactionDraft(
     val amount: Money? = null,
     val categoryId: String? = null,
     val accountId: String? = null,
+    val targetAccountId: String? = null,
     val type: TransactionType = TransactionType.EXPENSE,
     val note: String = "",
     val date: Long? = null,

@@ -24,6 +24,7 @@ val homeModule = module {
             transactionRepository = get(),
             categoryRepository = get(),
             keywordRepository = get(),
+            fastInputHistoryRepository = get(),
             textEmbedder = get(),
             savedStateHandle = get(),
             ioDispatcher = get(named("io")),
