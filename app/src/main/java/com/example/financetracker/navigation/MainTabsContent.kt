@@ -1,0 +1,180 @@
+package com.example.financetracker.navigation
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.FabPosition
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.example.financetracker.R
+import com.example.financetracker.core.model.Account
+import com.example.financetracker.core.model.AccountType
+import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.model.Transaction
+import com.example.financetracker.feature.home.presentation.home.HomeScreenContent
+import com.example.financetracker.feature.home.presentation.home.HomeUiState
+import com.example.financetracker.feature.profile.presentation.profile.ProfileScreen
+import kotlinx.coroutines.launch
+
+private const val TAB_SCROLL_DURATION_MS = 320
+private val TabScrollSpec = tween<Float>(
+    durationMillis = TAB_SCROLL_DURATION_MS,
+    easing = NavigationTransitions.OneUiEasing
+)
+
+/**
+ * Контент контейнера главных вкладок приложения с горизонтальным пейджером ([HorizontalPager])
+ * и нижней панелью навигации ([BottomNavBar]).
+ *
+ * Управляет плавной анимацией прокрутки страниц на основе [NavigationTransitions.OneUiEasing]
+ * и обработкой системной кнопки «Назад» для возврата на первую вкладку (Главную).
+ *
+ * @param homeUiState Состояние UI для экрана «Главная».
+ * @param isBackHandlerEnabled Флаг активности перехвата кнопки «Назад» (отключается во время открытых деталей).
+ * @param onCreateAccount Колбэк создания нового счёта.
+ * @param onAccountClick Колбэк клика по счёту.
+ * @param onCheckDeletedAccount Поиск удалённого счёта по имени.
+ * @param onRestoreAccount Восстановление счёта из корзины.
+ * @param onPurgeAccount Окончательное удаление счёта.
+ * @param onGetAccountTransactions Подгрузка операций счёта.
+ * @param onLoadMore Подгрузка следующей страницы операций.
+ * @param onClearError Сброс состояния ошибки.
+ * @param onOpenCategories Переход к экрану категорий.
+ * @param onOpenTrash Переход в корзину.
+ * @param onOpenCategoryDetail Переход в аналитику конкретной категории.
+ * @param onAddTransactionClick Открытие шторки быстрого добавления транзакции.
+ * @param onTransactionClick Клике по строке транзакции.
+ * @param onToggleBalanceVisibility Переключение скрытия баланса.
+ * @param analyticsContent Composable-контент вкладки «Аналитика».
+ */
+@Composable
+internal fun MainTabsContent(
+    homeUiState: HomeUiState,
+    isBackHandlerEnabled: Boolean,
+    onCreateAccount: (String, Money, Boolean, AccountType) -> Unit,
+    onAccountClick: (String) -> Unit,
+    onCheckDeletedAccount: suspend (String) -> Account?,
+    onRestoreAccount: (String) -> Unit,
+    onPurgeAccount: (String) -> Unit,
+    onGetAccountTransactions: suspend (String, Int) -> List<Transaction>,
+    onLoadMore: () -> Unit,
+    onClearError: () -> Unit,
+    onOpenCategories: () -> Unit,
+    onOpenTrash: () -> Unit,
+    onOpenCategoryDetail: OnOpenCategoryDetail,
+    onAddTransactionClick: () -> Unit,
+    onTransactionClick: (Transaction) -> Unit,
+    onToggleBalanceVisibility: () -> Unit,
+    analyticsContent: @Composable (
+        contentPadding: PaddingValues,
+        isBalanceHidden: Boolean,
+        onOpenCategories: () -> Unit,
+        onOpenCategoryDetail: OnOpenCategoryDetail,
+    ) -> Unit,
+) {
+    // Пейджер для горизонтального свайпа между тремя вкладками
+    val pagerState = rememberPagerState(
+        initialPage = 0,
+        pageCount = { NavTab.entries.size }
+    )
+    val coroutineScope = rememberCoroutineScope()
+
+    // Активная вкладка синхронизирована с целевой страницей свайпа
+    val currentTabIndex by remember(pagerState) { derivedStateOf { pagerState.targetPage } }
+    val currentTab = NavTab.entries[currentTabIndex]
+
+    val selectTab: (Int) -> Unit = { targetPage ->
+        coroutineScope.launch {
+            pagerState.animateScrollToPage(targetPage, animationSpec = TabScrollSpec)
+        }
+    }
+
+    // Нажатие Назад на Аналитике или Профиле возвращает на Главную
+    BackHandler(enabled = isBackHandlerEnabled && currentTabIndex != 0) {
+        selectTab(0)
+    }
+
+    Scaffold(
+        bottomBar = {
+            BottomNavBar(
+                currentTab = currentTab,
+                onTabSelected = { tab -> selectTab(tab.ordinal) }
+            )
+        },
+        floatingActionButton = {
+            // Кнопка + плавно появляется только на Главной странице
+            AnimatedVisibility(
+                visible = currentTabIndex == 0,
+                enter = scaleIn() + fadeIn(),
+                exit = scaleOut() + fadeOut()
+            ) {
+                FloatingActionButton(
+                    onClick = onAddTransactionClick,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_transaction_cd))
+                }
+            }
+        },
+        floatingActionButtonPosition = FabPosition.Center,
+        containerColor = MaterialTheme.colorScheme.background
+    ) { innerPadding ->
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            // Предварительная загрузка соседних вкладок для 120 fps
+            beyondViewportPageCount = 1
+        ) { page ->
+            when (page) {
+                0 -> HomeScreenContent(
+                    uiState = homeUiState,
+                    contentPadding = innerPadding,
+                    onAddAccount = onCreateAccount,
+                    onAccountClick = onAccountClick,
+                    onCheckDeletedAccount = onCheckDeletedAccount,
+                    onRestoreDeletedAccount = onRestoreAccount,
+                    onPurgeDeletedAccount = onPurgeAccount,
+                    onGetAccountTransactions = { id -> onGetAccountTransactions(id, 100) },
+                    onLoadMore = onLoadMore,
+                    onClearError = onClearError,
+                    onTransactionsClick = onTransactionClick,
+                    onToggleBalanceVisibility = onToggleBalanceVisibility,
+                )
+
+                1 -> analyticsContent(
+                    innerPadding,
+                    homeUiState.isBalanceHidden,
+                    onOpenCategories,
+                    onOpenCategoryDetail,
+                )
+
+                2 -> ProfileScreen(
+                    modifier = Modifier.padding(innerPadding),
+                    onOpenCategories = onOpenCategories,
+                    onOpenTrash = onOpenTrash
+                )
+            }
+        }
+    }
+}

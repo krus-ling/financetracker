@@ -1,29 +1,14 @@
 package com.example.financetracker.navigation
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.FabPosition
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -31,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
@@ -49,16 +34,13 @@ import com.example.financetracker.feature.analytics.presentation.categorydetail.
 import com.example.financetracker.feature.analytics.presentation.model.AnalyticsPeriodType
 import com.example.financetracker.feature.home.domain.model.ParsedTransactionDraft
 import com.example.financetracker.feature.home.presentation.accountdetail.AccountDetailScreen
-import com.example.financetracker.feature.home.presentation.home.HomeScreenContent
 import com.example.financetracker.feature.home.presentation.home.HomeUiState
 import com.example.financetracker.feature.home.presentation.home.HomeViewModel
 import com.example.financetracker.feature.home.presentation.sheets.account.AddAccountBottomSheet
 import com.example.financetracker.feature.home.presentation.sheets.transaction.EditTransactionSheet
 import com.example.financetracker.feature.home.presentation.sheets.transaction.QuickAddTransactionSheet
 import com.example.financetracker.feature.profile.presentation.categories.CategoriesScreen
-import com.example.financetracker.feature.profile.presentation.profile.ProfileScreen
 import com.example.financetracker.feature.profile.presentation.trash.TrashScreen
-import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import java.time.LocalDate
 
@@ -170,35 +152,18 @@ internal fun MainScaffoldContent(
 
     // Стек навигации Navigation 3 для детальных экранов (автоматически переживает поворот экрана и смерть процесса)
     val backStack = rememberNavBackStack(ScreenKey.Home)
+    val navigator = remember(backStack) { AppNavigator(backStack) }
 
-    val navigateTo: (ScreenKey) -> Unit = { targetKey ->
-        if (backStack.lastOrNull() != targetKey) {
-            backStack.add(targetKey)
-        }
-    }
-    val navigateBackSafely: () -> Unit = {
-        if (backStack.size > 1) {
-            backStack.removeLastOrNull()
-        }
-    }
-    val popScreen: (ScreenKey) -> Unit = { expectedKey ->
-        if (backStack.size > 1 && backStack.lastOrNull() == expectedKey) {
-            backStack.removeLastOrNull()
-        }
-    }
-
-    val currentKey = backStack.lastOrNull() ?: ScreenKey.Home
     val currentHomeUiState by rememberUpdatedState(homeUiState)
-
-    // Скрытый detail-экран отключает локальный BackHandler вкладок во время анимации выхода
-    val isDetailOpen = currentKey != ScreenKey.Home
-    val currentIsDetailOpen by rememberUpdatedState(isDetailOpen)
+    val currentIsDetailOpen by rememberUpdatedState(navigator.isDetailOpen)
 
     var showQuickAdd by rememberSaveable { mutableStateOf(false) }
     var quickAddType by rememberSaveable { mutableStateOf(TransactionType.EXPENSE) }
     var quickAddAccountId by rememberSaveable { mutableStateOf<String?>(null) }
     var showAddAccountSheet by rememberSaveable { mutableStateOf(false) }
     var editingTransaction by remember { mutableStateOf<Transaction?>(null) }
+
+    val scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f)
 
     // NavDisplay отрисовывает экраны, задаёт общие переходы и управляет системным "Назад"
     NavDisplay(
@@ -210,20 +175,18 @@ internal fun MainScaffoldContent(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
-        onBack = navigateBackSafely,
-        transitionSpec = NavigationTransitions.horizontalPush(),
-        popTransitionSpec = NavigationTransitions.horizontalPop(),
-        predictivePopTransitionSpec = NavigationTransitions.horizontalPredictivePop()
-    ) { key ->
-        when (key) {
-            // Основной экран с горизонтальным свайпом вкладок и нижней панелью
-            is ScreenKey.Home -> NavEntry(key) {
+        onBack = navigator::navigateBack,
+        transitionSpec = NavigationTransitions.horizontalPush(scrimColor),
+        popTransitionSpec = NavigationTransitions.horizontalPop(scrimColor),
+        predictivePopTransitionSpec = NavigationTransitions.horizontalPredictivePop(scrimColor),
+        entryProvider = entryProvider {
+            entry<ScreenKey.Home> {
                 MainTabsContent(
                     homeUiState = currentHomeUiState,
                     isBackHandlerEnabled = !currentIsDetailOpen,
                     onCreateAccount = onCreateAccount,
                     onAccountClick = { accountId ->
-                        navigateTo(ScreenKey.AccountDetail(accountId))
+                        navigator.navigateTo(ScreenKey.AccountDetail(accountId))
                     },
                     onCheckDeletedAccount = onCheckDeletedAccount,
                     onRestoreAccount = onRestoreAccount,
@@ -232,13 +195,13 @@ internal fun MainScaffoldContent(
                     onLoadMore = onLoadMore,
                     onClearError = onClearError,
                     onOpenCategories = {
-                        navigateTo(ScreenKey.Categories)
+                        navigator.navigateTo(ScreenKey.Categories)
                     },
                     onOpenTrash = {
-                        navigateTo(ScreenKey.Trash)
+                        navigator.navigateTo(ScreenKey.Trash)
                     },
                     onOpenCategoryDetail = { categoryId, periodType, startDate, endDate ->
-                        navigateTo(
+                        navigator.navigateTo(
                             ScreenKey.CategoryAnalytics(
                                 categoryId = categoryId,
                                 periodTypeName = periodType.name,
@@ -258,10 +221,10 @@ internal fun MainScaffoldContent(
                 )
             }
 
-            is ScreenKey.AccountDetail -> NavEntry(key) {
+            entry<ScreenKey.AccountDetail> { key ->
                 AccountDetailScreen(
                     accountId = key.accountId,
-                    onBack = { popScreen(key) },
+                    onBack = { navigator.popScreen(key) },
                     isBalanceHidden = currentHomeUiState.isBalanceHidden,
                     onToggleBalanceVisibility = onToggleBalanceVisibility,
                     onActionClick = { type ->
@@ -275,13 +238,13 @@ internal fun MainScaffoldContent(
                 )
             }
 
-            is ScreenKey.Categories -> NavEntry(key) {
+            entry<ScreenKey.Categories> { key ->
                 CategoriesScreen(
-                    onBack = { popScreen(key) },
+                    onBack = { navigator.popScreen(key) },
                 )
             }
 
-            is ScreenKey.CategoryAnalytics -> NavEntry(key) {
+            entry<ScreenKey.CategoryAnalytics> { key ->
                 val periodType = AnalyticsPeriodType.entries
                     .find { it.name == key.periodTypeName } ?: AnalyticsPeriodType.MONTH
                 CategoryAnalyticsScreen(
@@ -290,24 +253,29 @@ internal fun MainScaffoldContent(
                     periodStartDate = LocalDate.ofEpochDay(key.startEpochDay),
                     periodEndDate = LocalDate.ofEpochDay(key.endEpochDay),
                     isBalanceHidden = currentHomeUiState.isBalanceHidden,
-                    onBack = { popScreen(key) },
+                    onBack = { navigator.popScreen(key) },
                     onTransactionClick = { editingTransaction = it }
                 )
             }
 
-            is ScreenKey.Trash -> NavEntry(key) {
+            entry<ScreenKey.Trash> { key ->
                 TrashScreen(
-                    onBack = { popScreen(key) },
+                    onBack = { navigator.popScreen(key) },
                     onOpenAccountDetails = { accountId ->
-                        navigateTo(ScreenKey.AccountDetail(accountId))
+                        navigator.navigateTo(ScreenKey.AccountDetail(accountId))
                     },
                     isBalanceHidden = currentHomeUiState.isBalanceHidden
                 )
             }
-
-            else -> NavEntry(key) {}
         }
-    }
+    )
+
+    // Перехватываем Back на внутренних экранах поверх predictive-обработчика NavDisplay,
+    // чтобы системный жест/кнопка «Назад» запускал единый One UI-переход horizontalPop
+    BackHandler(
+        enabled = navigator.isDetailOpen,
+        onBack = navigator::navigateBack
+    )
 
     if (showQuickAdd) {
         QuickAddTransactionSheet(
@@ -375,117 +343,6 @@ internal fun MainScaffoldContent(
             onSave = onUpdateTransaction,
             onDelete = onDeleteTransaction
         )
-    }
-}
-
-@Composable
-private fun MainTabsContent(
-    homeUiState: HomeUiState,
-    isBackHandlerEnabled: Boolean,
-    onCreateAccount: (String, Money, Boolean, AccountType) -> Unit,
-    onAccountClick: (String) -> Unit,
-    onCheckDeletedAccount: suspend (String) -> Account?,
-    onRestoreAccount: (String) -> Unit,
-    onPurgeAccount: (String) -> Unit,
-    onGetAccountTransactions: suspend (String, Int) -> List<Transaction>,
-    onLoadMore: () -> Unit,
-    onClearError: () -> Unit,
-    onOpenCategories: () -> Unit,
-    onOpenTrash: () -> Unit,
-    onOpenCategoryDetail: OnOpenCategoryDetail,
-    onAddTransactionClick: () -> Unit,
-    onTransactionClick: (Transaction) -> Unit,
-    onToggleBalanceVisibility: () -> Unit,
-    analyticsContent: @Composable (
-        contentPadding: PaddingValues,
-        isBalanceHidden: Boolean,
-        onOpenCategories: () -> Unit,
-        onOpenCategoryDetail: OnOpenCategoryDetail,
-    ) -> Unit,
-) {
-    // Пейджер для горизонтального свайпа между тремя вкладками
-    val pagerState = rememberPagerState(
-        initialPage = 0,
-        pageCount = { NavTab.entries.size }
-    )
-    val coroutineScope = rememberCoroutineScope()
-
-    // Активная вкладка синхронизирована с целевой страницей свайпа
-    val currentTab = NavTab.entries[pagerState.targetPage]
-
-    // Нажатие Назад на Аналитике или Профиле возвращает на Главную
-    BackHandler(enabled = isBackHandlerEnabled && pagerState.targetPage != 0) {
-        coroutineScope.launch {
-            pagerState.animateScrollToPage(0)
-        }
-    }
-
-    Scaffold(
-        bottomBar = {
-            BottomNavBar(
-                currentTab = currentTab,
-                onTabSelected = { tab ->
-                    coroutineScope.launch {
-                        pagerState.animateScrollToPage(tab.ordinal)
-                    }
-                }
-            )
-        },
-        floatingActionButton = {
-            // Кнопка + плавно появляется только на Главной странице
-            AnimatedVisibility(
-                visible = pagerState.targetPage == 0,
-                enter = scaleIn() + fadeIn(),
-                exit = scaleOut() + fadeOut()
-            ) {
-                FloatingActionButton(
-                    onClick = onAddTransactionClick,
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ) {
-                    Icon(Icons.Filled.Add, contentDescription = "Добавить операцию")
-                }
-            }
-        },
-        floatingActionButtonPosition = FabPosition.Center,
-        containerColor = MaterialTheme.colorScheme.background
-    ) { innerPadding ->
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize(),
-            // Предварительная загрузка соседних вкладок для 120 fps
-            beyondViewportPageCount = 1
-        ) { page ->
-            when (page) {
-                0 -> HomeScreenContent(
-                    uiState = homeUiState,
-                    contentPadding = innerPadding,
-                    onAddAccount = onCreateAccount,
-                    onAccountClick = onAccountClick,
-                    onCheckDeletedAccount = onCheckDeletedAccount,
-                    onRestoreDeletedAccount = onRestoreAccount,
-                    onPurgeDeletedAccount = onPurgeAccount,
-                    onGetAccountTransactions = { id -> onGetAccountTransactions(id, 100) },
-                    onLoadMore = onLoadMore,
-                    onClearError = onClearError,
-                    onTransactionsClick = onTransactionClick,
-                    onToggleBalanceVisibility = onToggleBalanceVisibility,
-                )
-
-                1 -> analyticsContent(
-                    innerPadding,
-                    homeUiState.isBalanceHidden,
-                    onOpenCategories,
-                    onOpenCategoryDetail,
-                )
-
-                2 -> ProfileScreen(
-                    modifier = Modifier.padding(innerPadding),
-                    onOpenCategories = onOpenCategories,
-                    onOpenTrash = onOpenTrash
-                )
-            }
-        }
     }
 }
 
