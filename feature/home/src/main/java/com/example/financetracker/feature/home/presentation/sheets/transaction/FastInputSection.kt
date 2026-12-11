@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,8 +53,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -62,6 +65,7 @@ import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
+import com.example.financetracker.feature.home.R
 import com.example.financetracker.feature.home.domain.model.ParsedTransactionDraft
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -77,6 +81,8 @@ fun FastInputSection(
     modifier: Modifier = Modifier,
     bottomSpacing: Dp = 0.dp,
     onParseFastInput: (suspend (text: String, defaultAccountId: String?) -> ParsedTransactionDraft)? = null,
+    recentPhrases: List<String> = emptyList(),
+    onClearHistory: () -> Unit = {},
 ) {
     val context = LocalContext.current
 
@@ -118,10 +124,7 @@ fun FastInputSection(
         }
     }
 
-
-
-
-    // Формируем т9 подсказки на основе первых 5 категорий пользователя
+    // Формируем т9 подсказки на основе первых 5 категорий пользователя (fallback)
     val quickSuggestions = remember(categories) {
         val expenseCategories = categories.filter { it.type == CategoryType.EXPENSE }
         listOfNotNull(
@@ -131,6 +134,8 @@ fun FastInputSection(
             "Зарплата 50000"
         )
     }
+
+    val phrasesToDisplay = if (recentPhrases.isNotEmpty()) recentPhrases else quickSuggestions
 
     // Развернутая панель ввода
     AnimatedVisibility(
@@ -243,7 +248,7 @@ fun FastInputSection(
                     .focusRequester(inputFocusRequester)
             )
 
-            // Лента т9
+            // Лента недавних запросов или стартовых подсказок
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -251,7 +256,7 @@ fun FastInputSection(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                quickSuggestions.forEach { suggestion ->
+                phrasesToDisplay.forEach { suggestion ->
                     Surface(
                         onClick = {
                             inputText = suggestion
@@ -267,8 +272,31 @@ fun FastInputSection(
                             text = suggestion,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.appColors.primaryAccent,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            fontSize = 11.sp
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            fontSize = 11.sp,
+                            modifier = Modifier
+                                .widthIn(max = 220.dp)
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+
+                if (recentPhrases.isNotEmpty()) {
+                    Surface(
+                        onClick = onClearHistory,
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                    ) {
+                        Text(
+                            text = stringResource(R.string.fast_input_clear_history),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            fontSize = 11.sp,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
                 }

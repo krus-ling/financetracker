@@ -22,6 +22,33 @@ import java.util.Calendar
  */
 class FastTransactionParserTest {
 
+    @Test
+    fun explicitIncomeRetainsCategoryEvidence() {
+        for ((phrase, expected) in listOf("подарили 5000" to "cat_gifts_inc", "получил 5000" to null, "аванс 5000" to "cat_salary")) {
+            val draft = FastTransactionParser.parse(phrase, fullDefaultCategories, testAccounts)
+            assertEquals(phrase, TransactionType.INCOME, draft.type)
+            assertEquals(phrase, expected, draft.categoryId)
+        }
+    }
+
+    @Test
+    fun transferMarkerMustBeAWholeWord() {
+        val expense = FastTransactionParser.parse("переводчик 1500", fullDefaultCategories, testAccounts)
+        assertEquals(TransactionType.EXPENSE, expense.type)
+        assertNull(expense.targetAccountId)
+        val transfer = FastTransactionParser.parse("перевёл 1500 с тинькофф на сбер", fullDefaultCategories, testAccounts)
+        assertEquals(TransactionType.TRANSFER, transfer.type)
+        assertEquals("acc_tbank", transfer.accountId)
+        assertEquals("acc_sber", transfer.targetAccountId)
+    }
+
+    @Test
+    fun repairPhraseIsKeptInNote() {
+        val draft = FastTransactionParser.parse("ремонт авто 3000", fullDefaultCategories, testAccounts)
+        assertEquals("cat_auto", draft.categoryId)
+        assertEquals("Ремонт авто", draft.note)
+    }
+
     private val testAccounts = listOf(
         Account(id = "acc_tbank", name = "Тинькофф", balance = Money.ofMajor(10000), type = AccountType.CARD, isDefault = true),
         Account(id = "acc_sber", name = "Сбербанк", balance = Money.ofMajor(5000), type = AccountType.CARD),

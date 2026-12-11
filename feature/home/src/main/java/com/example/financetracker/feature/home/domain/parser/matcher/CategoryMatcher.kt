@@ -260,6 +260,25 @@ object CategoryMatcher {
             }
         }
 
+        // Уровень 3а. Двусловные бренды и устойчивые фразы
+        for (i in 0 until lowerTokens.lastIndex) {
+            if (i in excludedIndices || (i + 1) in excludedIndices) continue
+            val w1 = lowerTokens[i]
+            val w2 = lowerTokens[i + 1]
+
+            val matched = PHRASE_SYNONYMS.entries.firstNotNullOfOrNull { (root, phrases) ->
+                if (phrases.any { phrase -> matchesPhrase(w1, w2, phrase) }) {
+                    findCategoryByRoot(candidateCategories, root)
+                } else {
+                    null
+                }
+            }
+
+            if (matched != null) {
+                return MatchedCategory(matched, isDirectNameMatch = false, setOf(i, i + 1))
+            }
+        }
+
         // 1. Уровень 1. Прямое совпадение по стеммингу с названием категории (дословное)
         for (i in lowerTokens.indices) {
             if (i in excludedIndices) continue
@@ -315,25 +334,6 @@ object CategoryMatcher {
 
             if (matched != null) {
                 return MatchedCategory(matched, isDirectNameMatch = true, setOf(i))
-            }
-        }
-
-        // Уровень 3а. Двусловные бренды и устойчивые фразы
-        for (i in 0 until lowerTokens.lastIndex) {
-            if (i in excludedIndices || (i + 1) in excludedIndices) continue
-            val w1 = lowerTokens[i]
-            val w2 = lowerTokens[i + 1]
-
-            val matched = PHRASE_SYNONYMS.entries.firstNotNullOfOrNull { (root, phrases) ->
-                if (phrases.any { phrase -> matchesPhrase(w1, w2, phrase) }) {
-                    findCategoryByRoot(candidateCategories, root)
-                } else {
-                    null
-                }
-            }
-
-            if (matched != null) {
-                return MatchedCategory(matched, isDirectNameMatch = false, setOf(i, i + 1))
             }
         }
 

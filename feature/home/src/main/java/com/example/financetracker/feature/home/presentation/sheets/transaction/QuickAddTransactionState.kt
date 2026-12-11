@@ -50,7 +50,8 @@ internal fun rememberQuickAddTransactionState(
         targetAccountId: String?,
         type: TransactionType,
         note: String,
-        dateTime: Long
+        dateTime: Long,
+        onSaved: () -> Unit
     ) -> Unit,
     onLearnFromFastInput: (
         rawText: String,
@@ -127,7 +128,7 @@ internal class QuickAddTransactionState(
     val accountListState: LazyListState,
     val targetAccountListState: LazyListState,
     val halfWidth: Dp,
-    onAddClick: (Money, String?, String, String?, TransactionType, String, Long) -> Unit,
+    onAddClick: (Money, String?, String, String?, TransactionType, String, Long, () -> Unit) -> Unit,
     onLearnFromFastInput: (String, String?, String?, Boolean, Boolean) -> Unit
 ) {
     /** Внешние данные и колбэки */
@@ -389,6 +390,9 @@ internal class QuickAddTransactionState(
 
         if (!isCategoryValid || !isTransferValid) return false
         isSubmitting = true
+        val phrase = lastFastInputText
+        val categoryChanged = userChangedCategory
+        val accountChanged = userChangedAccount
         onAddClick(
             validAmount,
             chosenCategory,
@@ -397,15 +401,10 @@ internal class QuickAddTransactionState(
             selectedType,
             note.trim(),
             selectedDateTime
-        )
-        if (lastFastInputText.isNotBlank()) {
-            onLearnFromFastInput(
-                lastFastInputText,
-                chosenCategory,
-                chosenAccount,
-                userChangedCategory,
-                userChangedAccount
-            )
+        ) {
+            if (phrase.isNotBlank()) {
+                onLearnFromFastInput(phrase, chosenCategory, chosenAccount, categoryChanged, accountChanged)
+            }
         }
         return true
     }

@@ -119,13 +119,16 @@ object FastTransactionParser {
             } ?: MatchedCategory(null, isDirectNameMatch = false, emptySet())
         }
 
-        // Подбор фоллбэк-категории при явном доходе (зарплата 50_000, аванс 20_000)
-        var resolvedCategory = matchedCategory.category
-        if (targetType == TransactionType.INCOME && resolvedCategory == null) {
-            resolvedCategory = categories.firstOrNull {
-                it.type == CategoryType.INCOME && it.name.lowercase().contains("зарплат")
-            } ?: categories.firstOrNull { it.type == CategoryType.INCOME }
-        } else if (resolvedCategory != null && targetType != TransactionType.TRANSFER) {
+        val resolvedCategory = matchedCategory.category ?: if (targetType == TransactionType.INCOME) {
+            CategoryMatcher.match(
+                tokens = extractedType.consumedIndices.map(rawTokens::get),
+                categories = categories,
+                operationType = targetType,
+                textEmbedder = textEmbedder,
+                maxStage = CategoryMatchStage.SYNONYMS
+            ).category
+        } else null
+        if (resolvedCategory != null && targetType != TransactionType.TRANSFER) {
             targetType = when (resolvedCategory.type) {
                 CategoryType.INCOME -> TransactionType.INCOME
                 CategoryType.EXPENSE -> TransactionType.EXPENSE

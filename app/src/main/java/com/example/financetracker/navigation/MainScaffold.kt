@@ -60,7 +60,7 @@ fun MainScaffold(
 
     MainScaffoldContent(
         homeUiState = homeUiState,
-        onAddTransaction = { amount, categoryId, accountId, targetAccountId, type, note, dateTime ->
+        onAddTransaction = { amount, categoryId, accountId, targetAccountId, type, note, dateTime, onSaved ->
             homeViewModel.addTransaction(
                 amount = amount,
                 categoryId = categoryId,
@@ -68,7 +68,8 @@ fun MainScaffold(
                 targetAccountId = targetAccountId,
                 type = type,
                 note = note,
-                dateTime = dateTime
+                dateTime = dateTime,
+                onSaved = onSaved
             )
         },
         onCreateAccount = { name, initialBalance, isDefault, type ->
@@ -113,13 +114,15 @@ fun MainScaffold(
                 onOpenCategoryDetail = onOpenCategoryDetail
             )
         },
+        recentFastInputPhrases = homeUiState.recentFastInputPhrases,
+        onClearFastInputHistory = { homeViewModel.clearFastInputHistory() }
     )
 }
 
 @Composable
 internal fun MainScaffoldContent(
     homeUiState: HomeUiState,
-    onAddTransaction: (Money, String?, String, String?, TransactionType, String, Long) -> Unit,
+    onAddTransaction: (Money, String?, String, String?, TransactionType, String, Long, () -> Unit) -> Unit,
     onCreateAccount: (String, Money, Boolean, AccountType) -> Unit = { _, _, _, _ -> },
     onCheckDeletedAccount: suspend (String) -> Account? = { null },
     onRestoreAccount: (String) -> Unit = {},
@@ -147,6 +150,8 @@ internal fun MainScaffoldContent(
             contentPadding = padding,
         )
     },
+    recentFastInputPhrases: List<String> = emptyList(),
+    onClearFastInputHistory: () -> Unit = {},
     onClearError: () -> Unit = {}
 ) {
 
@@ -288,7 +293,7 @@ internal fun MainScaffoldContent(
                 showQuickAdd = false
                 showAddAccountSheet = true
             },
-            onAddClick = { amount, categoryId, accountId, targetAccountId, type, note, dateTime ->
+            onAddClick = { amount, categoryId, accountId, targetAccountId, type, note, dateTime, onSaved ->
                 onAddTransaction(
                     amount,
                     categoryId,
@@ -296,11 +301,14 @@ internal fun MainScaffoldContent(
                     targetAccountId,
                     type,
                     note,
-                    dateTime
+                    dateTime,
+                    onSaved
                 )
             },
             onLearnFromFastInput = onLearnFromFastInput,
             onParseFastInput = onParseFastInput,
+            recentFastInputPhrases = recentFastInputPhrases,
+            onClearFastInputHistory = onClearFastInputHistory,
         )
     }
 
@@ -358,7 +366,7 @@ private fun MainScaffoldLightPreview() {
                     Account(id = "1", name = "Основная карта", balance = Money(43_965_72L), currency = "RUB", isDefault = true)
                 )
             ),
-            onAddTransaction = { _, _, _, _, _, _, _ -> },
+            onAddTransaction = { _, _, _, _, _, _, _, _ -> },
             onCreateAccount = { _, _, _, _ -> },
 
         )
@@ -376,7 +384,7 @@ private fun MainScaffoldDarkPreview() {
                     Account(id = "1", name = "Основная карта", balance = Money(43_965_72L), currency = "RUB", isDefault = true)
                 )
             ),
-            onAddTransaction = { _, _, _, _, _, _, _ -> },
+            onAddTransaction = { _, _, _, _, _, _, _, _ -> },
             onCreateAccount = { _, _, _, _ -> },
 
         )

@@ -28,11 +28,7 @@ class CategoryRepositoryImpl(
     }
 
     /**
-     * Однократный сидер v2:
-     * - при `seedVersion >= 2` и непустой БД выходит моментально;
-     * - при переходе на v2 переименовывает системную категорию "Одежда" -> "Покупки" со сведением цвета;
-     * - вставляет только отсутствующие категории из полного каталога (16 базовых + 8 новых);
-     * - фиксирует `seedVersion = 2` в DataStore.
+     * Обновляет системные стили и добавляет отсутствующие категории, сохраняя ID.
      */
     override suspend fun checkAndSeedDefaultCategories() {
         val seedVersion = seedPreferences.seedVersionFlow.first()
@@ -79,7 +75,7 @@ class CategoryRepositoryImpl(
             CategoryEntity(name = "Покупки", type = CategoryType.EXPENSE, iconRes = "ic_category_shopping|F6F0DC|C9A227", isSystem = true),
             CategoryEntity(name = "Подписки", type = CategoryType.EXPENSE, iconRes = "ic_category_subscriptions", isSystem = true),
             CategoryEntity(name = "Услуги", type = CategoryType.EXPENSE, iconRes = "ic_category_bills", isSystem = true),
-            CategoryEntity(name = "Спорт", type = CategoryType.EXPENSE, iconRes = "ic_category_sport|0F5C4A|FFFFFF", isSystem = true),
+            CategoryEntity(name = "Спорт", type = CategoryType.EXPENSE, iconRes = "ic_category_sport", isSystem = true),
             CategoryEntity(name = "Красота и уход", type = CategoryType.EXPENSE, iconRes = "ic_category_beauty", isSystem = true),
             CategoryEntity(name = "Авто", type = CategoryType.EXPENSE, iconRes = "ic_category_car|FAEEE1|E0892B", isSystem = true),
             CategoryEntity(name = "Путешествия", type = CategoryType.EXPENSE, iconRes = "ic_category_travel", isSystem = true),

@@ -64,7 +64,8 @@ fun QuickAddTransactionSheet(
         targetAccountId: String?,
         type: TransactionType,
         note: String,
-        dateTime: Long
+        dateTime: Long,
+        onSaved: () -> Unit
     ) -> Unit,
     onLearnFromFastInput: (
         rawText: String,
@@ -74,6 +75,8 @@ fun QuickAddTransactionSheet(
         wasAccountChanged: Boolean
     ) -> Unit = { _, _, _, _, _ -> },
     onParseFastInput: (suspend (text: String, defaultAccountId: String?) -> ParsedTransactionDraft)? = null,
+    recentFastInputPhrases: List<String> = emptyList(),
+    onClearFastInputHistory: () -> Unit = {},
 ) {
     QuickAddTransactionContent(
         categories = categories,
@@ -85,6 +88,8 @@ fun QuickAddTransactionSheet(
         onAddClick = onAddClick,
         onLearnFromFastInput = onLearnFromFastInput,
         onParseFastInput = onParseFastInput,
+        recentFastInputPhrases = recentFastInputPhrases,
+        onClearFastInputHistory = onClearFastInputHistory,
     )
 }
 
@@ -103,7 +108,8 @@ private fun QuickAddTransactionContent(
         targetAccountId: String?,
         type: TransactionType,
         note: String,
-        dateTime: Long
+        dateTime: Long,
+        onSaved: () -> Unit
     ) -> Unit,
     onLearnFromFastInput: (
         rawText: String,
@@ -113,6 +119,8 @@ private fun QuickAddTransactionContent(
         wasAccountChanged: Boolean
     ) -> Unit = { _, _, _, _, _ -> },
     onParseFastInput: (suspend (text: String, defaultAccountId: String?) -> ParsedTransactionDraft)? = null,
+    recentFastInputPhrases: List<String> = emptyList(),
+    onClearFastInputHistory: () -> Unit = {},
     initialAmountText: String = "",
     initialNote: String = "",
     initialSubmitted: Boolean = false,
@@ -187,6 +195,8 @@ private fun QuickAddTransactionContent(
                 onDraftParsed = state::applyFastInputDraft,
                 bottomSpacing = 12.dp,
                 onParseFastInput = onParseFastInput,
+                recentPhrases = recentFastInputPhrases,
+                onClearHistory = onClearFastInputHistory,
             )
 
             TransactionTypeSelector(
@@ -300,7 +310,7 @@ private fun QuickAddExpenseLightPreview() {
             accounts = previewAccounts,
             initialType = TransactionType.EXPENSE,
             onDismiss = {},
-            onAddClick = { _, _, _, _, _, _, _ -> },
+            onAddClick = { _, _, _, _, _, _, _, _ -> },
             onAddNewAccount = {}
         )
     }
@@ -316,7 +326,7 @@ private fun QuickAddExpenseDarkPreview() {
             accounts = previewAccounts,
             initialType = TransactionType.EXPENSE,
             onDismiss = {},
-            onAddClick = { _, _, _, _, _, _, _ -> },
+            onAddClick = { _, _, _, _, _, _, _, _ -> },
             onAddNewAccount = {}
         )
     }
@@ -334,7 +344,7 @@ private fun QuickAddIncomeLightPreview() {
             initialAmountText = "50000",
             initialSelectedCategoryId = "cat5",
             onDismiss = {},
-            onAddClick = { _, _, _, _, _, _, _ -> },
+            onAddClick = { _, _, _, _, _, _, _, _ -> },
             onAddNewAccount = {}
         )
     }
@@ -351,7 +361,7 @@ private fun QuickAddTransferLightPreview() {
             initialType = TransactionType.TRANSFER,
             initialAmountText = "15000",
             onDismiss = {},
-            onAddClick = { _, _, _, _, _, _, _ -> },
+            onAddClick = { _, _, _, _, _, _, _, _ -> },
             onAddNewAccount = {}
         )
     }
@@ -371,7 +381,7 @@ private fun QuickAddFastInputExpandedPreview() {
             initialFastInputExpanded = true,
             initialSelectedCategoryId = "cat2",
             onDismiss = {},
-            onAddClick = { _, _, _, _, _, _, _ -> },
+            onAddClick = { _, _, _, _, _, _, _, _ -> },
             onAddNewAccount = {}
         )
     }
@@ -389,7 +399,7 @@ private fun QuickAddErrorsNoAccountsPreview() {
             initialAmountText = "",
             initialSubmitted = true,
             onDismiss = {},
-            onAddClick = { _, _, _, _, _, _, _ -> },
+            onAddClick = { _, _, _, _, _, _, _, _ -> },
             onAddNewAccount = {}
         )
     }
@@ -407,7 +417,7 @@ private fun QuickAddTransferSingleAccountErrorPreview() {
             initialAmountText = "1000",
             initialSubmitted = true,
             onDismiss = {},
-            onAddClick = { _, _, _, _, _, _, _ -> },
+            onAddClick = { _, _, _, _, _, _, _, _ -> },
             onAddNewAccount = {}
         )
     }
@@ -430,7 +440,7 @@ private fun QuickAddMultiPageCategoriesPreview() {
             accounts = previewAccounts,
             initialType = TransactionType.EXPENSE,
             onDismiss = {},
-            onAddClick = { _, _, _, _, _, _, _ -> },
+            onAddClick = { _, _, _, _, _, _, _, _ -> },
             onAddNewAccount = {}
         )
     }
@@ -449,7 +459,7 @@ private fun QuickAddFastInputErrorsDarkPreview() {
             initialSubmitted = true,
             initialFastInputExpanded = true,
             onDismiss = {},
-            onAddClick = { _, _, _, _, _, _, _ -> },
+            onAddClick = { _, _, _, _, _, _, _, _ -> },
             onAddNewAccount = {}
         )
     }

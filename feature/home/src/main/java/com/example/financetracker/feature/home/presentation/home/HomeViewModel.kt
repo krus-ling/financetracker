@@ -4,9 +4,6 @@ import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.financetracker.core.model.repository.AccountRepository
-import com.example.financetracker.core.model.repository.CategoryRepository
-import com.example.financetracker.core.model.repository.TransactionRepository
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Category
@@ -15,17 +12,31 @@ import com.example.financetracker.core.model.MonthlySummary
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionDayGroup
 import com.example.financetracker.core.model.TransactionType
+import com.example.financetracker.core.model.onSuccess
 import com.example.financetracker.core.model.onFailure
+import com.example.financetracker.core.model.repository.AccountRepository
+import com.example.financetracker.core.model.repository.CategoryRepository
+import com.example.financetracker.core.model.repository.FastInputHistoryRepository
 import com.example.financetracker.core.model.repository.KeywordRepository
+import com.example.financetracker.core.model.repository.TransactionRepository
 import com.example.financetracker.core.model.sumOfMoney
 import com.example.financetracker.core.uikit.error.UiError
 import com.example.financetracker.core.uikit.error.toUiError
+import com.example.financetracker.feature.home.domain.model.ParsedTransactionDraft
+import com.example.financetracker.feature.home.domain.parser.FastTransactionParser
+import com.example.financetracker.feature.home.domain.parser.ai.FastTextCharEmbedder
+import com.example.financetracker.feature.home.domain.parser.ai.TextEmbedder
 import com.example.financetracker.feature.home.domain.parser.extractor.KeywordExtractor
 import com.example.financetracker.feature.home.util.DateTimeUtils
 import com.example.financetracker.feature.home.util.groupTransactionByDay
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import java.time.Duration
+import java.time.ZonedDateTime
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -39,11 +50,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.example.financetracker.feature.home.domain.model.ParsedTransactionDraft
-import com.example.financetracker.feature.home.domain.parser.FastTransactionParser
-import com.example.financetracker.feature.home.domain.parser.ai.FastTextCharEmbedder
-import com.example.financetracker.feature.home.domain.parser.ai.TextEmbedder
-import kotlinx.coroutines.CoroutineDispatcher
 
 /**
  * Главная ViewModel приложения.
@@ -52,17 +58,19 @@ import kotlinx.coroutines.CoroutineDispatcher
  * - Управление реактивным состоянием главного экрана [HomeUiState] по архитектуре UDF;
  * - Постраничную подгрузку истории операций с фоновой группировкой по дням;
  * - Реактивный сбор доходов/расходов за текущий месяц;
- * - Операции со счетами, категориями и транзакциями.
+ * - Операции со счетами, категориями, транзакциями и историей быстрого ввода.
  */
 class HomeViewModel(
     private val accountRepository: AccountRepository,
     private val transactionRepository: TransactionRepository,
     private val categoryRepository: CategoryRepository,
     private val keywordRepository: KeywordRepository,
+    private val fastInputHistoryRepository: FastInputHistoryRepository,
     private val textEmbedder: TextEmbedder = FastTextCharEmbedder(),
     private val savedStateHandle: SavedStateHandle,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    usageRefreshTimes: Flow<Long> = dailyRefreshTimes()
 ) : ViewModel() {
 
     // =========================================================================
@@ -109,10 +117,11 @@ class HomeViewModel(
             .catch { emit(MonthlySummary()) }
     }
 
-    /** Поток частот категорий */
-    private val categoryUsageFlow = transactionRepository
-        .observeCategoryUsageCounts(sinceTime = System.currentTimeMillis() - CATEGORY_USAGE_WINDOW_MILLIS)
-        .catch { emit(emptyMap()) }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val categoryUsageFlow = usageRefreshTimes.flatMapLatest { now ->
+        transactionRepository.observeCategoryUsageCounts(now - CATEGORY_USAGE_WINDOW_MILLIS)
+            .catch { emit(emptyMap()) }
+    }
 
     /**
      * Постраничный поток операций с оптимизированной фоновой группировкой по дням на [Dispatchers.Default].
@@ -155,12 +164,14 @@ class HomeViewModel(
         Triple(sortedCategories, catKeywords, accAliases)
     }
 
-
-
-    private val errorAndRevisionFlow = combine(
+    /** Поток пользовательских настроек UI, ошибок и истории быстрого ввода */
+    private val extraSettingsAndHistoryFlow = combine(
         _errorState,
-        savedStateHandle.getStateFlow(KEY_BALANCE_HIDDEN, false)
-    ) { error, isBalanceHidden -> error to isBalanceHidden }
+        savedStateHandle.getStateFlow(KEY_BALANCE_HIDDEN, false),
+        fastInputHistoryRepository.observeRecentPhrases().catch { emit(emptyList()) }
+    ) { error, isBalanceHidden, recentPhrases ->
+        Triple(error, isBalanceHidden, recentPhrases)
+    }
 
     // =========================================================================
     // ЕДИНЫЙ ПУБЛИЧНЫЙ UI-СТАТУС (UDF)
@@ -172,8 +183,8 @@ class HomeViewModel(
         transactionPagingFlow,
         catalogAndMemoryFlow,
         monthlySummaryFlow,
-        errorAndRevisionFlow
-    ) { (accounts, deletedAccounts), paging, (categories, catKeywords, accAliases), summary, (error, isBalanceHidden) ->
+        extraSettingsAndHistoryFlow
+    ) { (accounts, deletedAccounts), paging, (categories, catKeywords, accAliases), summary, (error, isBalanceHidden, recentPhrases) ->
         val totalBalance = accounts.sumOfMoney { it.balance }
         HomeUiState(
             isLoading = false,
@@ -192,6 +203,7 @@ class HomeViewModel(
             learnedCategoryKeywords = catKeywords,
             learnedAccountAliases = accAliases,
             isBalanceHidden = isBalanceHidden,
+            recentFastInputPhrases = recentPhrases
         )
     }.stateIn(
         scope = viewModelScope,
@@ -228,7 +240,8 @@ class HomeViewModel(
         note: String,
         accountId: String? = null,
         targetAccountId: String? = null,
-        dateTime: Long = System.currentTimeMillis()
+        dateTime: Long = System.currentTimeMillis(),
+        onSaved: () -> Unit = {}
     ) {
         val currentAccounts = uiState.value.accounts
         val selectedAccountId = accountId ?: currentAccounts.firstOrNull()?.id
@@ -254,9 +267,9 @@ class HomeViewModel(
                 dateTime = dateTime,
                 note = note.trim()
             )
-            transactionRepository.addTransaction(transaction).onFailure { err ->
-                _errorState.update { err.toUiError() }
-            }
+            transactionRepository.addTransaction(transaction)
+                .onFailure { err -> _errorState.update { err.toUiError() } }
+                .onSuccess { onSaved() }
         }
     }
 
@@ -307,6 +320,7 @@ class HomeViewModel(
 
     /**
      * Обучает адаптивную память на основе подтвержденной транзакции из быстрого ввода
+     * и сохраняет фразу в историю недавних запросов.
      */
     fun learnFromFastInput(
         rawText: String,
@@ -317,6 +331,8 @@ class HomeViewModel(
     ) {
         if (rawText.isBlank()) return
         viewModelScope.launch(errorHandler) {
+            fastInputHistoryRepository.addPhrase(rawText)
+
             val state = uiState.value
             val finalCategory = categoryId?.let { id -> state.categories.firstOrNull { it.id == id } }
             val finalAccount = accountId?.let { id -> state.accounts.firstOrNull { it.id == id } }
@@ -342,6 +358,15 @@ class HomeViewModel(
             if (finalAccount != null && result.accountAliasStems.isNotEmpty()) {
                 keywordRepository.learnAccountAliases(result.accountAliasStems, finalAccount.id)
             }
+        }
+    }
+
+    /**
+     * Очищает историю недавних фраз быстрого ввода.
+     */
+    fun clearFastInputHistory() {
+        viewModelScope.launch(errorHandler) {
+            fastInputHistoryRepository.clearHistory()
         }
     }
 
@@ -436,6 +461,15 @@ class HomeViewModel(
         /** Размер пачки загрузки операций при постраничной пагинации */
         private const val PAGE_SIZE = 30
         private const val KEY_BALANCE_HIDDEN = "is_balance_hidden"
+        private fun dailyRefreshTimes(): Flow<Long> = flow {
+            while (true) {
+                val now = ZonedDateTime.now()
+                emit(now.toInstant().toEpochMilli())
+                val midnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
+                delay(Duration.between(now, midnight).toMillis().coerceAtLeast(1))
+            }
+        }
+
         private const val CATEGORY_USAGE_WINDOW_MILLIS = 90L * 24 * 60 * 60 * 1000
     }
 }

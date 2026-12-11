@@ -28,4 +28,5 @@ data class HomeUiState(
     val learnedCategoryKeywords: Map<String, String> = emptyMap(),
     val learnedAccountAliases: Map<String, String> = emptyMap(),
     val isBalanceHidden: Boolean = false,
+    val recentFastInputPhrases: List<String> = emptyList(),
 )

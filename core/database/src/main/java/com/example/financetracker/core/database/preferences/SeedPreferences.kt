@@ -9,7 +9,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-private val Context.appPreferencesDataStore: DataStore<Preferences> by preferencesDataStore(name = "app_preferences")
+internal val Context.appPreferencesDataStore: DataStore<Preferences> by preferencesDataStore(name = "app_preferences")
 
 /**
  * Хранилище настроек и флагов первичной инициализации (сидирования) базы данных.
@@ -34,7 +34,7 @@ class SeedPreferences(private val context: Context) {
 
     companion object {
         /** Текущая версия структуры и набора категорий по умолчанию. */
-        const val CURRENT_SEED_VERSION = 3
+        const val CURRENT_SEED_VERSION = 4
 
         private val KEY_SEED_VERSION = intPreferencesKey("default_categories_seed_version")
     }
