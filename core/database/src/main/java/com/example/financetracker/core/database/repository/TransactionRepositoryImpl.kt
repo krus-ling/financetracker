@@ -184,6 +184,11 @@ class TransactionRepositoryImpl(
             .map { list -> list.map { it.toDomain() } }
     }
 
+    override fun observeCategoryUsageCounts(sinceTime: Long): Flow<Map<String, Int>> =
+        transactionDao.observeCategoryUsageCounts(sinceTime).map { tuples ->
+            tuples.associate { it.categoryId.toString() to it.usageCount }
+        }
+
     // Применяет операцию к балансу
     private suspend fun applyBalanceDelta(entity: TransactionEntity, sign: Int) {
         val delta = entity.amount * sign

@@ -9,6 +9,7 @@ import com.example.financetracker.core.model.repository.CategoryRepository
 import com.example.financetracker.core.model.repository.TransactionRepository
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
+import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.MonthlySummary
 import com.example.financetracker.core.model.Transaction
@@ -108,6 +109,11 @@ class HomeViewModel(
             .catch { emit(MonthlySummary()) }
     }
 
+    /** Поток частот категорий */
+    private val categoryUsageFlow = transactionRepository
+        .observeCategoryUsageCounts(sinceTime = System.currentTimeMillis() - CATEGORY_USAGE_WINDOW_MILLIS)
+        .catch { emit(emptyMap()) }
+
     /**
      * Постраничный поток операций с оптимизированной фоновой группировкой по дням на [Dispatchers.Default].
      */
@@ -135,14 +141,21 @@ class HomeViewModel(
         )
     }
 
-    /** Поток категорий и адаптивной памяти пользователя */
+    /** Поток категорий (сортированных по частоте использования) и адаптивной памяти пользователя */
     private val catalogAndMemoryFlow = combine(
         categoryRepository.getAllCategories().catch { emit(emptyList()) },
+        categoryUsageFlow,
         keywordRepository.observeCategoryKeywords().catch { emit(emptyMap()) },
         keywordRepository.observeAccountAliases().catch { emit(emptyMap()) }
-    ) { categories, catKeywords, accAliases ->
-        Triple(categories, catKeywords, accAliases)
+    ) { categories, usageCounts, catKeywords, accAliases ->
+        val sortedCategories = categories.sortedWith(
+            compareBy<Category> { c -> c.isSystem && c.name.equals("Другое", ignoreCase = true) }
+                .thenByDescending { c -> usageCounts[c.id] ?: 0 }
+        )
+        Triple(sortedCategories, catKeywords, accAliases)
     }
+
+
 
     private val errorAndRevisionFlow = combine(
         _errorState,
@@ -423,5 +436,6 @@ class HomeViewModel(
         /** Размер пачки загрузки операций при постраничной пагинации */
         private const val PAGE_SIZE = 30
         private const val KEY_BALANCE_HIDDEN = "is_balance_hidden"
+        private const val CATEGORY_USAGE_WINDOW_MILLIS = 90L * 24 * 60 * 60 * 1000
     }
 }

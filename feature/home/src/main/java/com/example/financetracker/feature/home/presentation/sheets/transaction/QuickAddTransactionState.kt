@@ -173,6 +173,7 @@ internal class QuickAddTransactionState(
     private var lastFastInputText by mutableStateOf("")
     private var userChangedCategory by mutableStateOf(false)
     private var userChangedAccount by mutableStateOf(false)
+    private var userChangedTargetAccount by mutableStateOf(false)
     private var userChangedDate by mutableStateOf(false)
     private var isDateFromFastInput by mutableStateOf(false)
 
@@ -295,6 +296,9 @@ internal class QuickAddTransactionState(
     }
 
     fun selectTargetAccount(accountId: String) {
+        if (isFastInputExpanded || lastFastInputText.isNotBlank()) {
+            userChangedTargetAccount = true
+        }
         selectedTargetAccountId = accountId
     }
 
@@ -315,6 +319,7 @@ internal class QuickAddTransactionState(
             lastFastInputText = ""
             userChangedCategory = false
             userChangedAccount = false
+            userChangedTargetAccount = false
             return
         }
         lastFastInputText = draft.rawText
@@ -336,6 +341,11 @@ internal class QuickAddTransactionState(
                     selectedTargetAccountId = accounts.firstOrNull { it.id != accountId }?.id
                 }
             }
+        }
+        if (!userChangedTargetAccount && draft.type == TransactionType.TRANSFER) {
+            draft.targetAccountId
+                ?.takeIf { it != selectedAccountId && accounts.any { acc -> acc.id == it } }
+                ?.let { targetId -> selectedTargetAccountId = targetId }
         }
         if (!userChangedDate) {
             val parsedDate = draft.date

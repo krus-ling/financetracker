@@ -20,6 +20,17 @@ data class MonthlySummaryTuple(
 )
 
 /**
+ * Кортеж частоты использований категорий за период.
+ *
+ * @property categoryId Id категории.
+ * @property usageCount Количество не удаленных операций.
+ */
+data class CategoryUsageTuple(
+    val categoryId: Long,
+    val usageCount: Int
+)
+
+/**
  * Data Access Object для работы с таблицей транзакций (`transactions`).
  */
 @Dao
@@ -155,4 +166,15 @@ interface TransactionDao {
         startTime: Long,
         endTime: Long,
     ): Flow<List<TransactionEntity>>
+
+    /** Наблюдает за количеством активных операций по каждой категории начиная с [sinceTime]. */
+    @Query("""
+        SELECT categoryId, COUNT(*) AS usageCount
+        FROM transactions
+        WHERE isDeleted = 0
+            AND categoryId IS NOT NULL
+            AND dateTime >= :sinceTime
+        GROUP BY categoryId
+    """)
+    fun observeCategoryUsageCounts(sinceTime: Long): Flow<List<CategoryUsageTuple>>
 }

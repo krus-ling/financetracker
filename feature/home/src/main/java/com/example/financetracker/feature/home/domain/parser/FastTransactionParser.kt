@@ -12,7 +12,9 @@ import com.example.financetracker.feature.home.domain.parser.extractor.DateExtra
 import com.example.financetracker.feature.home.domain.parser.extractor.NoteExtractor
 import com.example.financetracker.feature.home.domain.parser.extractor.TypeExtractor
 import com.example.financetracker.feature.home.domain.parser.matcher.AccountMatcher
+import com.example.financetracker.feature.home.domain.parser.matcher.CategoryMatchStage
 import com.example.financetracker.feature.home.domain.parser.matcher.CategoryMatcher
+import com.example.financetracker.feature.home.domain.parser.matcher.MatchedCategory
 
 /**
  * Оркестратор конвейера интеллектуального разбора текстовых и голосовых фраз.
@@ -72,41 +74,49 @@ object FastTransactionParser {
         var targetType = extractedType.type
         consumedIndices.addAll(extractedType.consumedIndices)
 
-        // 4. Счет
+        // 4. Счет (для переводов — оба счёта: откуда и куда)
         val matchedAccount = AccountMatcher.match(
             tokens = rawTokens,
             accounts = accounts,
             defaultAccountId = defaultAccountId,
             textEmbedder = textEmbedder,
             learnedAliases = learnedAccountAliases,
-            excludedIndices = consumedIndices
+            excludedIndices = consumedIndices,
+            operationType = targetType
         )
         consumedIndices.addAll(matchedAccount.consumedIndices)
 
         // 5. Категория
-        var matchedCategory = CategoryMatcher.match(
-            tokens = rawTokens,
-            categories = categories,
-            operationType = targetType,
-            textEmbedder = textEmbedder,
-            learnedKeywords = learnedCategoryKeywords,
-            excludedIndices = consumedIndices
-        )
-
-        // Если тип не был задан явно и среди расходов не нашлось совпадений - проверяем категории доходов
-        if (matchedCategory.category == null && !isExplicitType) {
-            val incomeMatch = CategoryMatcher.match(
+        val matchedCategory = if (isExplicitType) {
+            CategoryMatcher.match(
                 tokens = rawTokens,
                 categories = categories,
-                operationType = TransactionType.INCOME,
+                operationType = targetType,
                 textEmbedder = textEmbedder,
                 learnedKeywords = learnedCategoryKeywords,
-                excludedIndices = consumedIndices
+                excludedIndices = consumedIndices,
+                maxStage = CategoryMatchStage.EMBEDDER
             )
-            if (incomeMatch.category != null) {
-                matchedCategory = incomeMatch
-                targetType = TransactionType.INCOME
-            }
+        } else {
+            // Приоритет: фразы/точные (EXPENSE -> INCOME) -> одиночные синонимы (EXPENSE -> INCOME) -> BERT (EXPENSE)
+            val fallbackSequence = listOf(
+                TransactionType.EXPENSE to CategoryMatchStage.PHRASES,
+                TransactionType.INCOME to CategoryMatchStage.PHRASES,
+                TransactionType.EXPENSE to CategoryMatchStage.SYNONYMS,
+                TransactionType.INCOME to CategoryMatchStage.SYNONYMS,
+                TransactionType.EXPENSE to CategoryMatchStage.EMBEDDER,
+            )
+            fallbackSequence.firstNotNullOfOrNull { (typeCandidate, stage) ->
+                CategoryMatcher.match(
+                    tokens = rawTokens,
+                    categories = categories,
+                    operationType = typeCandidate,
+                    textEmbedder = textEmbedder,
+                    learnedKeywords = learnedCategoryKeywords,
+                    excludedIndices = consumedIndices,
+                    maxStage = stage
+                ).takeIf { it.category != null }
+            } ?: MatchedCategory(null, isDirectNameMatch = false, emptySet())
         }
 
         // Подбор фоллбэк-категории при явном доходе (зарплата 50_000, аванс 20_000)
@@ -133,6 +143,7 @@ object FastTransactionParser {
             amount = extractedAmount?.amount,
             categoryId = resolvedCategory?.id,
             accountId = matchedAccount.accountId,
+            targetAccountId = matchedAccount.targetAccountId,
             type = targetType,
             note = note,
             date = extractedDate?.timestamp,

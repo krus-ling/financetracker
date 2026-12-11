@@ -1,6 +1,7 @@
 package com.example.financetracker.core.database.di
 
 import com.example.financetracker.core.database.AppDatabase
+import com.example.financetracker.core.database.preferences.SeedPreferences
 import com.example.financetracker.core.database.repository.AccountRepositoryImpl
 import com.example.financetracker.core.database.repository.CategoryRepositoryImpl
 import com.example.financetracker.core.database.repository.KeywordRepositoryImpl
@@ -15,6 +16,9 @@ import org.koin.dsl.module
 val databaseModule = module {
     // Единственный экземпляр бд на все приложение
     single { AppDatabase.buildDatabase(androidContext()) }
+
+    // Хранилище настроек сидирования
+    single { SeedPreferences(androidContext()) }
 
     // Предоставление dao через базу
     single { get<AppDatabase>().accountDao() }
@@ -39,7 +43,8 @@ val databaseModule = module {
     }
     single<CategoryRepository> {
         CategoryRepositoryImpl(
-            categoryDao = get()
+            categoryDao = get(),
+            seedPreferences = get()
         )
     }
     single<KeywordRepository> {
