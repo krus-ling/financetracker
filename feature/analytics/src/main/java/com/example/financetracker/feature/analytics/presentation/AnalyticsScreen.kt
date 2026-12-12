@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PieChartOutline
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
@@ -41,6 +40,7 @@ import com.example.financetracker.feature.analytics.presentation.components.Anal
 import com.example.financetracker.feature.analytics.presentation.components.AnalyticsCategoryBreakdownCard
 import com.example.financetracker.feature.analytics.presentation.components.AnalyticsDonutChartCard
 import com.example.financetracker.feature.analytics.presentation.components.AnalyticsDynamicsPlaceholderCard
+import com.example.financetracker.feature.analytics.presentation.components.AnalyticsEmptyPeriodCard
 import com.example.financetracker.feature.analytics.presentation.components.AnalyticsEmptyStateCard
 import com.example.financetracker.feature.analytics.presentation.components.AnalyticsPeriodCard
 import com.example.financetracker.feature.analytics.presentation.components.AnalyticsSummaryCard
@@ -254,21 +254,10 @@ fun AnalyticsScreenContent(
                 }
 
                 if (!uiState.isLoading && categoryItems.isEmpty()) {
-                    item(key = "empty_donut") {
-                        AnalyticsDonutChartCard(
-                            segments = emptyList(),
-                            centerTitle = donutCenterTitle,
-                            totalAmountText = activeTotalText,
-                            subtitleText = stringResource(R.string.analytics_donut_no_categories),
-                            selectedSegmentId = null,
-                            onSegmentClick = {},
-                        )
-                    }
                     item(key = "empty_operations") {
-                        AnalyticsEmptyStateCard(
-                            icon = Icons.Outlined.PieChartOutline,
-                            title = stringResource(R.string.analytics_empty_operations_title),
-                            description = stringResource(R.string.analytics_empty_operations_description),
+                        AnalyticsEmptyPeriodCard(
+                            isIncome = uiState.selectedTab == AnalyticsTab.INCOME,
+                            onChoosePeriod = { showDateRangePicker = true },
                         )
                     }
                 } else {

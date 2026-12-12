@@ -93,17 +93,17 @@ fun AnalyticsEmptyStateCard(
     }
 }
 
-@Preview(name = "1. Пустое состояние — Нет операций (Светлая)", showBackground = true)
+@Preview(name = "1. Пустое состояние — Нет лимитов (Светлая)", showBackground = true)
 @Composable
 private fun AnalyticsEmptyStateNoOperationsLightPreview() {
     FinancetrackerTheme(darkTheme = false) {
         Surface(color = MaterialTheme.colorScheme.background) {
             AnalyticsEmptyStateCard(
-                icon = Icons.Outlined.PieChartOutline,
-                title = "За этот период нет операций",
-                description = "Выберите другой интервал дат или добавьте первую операцию, чтобы увидеть аналитику",
-                actionLabel = null,
-                onActionClick = null,
+                icon = Icons.Outlined.Savings,
+                title = "Лимиты бюджета не заданы",
+                description = "Установите месячные лимиты по категориям, чтобы отслеживать перерасход и остаток средств",
+                actionLabel = "Настроить лимиты",
+                onActionClick = {},
                 modifier = Modifier.padding(16.dp)
             )
         }
