@@ -1,18 +1,14 @@
 package com.example.financetracker.feature.analytics.presentation.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -32,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.components.category.CategoryIcon
+import com.example.financetracker.core.uikit.components.indicator.AppBudgetProgressBar
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.feature.analytics.R
@@ -166,9 +163,6 @@ private fun BudgetLimitRow(
         BudgetLimitStatus.EXCEEDED -> MaterialTheme.colorScheme.error
     }
 
-    // Защита от NaN / Infinity
-    val safeProgress = if (item.progress.isFinite()) item.progress.coerceIn(0f, 1f) else 0f
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -209,21 +203,10 @@ private fun BudgetLimitRow(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(safeProgress)
-                        .fillMaxHeight()
-                        .clip(CircleShape)
-                        .background(statusColor)
-                )
-            }
+            AppBudgetProgressBar(
+                progress = item.progress,
+                fillColor = statusColor,
+            )
 
             Spacer(modifier = Modifier.height(6.dp))
 

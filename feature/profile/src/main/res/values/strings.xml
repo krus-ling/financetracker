@@ -9,11 +9,11 @@
     <string name="monthly_limits_with_limit">С лимитом</string>
     <string name="monthly_limits_without_limit">Без лимита</string>
     <string name="monthly_limits_empty">Установите первый лимит</string>
-    <string name="monthly_limits_spent_of">%1$s ₽ из %2$s ₽</string>
-    <string name="monthly_limits_spent">Потрачено %1$s ₽</string>
+    <string name="monthly_limits_spent_of">%1$s\u00A0₽ из %2$s\u00A0₽</string>
+    <string name="monthly_limits_spent">Потрачено %1$s\u00A0₽</string>
     <string name="monthly_limits_percent">%1$d%%</string>
-    <string name="monthly_limits_remaining">Осталось %1$s ₽</string>
-    <string name="monthly_limits_exceeded">Сверх лимита %1$s ₽</string>
+    <string name="monthly_limits_remaining">Осталось %1$s\u00A0₽</string>
+    <string name="monthly_limits_exceeded">Сверх лимита %1$s\u00A0₽</string>
     <string name="monthly_limits_reached">Лимит достигнут</string>
     <string name="monthly_limits_set">Установить</string>
     <string name="monthly_limits_summary_exceeded">Превышено: %1$d</string>
@@ -23,4 +23,9 @@
     <string name="monthly_limits_summary_limit">из %1$s ₽</string>
     <string name="monthly_limits_update_error">Не удалось изменить лимит. Попробуйте ещё раз.</string>
     <string name="monthly_limits_hidden_amount">••••</string>
+    <string name="profile_title">Профиль</string>
+    <string name="profile_subtitle">Настройки и данные появятся здесь.</string>
+    <string name="profile_section_finance">Финансы</string>
+    <string name="profile_trash_title">Корзина</string>
+    <string name="profile_trash_subtitle">Удалённые счета и операции</string>
 </resources>

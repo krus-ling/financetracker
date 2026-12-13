@@ -1,29 +1,25 @@
 package com.example.financetracker.feature.profile.presentation.monthlylimits.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.uikit.components.indicator.AppBudgetProgressBar
+import com.example.financetracker.core.uikit.components.indicator.budgetLimitStatusColor
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
-import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.feature.profile.R
 import kotlin.math.roundToInt
 
@@ -34,6 +30,7 @@ import kotlin.math.roundToInt
  *
  * @param spent Сумма расходов за месяц.
  * @param limit Положительный месячный лимит.
+ * @param modifier Модификатор контейнера компонента.
  * @param showRemaining Показывает под шкалой расходы, лимит и остаток
  * либо сумму перерасхода.
  * @param isBalanceHidden При включении заменяет денежные суммы маской.
@@ -43,86 +40,88 @@ import kotlin.math.roundToInt
 internal fun MonthlyLimitProgress(
     spent: Money,
     limit: Money,
+    modifier: Modifier = Modifier,
     showRemaining: Boolean = false,
     isBalanceHidden: Boolean = false,
     headerContent: @Composable () -> Unit,
 ) {
-    val ratio = spent.minorUnits.toFloat() / limit.minorUnits.toFloat()
-    val color = when {
-        spent > limit -> MaterialTheme.colorScheme.error
-        ratio >= 0.8f -> MaterialTheme.appColors.warn
-        else -> MaterialTheme.appColors.income
-    }
+    val ratio = if (limit.isPositive) {
+        spent.minorUnits.toFloat() / limit.minorUnits.toFloat()
+    } else 0f
+    val percent = if (ratio.isFinite()) (ratio * 100).roundToInt() else 0
+    val color = budgetLimitStatusColor(ratio)
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Box(modifier = Modifier.weight(1f)) {
-            headerContent()
-        }
-        Text(
-            text = stringResource(R.string.monthly_limits_percent, (ratio * 100).roundToInt()),
-            color = color,
-            style = MaterialTheme.typography.labelMedium,
-        )
-    }
-
-    LinearProgressIndicator(
-        progress = { ratio.coerceIn(0f, 1f) },
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(6.dp)
-            .background(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = CircleShape,
-            ),
-        color = color,
-        trackColor = Color.Transparent,
-        strokeCap = StrokeCap.Round,
-        gapSize = 0.dp,
-        drawStopIndicator = {},
-    )
-
-    if (showRemaining) {
-        val remaining = limit - spent
-        val status = when {
-            remaining.isNegative -> stringResource(
-                R.string.monthly_limits_exceeded,
-                formatLimitAmount(remaining.abs(), isBalanceHidden),
-            )
-            remaining.isZero -> stringResource(R.string.monthly_limits_reached)
-            else -> stringResource(
-                R.string.monthly_limits_remaining,
-                formatLimitAmount(remaining, isBalanceHidden),
-            )
-        }
-        FlowRow(
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            Box(modifier = Modifier.weight(1f)) {
+                headerContent()
+            }
             Text(
-                text = stringResource(
-                    R.string.monthly_limits_spent_of,
-                    formatLimitAmount(spent, isBalanceHidden),
-                    formatLimitAmount(limit, isBalanceHidden),
-                ),
-                modifier = Modifier.padding(end = 8.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = stringResource(R.string.monthly_limits_percent, percent),
+                color = color,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                softWrap = false
             )
+        }
 
-            Text(
-                text = status,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (remaining.isNegative) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-            )
+        AppBudgetProgressBar(
+            progress = ratio,
+            fillColor = color
+        )
+
+        if (showRemaining) {
+            val remaining = limit - spent
+            val status = when {
+                remaining.isNegative -> stringResource(
+                    R.string.monthly_limits_exceeded,
+                    formatLimitAmount(remaining.abs(), isBalanceHidden),
+                )
+                remaining.isZero -> stringResource(R.string.monthly_limits_reached)
+                else -> stringResource(
+                    R.string.monthly_limits_remaining,
+                    formatLimitAmount(remaining, isBalanceHidden),
+                )
+            }
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(
+                        R.string.monthly_limits_spent_of,
+                        formatLimitAmount(spent, isBalanceHidden),
+                        formatLimitAmount(limit, isBalanceHidden),
+                    ),
+                    modifier = Modifier.padding(end = 8.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Text(
+                    text = status,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = if (remaining.isNegative || ratio >= 0.8f) {
+                        FontWeight.SemiBold
+                    } else {
+                        FontWeight.Normal
+                    },
+                    color = if (remaining.isNegative || ratio >= 0.8f) {
+                        color
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
         }
     }
 }

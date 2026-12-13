@@ -1,4 +1,4 @@
-package com.example.financetracker.feature.profile.presentation.monthlylimits.components.topbar
+package com.example.financetracker.core.uikit.components.topbar
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
@@ -22,7 +22,7 @@ import androidx.compose.runtime.saveable.Saver
  *
  * @param initiallyExpanded Определяет начальное состояние крупного заголовка.
  */
-internal class CollapsibleTopBarState(
+class CollapsibleTopBarState(
     initiallyExpanded: Boolean = false,
 ) {
     /** Степень раскрытия заголовка от 0 (компактный) до 1 (полностью раскрытый). */
@@ -147,7 +147,7 @@ internal class CollapsibleTopBarState(
  * @param initiallyExpanded Определяет начальное состояние при первом открытии.
  */
 @Composable
-internal fun rememberCollapsibleTopBarState(
+fun rememberCollapsibleTopBarState(
     initiallyExpanded: Boolean = false,
 ): CollapsibleTopBarState {
     return rememberSaveable(saver = CollapsibleTopBarState.Saver) {

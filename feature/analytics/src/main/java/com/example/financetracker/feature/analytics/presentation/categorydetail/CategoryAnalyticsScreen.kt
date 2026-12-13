@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Category
+import com.example.financetracker.core.uikit.components.state.AppEmptyStateCard
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
@@ -63,7 +64,6 @@ import com.example.financetracker.feature.analytics.presentation.categorydetail.
 import com.example.financetracker.feature.analytics.presentation.categorydetail.components.CategoryMonthlyLimitCard
 import com.example.financetracker.feature.analytics.presentation.categorydetail.components.CategorySixMonthsBarChartCard
 import com.example.financetracker.core.uikit.components.category.EditCategoryLimitSheet
-import com.example.financetracker.feature.analytics.presentation.components.AnalyticsEmptyStateCard
 import com.example.financetracker.feature.analytics.presentation.formatMoneyText
 import com.example.financetracker.feature.analytics.presentation.formatPeriodTitle
 import com.example.financetracker.feature.analytics.presentation.model.AnalyticsPeriodType
@@ -262,7 +262,7 @@ fun CategoryAnalyticsScreenContent(
 
             if (!uiState.isLoading && uiState.dayGroups.isEmpty()) {
                 item(key = "ops_empty") {
-                    AnalyticsEmptyStateCard(
+                    AppEmptyStateCard(
                         icon = Icons.AutoMirrored.Outlined.ReceiptLong,
                         title = stringResource(R.string.analytics_detail_operations_empty_title),
                         description = stringResource(R.string.analytics_detail_operations_empty_desc),

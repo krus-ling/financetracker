@@ -27,6 +27,8 @@ import kotlin.coroutines.cancellation.CancellationException
  * Сопоставляет категории расходов с операциями за месяц создания экрана.
  * Данные обновляются при изменении категорий или операций в пределах этого месяца.
  *
+ * @param categoryRepository Репозиторий управления категориями и их лимитами.
+ * @param transactionRepository Репозиторий операций для подсчёта трат за месяц.
  * @param defaultDispatcher Диспетчер для группировки операций и расчёта итогов.
  * @param clock Определяет текущий месяц и часовой пояс его календарных границ.
  */
@@ -53,7 +55,7 @@ class MonthlyLimitsViewModel(
             .groupBy { it.categoryId }
             .mapValues { (_, expenses) -> expenses.sumOfMoney { it.amount } }
 
-        val (withLimit, withoutLimit) = categories
+        val (withLimit, rawWithoutLimit) = categories
             .filter { it.type == CategoryType.EXPENSE }
             .map { category ->
                 MonthlyLimitItem(
@@ -63,11 +65,17 @@ class MonthlyLimitsViewModel(
             }
             .partition { it.limit != null }
 
+        val sortedWithoutLimit = rawWithoutLimit.sortedWith(
+            compareBy<MonthlyLimitItem> {
+                it.category.isSystem && it.category.name.equals("Другое", ignoreCase = true)
+            }.thenByDescending { it.spent.minorUnits }
+        )
+
         MonthlyLimitsUiState(
             month = month,
             isLoading = false,
             withLimit = withLimit.sortedByDescending { it.progress },
-            withoutLimit = withoutLimit,
+            withoutLimit = sortedWithoutLimit,
             totalSpent = withLimit.sumOfMoney { it.spent },
             totalLimit = withLimit.sumOfMoney { it.limit ?: Money.ZERO },
             exceededCount = withLimit.count {

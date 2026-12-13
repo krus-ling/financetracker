@@ -34,6 +34,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.uikit.components.state.AppEmptyStateCard
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.analytics.R
 import com.example.financetracker.feature.analytics.presentation.components.AnalyticsBudgetLimitsSection
@@ -41,7 +42,6 @@ import com.example.financetracker.feature.analytics.presentation.components.Anal
 import com.example.financetracker.feature.analytics.presentation.components.AnalyticsDonutChartCard
 import com.example.financetracker.feature.analytics.presentation.components.AnalyticsDynamicsPlaceholderCard
 import com.example.financetracker.feature.analytics.presentation.components.AnalyticsEmptyPeriodCard
-import com.example.financetracker.feature.analytics.presentation.components.AnalyticsEmptyStateCard
 import com.example.financetracker.feature.analytics.presentation.components.AnalyticsPeriodCard
 import com.example.financetracker.feature.analytics.presentation.components.AnalyticsSummaryCard
 import com.example.financetracker.feature.analytics.presentation.components.AnalyticsTabSelector
@@ -118,7 +118,7 @@ fun AnalyticsScreen(
  * @param onTabSelected Вызывается при переключении вкладки (`Расходы` / `Доходы` / `Динамика`).
  * @param onSegmentClick Вызывается при выборе или снятии выделения сектора диаграммы.
  * @param onOpenMonthlyLimits Открывает экран «Месячные лимиты».
- * @param onOpenCategoryDetail Вызывается при переходе к деталям категории с передачей
+ * @param onOpenCategoryDetail Вызывается при переходе к деталям категории с передачей ID категории, типа периода и границ дат.
  */
 @Composable
 fun AnalyticsScreenContent(
@@ -176,7 +176,7 @@ fun AnalyticsScreenContent(
         ),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item(key = "header") {
+        item(key = "header", contentType = "header") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -205,7 +205,7 @@ fun AnalyticsScreenContent(
             }
         }
 
-        item(key = "period") {
+        item(key = "period", contentType = "period_selector") {
             AnalyticsPeriodCard(
                 selectedPeriod = uiState.periodType,
                 periodTitle = periodTitle,
@@ -220,7 +220,7 @@ fun AnalyticsScreenContent(
             )
         }
 
-        item(key = "tabs") {
+        item(key = "tabs", contentType = "tabs") {
             AnalyticsTabSelector(
                 selectedTab = uiState.selectedTab,
                 onTabSelected = onTabSelected
@@ -230,13 +230,13 @@ fun AnalyticsScreenContent(
         when (uiState.selectedTab) {
 
             AnalyticsTab.DYNAMICS -> {
-                item(key = "dynamics") {
+                item(key = "dynamics", contentType = "dynamics") {
                     AnalyticsDynamicsPlaceholderCard()
                 }
             }
 
             AnalyticsTab.EXPENSE, AnalyticsTab.INCOME -> {
-                item(key = "summary") {
+                item(key = "summary", contentType = "summary") {
                     AnalyticsSummaryCard(
                         summary = summaryUi
                     )
@@ -254,14 +254,14 @@ fun AnalyticsScreenContent(
                 }
 
                 if (!uiState.isLoading && categoryItems.isEmpty()) {
-                    item(key = "empty_operations") {
+                    item(key = "empty_operations", contentType = "empty_operations") {
                         AnalyticsEmptyPeriodCard(
                             isIncome = uiState.selectedTab == AnalyticsTab.INCOME,
                             onChoosePeriod = { showDateRangePicker = true },
                         )
                     }
                 } else {
-                    item(key = "donut") {
+                    item(key = "donut", contentType = "donut") {
                         AnalyticsDonutChartCard(
                             segments = donutSegments,
                             centerTitle = donutCenterTitle,
@@ -276,33 +276,34 @@ fun AnalyticsScreenContent(
                             onCategoryDetailClick = openDetailIfValid,
                         )
                     }
-                    item(key = "categories") {
+                    item(key = "categories", contentType = "categories") {
                         AnalyticsCategoryBreakdownCard(
                             items = categoryItems,
                             selectedCategoryId = uiState.selectedSegmentId,
                             onCategoryClick = openDetailIfValid,
                         )
                     }
-                    if (uiState.showBudgetLimitsSection) {
-                        if (budgetLimitItems.isNotEmpty()) {
-                            item(key = "limits") {
-                                AnalyticsBudgetLimitsSection(
-                                    items = budgetLimitItems,
-                                    onLimitClick = openDetailIfValid,
-                                    onOpenAllLimitsClick = onOpenMonthlyLimits,
-                                    exceededAlertText = exceededAlertText,
-                                )
-                            }
-                        } else if (!uiState.isLoading) {
-                            item(key = "empty_limits") {
-                                AnalyticsEmptyStateCard(
-                                    icon = Icons.Outlined.Savings,
-                                    title = stringResource(R.string.analytics_empty_limits_title),
-                                    description = stringResource(R.string.analytics_empty_limits_description),
-                                    actionLabel = stringResource(R.string.analytics_empty_limits_action),
-                                    onActionClick = onOpenMonthlyLimits,
-                                )
-                            }
+                }
+
+                if (uiState.showBudgetLimitsSection) {
+                    if (budgetLimitItems.isNotEmpty()) {
+                        item(key = "limits", contentType = "limits") {
+                            AnalyticsBudgetLimitsSection(
+                                items = budgetLimitItems,
+                                onLimitClick = openDetailIfValid,
+                                onOpenAllLimitsClick = onOpenMonthlyLimits,
+                                exceededAlertText = exceededAlertText,
+                            )
+                        }
+                    } else if (!uiState.isLoading) {
+                        item(key = "empty_limits", contentType = "empty_limits") {
+                            AppEmptyStateCard(
+                                icon = Icons.Outlined.Savings,
+                                title = stringResource(R.string.analytics_empty_limits_title),
+                                description = stringResource(R.string.analytics_empty_limits_description),
+                                actionLabel = stringResource(R.string.analytics_empty_limits_action),
+                                onActionClick = onOpenMonthlyLimits,
+                            )
                         }
                     }
                 }

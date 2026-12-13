@@ -1,10 +1,12 @@
 package com.example.financetracker.feature.profile.presentation.monthlylimits
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -18,12 +20,14 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -36,11 +40,11 @@ import com.example.financetracker.core.uikit.error.toMessage
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.profile.R
 import com.example.financetracker.feature.profile.presentation.monthlylimits.components.MonthlyLimitsList
-import com.example.financetracker.feature.profile.presentation.monthlylimits.components.topbar.CollapsibleTopBar
-import com.example.financetracker.feature.profile.presentation.monthlylimits.components.topbar.CollapsibleTopBarScrollConnection
-import com.example.financetracker.feature.profile.presentation.monthlylimits.components.topbar.CompactTopBarHeight
-import com.example.financetracker.feature.profile.presentation.monthlylimits.components.topbar.rememberCollapsibleTopBarState
-import org.koin.compose.viewmodel.koinViewModel
+import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBar
+import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBarScrollConnection
+import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeight
+import com.example.financetracker.core.uikit.components.topbar.rememberCollapsibleTopBarState
+import org.koin.androidx.compose.koinViewModel
 import java.time.YearMonth
 
 /** Доля доступной высоты экрана, занимаемая раскрытым заголовком. */
@@ -95,7 +99,7 @@ fun MonthlyLimitsScreen(
  * @param isBalanceHidden Признак скрытия денежных сумм на экране.
  */
 @Composable
-private fun MonthlyLimitsScreenContent(
+internal fun MonthlyLimitsScreenContent(
     uiState: MonthlyLimitsUiState,
     onBack: () -> Unit,
     onUpdateBudgetLimit: (String, Money?) -> Unit,
@@ -113,7 +117,7 @@ private fun MonthlyLimitsScreenContent(
         HeaderCollapseDistance.toPx()
     }
 
-    val collapseFraction by remember(listState, collapseDistancePx) {
+    val collapseFractionState = remember(listState, collapseDistancePx) {
         derivedStateOf {
             if (listState.firstVisibleItemIndex > 0) {
                 1f
@@ -143,6 +147,8 @@ private fun MonthlyLimitsScreenContent(
         }
     }
 
+    val coroutineScope = rememberCoroutineScope()
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -150,22 +156,20 @@ private fun MonthlyLimitsScreenContent(
             SnackbarHost(hostState = snackbarHostState)
         },
     ) { innerPadding ->
-        BoxWithConstraints(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            val maxExpansionHeight = maxHeight * HEADER_EXPANSION_RATIO
-
-            val maxExpansionPx = with(density) {
-                maxExpansionHeight.toPx()
-            }
+            val maxExpansionPx = LocalWindowInfo.current.containerSize.height * HEADER_EXPANSION_RATIO
+            val maxExpansionHeight = with(density) { maxExpansionPx.toDp() }
 
             val scrollConnection = remember(
                 topBarState,
                 maxExpansionPx,
                 listState,
                 collapseDistancePx,
+                coroutineScope,
             ) {
                 CollapsibleTopBarScrollConnection(
                     state = topBarState,
@@ -181,11 +185,9 @@ private fun MonthlyLimitsScreenContent(
                             listState.animateScrollToItem(0)
                         }
                     },
+                    coroutineScope = coroutineScope,
                 )
             }
-
-            val headerHeight = CompactTopBarHeight +
-                    maxExpansionHeight * topBarState.expansionFraction
 
             val error = uiState.error
 
@@ -211,10 +213,10 @@ private fun MonthlyLimitsScreenContent(
                     uiState = uiState,
                     listState = listState,
                     isBalanceHidden = isBalanceHidden,
-                    contentPadding = PaddingValues(
-                        top = headerHeight,
-                    ),
-                    modifier = Modifier.nestedScroll(scrollConnection),
+                    contentPadding = PaddingValues(top = CompactTopBarHeight),
+                    modifier = Modifier
+                        .nestedScroll(scrollConnection)
+                        .offset { IntOffset(0, (maxExpansionPx * topBarState.expansionFraction).roundToInt()) },
                     onCategoryClick = { categoryId ->
                         selectedCategoryId = categoryId
                     },
@@ -227,7 +229,7 @@ private fun MonthlyLimitsScreenContent(
                 state = topBarState,
                 maxExpansionHeight = maxExpansionHeight,
                 onBack = onBack,
-                collapseFraction = collapseFraction,
+                collapseFraction = { collapseFractionState.value },
             )
         }
     }

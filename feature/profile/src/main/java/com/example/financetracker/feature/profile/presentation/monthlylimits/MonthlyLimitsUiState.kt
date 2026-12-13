@@ -8,6 +8,9 @@ import java.time.YearMonth
 /**
  * Категория расходов и сумма [spent] за месяц, включая траты до установки лимита.
  * Если операций за этот месяц нет, [spent] равна нулю.
+ *
+ * @property category Категория расходов.
+ * @property spent Расходы по категории за расчётный месяц.
  */
 data class MonthlyLimitItem(
     val category: Category,
@@ -25,6 +28,8 @@ data class MonthlyLimitItem(
 /**
  * Состояние экрана лимитов за [month].
  *
+ * @property month Месяц и год расчетного периода.
+ * @property isLoading Флаг первоначальной загрузки данных.
  * @property withLimit Категории расходов с положительным месячным лимитом.
  * @property withoutLimit Категории расходов с нулевым, отрицательным или отсутствующим лимитом.
  * @property totalSpent Расходы только по категориям из [withLimit].

@@ -1,16 +1,11 @@
 package com.example.financetracker.feature.analytics.presentation.categorydetail.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -18,13 +13,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.components.button.AppSecondaryButton
+import com.example.financetracker.core.uikit.components.indicator.AppBudgetProgressBar
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.feature.analytics.R
@@ -68,9 +63,6 @@ fun CategoryMonthlyLimitCard(
                     BudgetLimitStatus.WARNING -> MaterialTheme.appColors.warn
                     BudgetLimitStatus.EXCEEDED -> colors.error
                 }
-                val safeProgress = if (limitItem.progress.isFinite()) {
-                    limitItem.progress.coerceIn(0f, 1f)
-                } else 0f
 
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -100,21 +92,10 @@ fun CategoryMonthlyLimitCard(
                         )
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(CircleShape)
-                            .background(colors.surfaceVariant),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(safeProgress)
-                                .fillMaxHeight()
-                                .clip(CircleShape)
-                                .background(statusColor),
-                        )
-                    }
+                    AppBudgetProgressBar(
+                        progress = limitItem.progress,
+                        fillColor = statusColor,
+                    )
 
                     val isAttentionStatus = limitItem.status != BudgetLimitStatus.OK
                     val statusTextColor = if (isAttentionStatus) statusColor else colors.onSurfaceVariant

@@ -25,12 +25,16 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+private val RuLocale: Locale = Locale.forLanguageTag("ru")
+private val MonthYearFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("LLLL yyyy", RuLocale)
+
 /**
  * Сводка за [month] по категориям расходов, для которых установлен лимит.
  *
  * Показывает общую сумму расходов, суммарный лимит, прогресс его использования
  * и количество категорий, требующих внимания.
  *
+ * @param month Месяц и год расчетного периода.
  * @param spent Сумма расходов по категориям с лимитом.
  * @param limit Сумма положительных месячных лимитов.
  * @param exceededCount Количество категорий с превышенным лимитом.
@@ -51,9 +55,8 @@ internal fun MonthlyLimitsSummaryCard(
     isBalanceHidden: Boolean = false,
 ) {
     val monthText = remember(month) {
-        val locale = Locale.forLanguageTag("ru")
-        month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
-            .replaceFirstChar { it.titlecase(locale) }
+        month.format(MonthYearFormatter)
+            .replaceFirstChar { it.titlecase(RuLocale) }
     }
 
     Surface(

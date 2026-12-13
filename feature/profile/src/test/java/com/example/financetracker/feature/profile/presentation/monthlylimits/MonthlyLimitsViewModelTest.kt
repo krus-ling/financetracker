@@ -284,4 +284,29 @@ class MonthlyLimitsViewModelTest {
                 assertEquals(Money(900), saved.totalLimit)
             }
         }
+
+    @Test
+    fun withoutLimit_sortsBySpentDescendingAndPutsOtherAtTheEnd() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val groceries = category("1").copy(name = "Продукты", isSystem = true)
+            val clothes = category("2").copy(name = "Одежда", isSystem = false)
+            val other = category("3").copy(name = "Другое", isSystem = true)
+
+            categories.setCategories(listOf(other, groceries, clothes))
+            transactions.setTransactions(
+                listOf(
+                    expense("e1", "2", Money(5_000)),
+                    expense("e2", "3", Money(10_000)),
+                    expense("e3", "1", Money(1_000)),
+                )
+            )
+
+            createViewModel().uiState.test {
+                awaitItem()
+                val state = awaitItem()
+
+                // clothes (5,000) > groceries (1,000) > other (10,000, but isSystem & "Другое" -> at the end)
+                assertEquals(listOf("2", "1", "3"), state.withoutLimit.map { it.category.id })
+            }
+        }
 }

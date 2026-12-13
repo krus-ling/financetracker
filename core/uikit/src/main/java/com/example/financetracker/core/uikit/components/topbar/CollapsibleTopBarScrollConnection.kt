@@ -1,11 +1,11 @@
-package com.example.financetracker.feature.profile.presentation.monthlylimits.components.topbar
+package com.example.financetracker.core.uikit.components.topbar
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 /**
@@ -22,11 +22,13 @@ import kotlinx.coroutines.launch
  * @param maxExpansionPx Максимальная высота раскрываемой области в пикселях.
  * @param settleList Доводит список до устойчивого положения
  * после завершения прокрутки при свёрнутой панели.
+ * @param coroutineScope Область видимости корутин для запуска анимации доведения панели.
  */
-internal class CollapsibleTopBarScrollConnection(
+class CollapsibleTopBarScrollConnection(
     private val state: CollapsibleTopBarState,
     private val maxExpansionPx: Float,
     private val settleList: suspend () -> Unit,
+    private val coroutineScope: CoroutineScope
 ) : NestedScrollConnection {
 
     /** Текущая анимация доведения заголовка до конечного положения. */
@@ -124,16 +126,13 @@ internal class CollapsibleTopBarScrollConnection(
         }
 
         settleJob?.cancel()
-
-        coroutineScope {
-            settleJob = launch {
-                state.settle(
-                    flingVelocity = capturedVelocity ?: (consumed.y + available.y),
-                    remainingVelocity = capturedVelocity ?: available.y,
-                    maxExpansionPx = maxExpansionPx,
-                    preferCompact = capturedVelocity != null,
-                )
-            }
+        settleJob = coroutineScope.launch {
+            state.settle(
+                flingVelocity = capturedVelocity ?: (consumed.y + available.y),
+                remainingVelocity = capturedVelocity ?: available.y,
+                maxExpansionPx = maxExpansionPx,
+                preferCompact = capturedVelocity != null,
+            )
         }
 
         return Velocity(x = 0f, y = available.y)

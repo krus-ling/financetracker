@@ -29,6 +29,17 @@ import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.feature.profile.R
 import com.example.financetracker.feature.profile.presentation.profile.components.ProfileItemCard
 
+/**
+ * Главный экран профиля пользователя.
+ *
+ * Отображает информацию о пользователе и сгруппированный блок финансовых настроек:
+ * управление категориями, месячными лимитами и доступ к корзине удалённых объектов.
+ *
+ * @param modifier Модификатор корневого контейнера экрана.
+ * @param onOpenCategories Колбэк перехода к управлению категориями.
+ * @param onOpenTrash Колбэк перехода в корзину.
+ * @param onOpenMonthlyLimits Колбэк перехода к настройке месячных лимитов.
+ */
 @Composable
 fun ProfileScreen(
     modifier: Modifier = Modifier,
@@ -50,13 +61,13 @@ fun ProfileScreen(
             modifier = Modifier.size(48.dp)
         )
         Text(
-            text = "Профиль",
+            text = stringResource(R.string.profile_title),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = 12.dp)
         )
         Text(
-            text = "Настройки и данные появятся здесь.",
+            text = stringResource(R.string.profile_subtitle),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp, bottom = 28.dp)
@@ -64,7 +75,7 @@ fun ProfileScreen(
 
         // Раздел «Финансы»
         Text(
-            text = "Финансы",
+            text = stringResource(R.string.profile_section_finance),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.appColors.primaryAccent,
             modifier = Modifier
@@ -96,8 +107,8 @@ fun ProfileScreen(
                 showDivider = true
             )
             ProfileItemCard(
-                title = "Корзина",
-                subtitle = "Удалённые счета и операции",
+                title = stringResource(R.string.profile_trash_title),
+                subtitle = stringResource(R.string.profile_trash_subtitle),
                 icon = Icons.Filled.DeleteOutline,
                 iconTint = MaterialTheme.colorScheme.error,
                 iconBackgroundColor = MaterialTheme.colorScheme.errorContainer,

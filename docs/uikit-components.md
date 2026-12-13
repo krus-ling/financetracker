@@ -41,8 +41,10 @@
 
 ### 3. `category/`, `color/`, `icon/`, `indicator/` — Иконки, палитры и индикаторы
 - **`CategoryStyle.kt`** и **`CategoryIcon.kt`**: каталог из **64 векторных иконок** категорий с поддержкой кодирования пользовательских цветов в строку `"<iconKey>|<BG_HEX>|<FG_HEX>"`, плюс вертикальный **`CategoryIconChip.kt`** для выбора категории.
+- **`EditCategoryLimitSheet.kt`** (`category/`): модальная шторка установки, редактирования и удаления месячного лимита категории поверх `AppFormBottomSheet` (используется в Аналитике и на экране «Месячные лимиты»).
 - **`AppColorPickerDialog.kt`** (`color/`): нативный HSV-пикер произвольных цветов фона и иконки категории.
 - **`AppCircleIcon.kt`** (`icon/`) и **`AppPagerIndicator.kt`** (`indicator/`): базовая круглая иконка и индикатор страниц сетки/пейджера.
+- **`AppBudgetProgressBar.kt`** (`indicator/`): горизонтальная шкала прогресса месячного лимита (`6.dp`, `CircleShape`, без точки на `0%` и с защитой от `NaN`/`Infinity`) и хелпер цвета светофора `budgetLimitStatusColor`.
 
 ---
 
@@ -77,3 +79,9 @@
   - `ACCOUNT` — название или чип состояния счёта (или «Перевод»);
   - `TIME` — время операции (`HH:mm`);
   - `DATE` — короткая дата (`24 ноя`).
+
+---
+
+### 8. `state/` и `topbar/` — Пустые состояния и верхние панели
+- **`AppEmptyStateCard.kt`** (`state/`): универсальная карточка пустого состояния поверх `AppCircleIcon` (настраиваемый `iconSize`, опциональная обводка `showBorder` и опциональная кнопка действия `AppSecondaryButton`).
+- **`CollapsibleTopBar.kt`**, **`CollapsibleTopBarState.kt`**, **`CollapsibleTopBarScrollConnection.kt`** (`topbar/`): 3-состоящая верхняя панель в стиле Samsung One UI (компактная → раскрытая → плавающая кнопка «Назад») с дефёррингом анимации в Layout/Draw-фазы (`Modifier.layout`, `Modifier.graphicsLayer`, `Modifier.drawBehind`) и неблокирующей пружиной прокрутки.

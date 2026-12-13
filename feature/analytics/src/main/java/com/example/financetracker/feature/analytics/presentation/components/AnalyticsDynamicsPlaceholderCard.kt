@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.financetracker.core.uikit.components.state.AppEmptyStateCard
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.analytics.R
 
@@ -17,7 +18,7 @@ import com.example.financetracker.feature.analytics.R
  * Карточка-заглушка для вкладки "Динамика" на экране аналитики.
  *
  * Сообщает пользователю о том, что функционал линейных графиков и истории по месяцам/годам
- * находится в разработке. Оборачивает базовый [AnalyticsEmptyStateCard].
+ * находится в разработке. Оборачивает базовый [AppEmptyStateCard].
  *
  * @param modifier Модификатор контейнера карточки.
  */
@@ -25,7 +26,7 @@ import com.example.financetracker.feature.analytics.R
 fun AnalyticsDynamicsPlaceholderCard(
     modifier: Modifier = Modifier,
 ) {
-    AnalyticsEmptyStateCard(
+    AppEmptyStateCard(
         icon = Icons.AutoMirrored.Outlined.ShowChart,
         title = stringResource(R.string.analytics_dynamics_title),
         description = stringResource(R.string.analytics_dynamics_description),
