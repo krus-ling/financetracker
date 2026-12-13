@@ -76,12 +76,6 @@
     <string name="analytics_detail_limit_empty_title">Месячный лимит не задан</string>
     <string name="analytics_detail_limit_empty_desc">Контролируйте перерасход по категории</string>
     <string name="analytics_detail_limit_set_action">Задать лимит</string>
-    <string name="analytics_detail_limit_sheet_title">Лимит · %1$s</string>
-    <string name="analytics_detail_limit_sheet_subtitle">Укажите предельную сумму расходов в месяц для категории</string>
-    <string name="analytics_detail_limit_sheet_hint">Сумма лимита</string>
-    <string name="analytics_detail_limit_sheet_save">Сохранить</string>
-    <string name="analytics_detail_limit_sheet_remove">Убрать лимит</string>
-    <string name="analytics_detail_limit_sheet_error_invalid">Введите сумму больше нуля</string>
     <string name="analytics_detail_six_months_title">Последние 6 месяцев</string>
     <string name="analytics_detail_six_months_subtitle">по месяцам</string>
     <string name="analytics_detail_chart_limit_tag">Лимит %1$s</string>

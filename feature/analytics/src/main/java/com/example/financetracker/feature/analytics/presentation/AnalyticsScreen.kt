@@ -63,7 +63,7 @@ import java.time.ZoneOffset
  * @param modifier Модификатор контейнера экрана.
  * @param contentPadding Отступы содержимого (например, с учётом системных баров или `BottomBar`).
  * @param isBalanceHidden Флаг скрытия денежных сумм в интерфейсе.
- * @param onOpenCategories Вызывается при переходе на экран управления категориями и лимитами.
+ * @param onOpenMonthlyLimits Открывает экран «Месячные лимиты».
  * @param onOpenCategoryDetail Вызывается при переходе к деталям категории с передачей
  *   `categoryId`, типа периода и границ интервала (`startDate`, `endDate`).
  * @param viewModel Экземпляр [AnalyticsViewModel], предоставляемый Koin.
@@ -73,7 +73,7 @@ fun AnalyticsScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     isBalanceHidden: Boolean = false,
-    onOpenCategories: () -> Unit = {},
+    onOpenMonthlyLimits: () -> Unit = {},
     onOpenCategoryDetail: (
         categoryId: String,
         periodType: AnalyticsPeriodType,
@@ -95,7 +95,7 @@ fun AnalyticsScreen(
         onCustomRangeSelected = viewModel::selectCustomRange,
         onTabSelected = viewModel::selectTab,
         onSegmentClick = viewModel::selectSegment,
-        onOpenCategories = onOpenCategories,
+        onOpenMonthlyLimits = onOpenMonthlyLimits,
         onOpenCategoryDetail = onOpenCategoryDetail,
     )
 }
@@ -117,7 +117,7 @@ fun AnalyticsScreen(
  * @param onCustomRangeSelected Вызывается при подтверждении пользовательского диапазона дат из диалога.
  * @param onTabSelected Вызывается при переключении вкладки (`Расходы` / `Доходы` / `Динамика`).
  * @param onSegmentClick Вызывается при выборе или снятии выделения сектора диаграммы.
- * @param onOpenCategories Вызывается при переходе к управлению всеми лимитами/категориями.
+ * @param onOpenMonthlyLimits Открывает экран «Месячные лимиты».
  * @param onOpenCategoryDetail Вызывается при переходе к деталям категории с передачей
  */
 @Composable
@@ -132,7 +132,7 @@ fun AnalyticsScreenContent(
     onCustomRangeSelected: (LocalDate, LocalDate) -> Unit = { _, _ -> },
     onTabSelected: (AnalyticsTab) -> Unit = {},
     onSegmentClick: (String?) -> Unit = {},
-    onOpenCategories: () -> Unit = {},
+    onOpenMonthlyLimits: () -> Unit = {},
     onOpenCategoryDetail: (
         categoryId: String,
         periodType: AnalyticsPeriodType,
@@ -289,7 +289,7 @@ fun AnalyticsScreenContent(
                                 AnalyticsBudgetLimitsSection(
                                     items = budgetLimitItems,
                                     onLimitClick = openDetailIfValid,
-                                    onOpenAllLimitsClick = onOpenCategories,
+                                    onOpenAllLimitsClick = onOpenMonthlyLimits,
                                     exceededAlertText = exceededAlertText,
                                 )
                             }
@@ -300,7 +300,7 @@ fun AnalyticsScreenContent(
                                     title = stringResource(R.string.analytics_empty_limits_title),
                                     description = stringResource(R.string.analytics_empty_limits_description),
                                     actionLabel = stringResource(R.string.analytics_empty_limits_action),
-                                    onActionClick = onOpenCategories,
+                                    onActionClick = onOpenMonthlyLimits,
                                 )
                             }
                         }

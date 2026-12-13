@@ -13,4 +13,12 @@
     <string name="transaction_type_expense">Расход</string>
     <string name="transaction_type_income">Доход</string>
     <string name="transaction_type_transfer">Перевод</string>
+
+    <!-- Редактирование месячного лимита категории -->
+    <string name="category_limit_sheet_title">Лимит · %1$s</string>
+    <string name="category_limit_sheet_subtitle">Укажите предельную сумму расходов в месяц для категории</string>
+    <string name="category_limit_sheet_hint">Сумма лимита</string>
+    <string name="category_limit_sheet_save">Сохранить</string>
+    <string name="category_limit_sheet_remove">Убрать лимит</string>
+    <string name="category_limit_sheet_error_invalid">Введите сумму больше нуля</string>
 </resources>

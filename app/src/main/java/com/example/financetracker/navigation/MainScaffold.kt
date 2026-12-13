@@ -40,6 +40,7 @@ import com.example.financetracker.feature.home.presentation.sheets.account.AddAc
 import com.example.financetracker.feature.home.presentation.sheets.transaction.EditTransactionSheet
 import com.example.financetracker.feature.home.presentation.sheets.transaction.QuickAddTransactionSheet
 import com.example.financetracker.feature.profile.presentation.categories.CategoriesScreen
+import com.example.financetracker.feature.profile.presentation.monthlylimits.MonthlyLimitsScreen
 import com.example.financetracker.feature.profile.presentation.trash.TrashScreen
 import org.koin.androidx.compose.koinViewModel
 import java.time.LocalDate
@@ -106,11 +107,11 @@ fun MainScaffold(
         onClearError = {
             homeViewModel.clearError()
         },
-        analyticsContent = { padding, isBalanceHidden, onOpenCategories, onOpenCategoryDetail ->
+        analyticsContent = { padding, isBalanceHidden, onOpenMonthlyLimits, onOpenCategoryDetail ->
             AnalyticsScreen(
                 contentPadding = padding,
                 isBalanceHidden = isBalanceHidden,
-                onOpenCategories = onOpenCategories,
+                onOpenMonthlyLimits = onOpenMonthlyLimits,
                 onOpenCategoryDetail = onOpenCategoryDetail
             )
         },
@@ -137,7 +138,7 @@ internal fun MainScaffoldContent(
     analyticsContent: @Composable (
         contentPadding: PaddingValues,
         isBalanceHidden: Boolean,
-        onOpenCategories: () -> Unit,
+        onOpenMonthlyLimits: () -> Unit,
         onOpenCategoryDetail: OnOpenCategoryDetail,
     ) -> Unit = { padding, isBalanceHidden, _, _ ->
         AnalyticsScreenContent(
@@ -223,6 +224,9 @@ internal fun MainScaffoldContent(
                     onTransactionClick = { editingTransaction = it },
                     onToggleBalanceVisibility = onToggleBalanceVisibility,
                     analyticsContent = analyticsContent,
+                    onOpenMonthlyLimits = {
+                        navigator.navigateTo(ScreenKey.MonthlyLimits)
+                    }
                 )
             }
 
@@ -246,6 +250,13 @@ internal fun MainScaffoldContent(
             entry<ScreenKey.Categories> { key ->
                 CategoriesScreen(
                     onBack = { navigator.popScreen(key) },
+                )
+            }
+
+            entry<ScreenKey.MonthlyLimits> { key ->
+                MonthlyLimitsScreen(
+                    onBack = { navigator.popScreen(key) },
+                    isBalanceHidden = currentHomeUiState.isBalanceHidden,
                 )
             }
 

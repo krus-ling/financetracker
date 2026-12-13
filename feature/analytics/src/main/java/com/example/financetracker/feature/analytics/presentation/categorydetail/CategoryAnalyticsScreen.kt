@@ -62,7 +62,7 @@ import com.example.financetracker.feature.analytics.presentation.BudgetLimitProg
 import com.example.financetracker.feature.analytics.presentation.categorydetail.components.CategoryAnalyticsHeroCard
 import com.example.financetracker.feature.analytics.presentation.categorydetail.components.CategoryMonthlyLimitCard
 import com.example.financetracker.feature.analytics.presentation.categorydetail.components.CategorySixMonthsBarChartCard
-import com.example.financetracker.feature.analytics.presentation.categorydetail.components.EditCategoryLimitSheet
+import com.example.financetracker.core.uikit.components.category.EditCategoryLimitSheet
 import com.example.financetracker.feature.analytics.presentation.components.AnalyticsEmptyStateCard
 import com.example.financetracker.feature.analytics.presentation.formatMoneyText
 import com.example.financetracker.feature.analytics.presentation.formatPeriodTitle

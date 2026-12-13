@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -19,18 +20,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
+import com.example.financetracker.feature.profile.R
 import com.example.financetracker.feature.profile.presentation.profile.components.ProfileItemCard
 
 @Composable
 fun ProfileScreen(
     modifier: Modifier = Modifier,
     onOpenCategories: () -> Unit = {},
-    onOpenTrash: () -> Unit = {}
+    onOpenTrash: () -> Unit = {},
+    onOpenMonthlyLimits: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -78,10 +82,17 @@ fun ProfileScreen(
             shape = MaterialTheme.shapes.medium
         ) {
             ProfileItemCard(
-                title = "Категории и бюджеты",
-                subtitle = "Управление категориями и лимитами",
+                title = stringResource(R.string.profile_categories_title),
+                subtitle = stringResource(R.string.profile_categories_subtitle),
                 icon = Icons.Filled.Category,
                 onClick = onOpenCategories,
+                showDivider = true
+            )
+            ProfileItemCard(
+                title = stringResource(R.string.monthly_limits_title),
+                subtitle = stringResource(R.string.monthly_limits_subtitle),
+                icon = Icons.Outlined.Savings,
+                onClick = onOpenMonthlyLimits,
                 showDivider = true
             )
             ProfileItemCard(

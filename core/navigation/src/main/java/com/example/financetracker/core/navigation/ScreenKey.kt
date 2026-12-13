@@ -16,6 +16,9 @@ sealed interface ScreenKey : NavKey {
     data object Categories : ScreenKey
 
     @Serializable
+    data object MonthlyLimits: ScreenKey
+
+    @Serializable
     data object Trash : ScreenKey
 
     @Serializable

@@ -66,6 +66,7 @@ private val TabScrollSpec = tween<Float>(
  * @param onTransactionClick Клике по строке транзакции.
  * @param onToggleBalanceVisibility Переключение скрытия баланса.
  * @param analyticsContent Composable-контент вкладки «Аналитика».
+ * @param onOpenMonthlyLimits Вызывается при переходе на экран «Месячные лимиты».
  */
 @Composable
 internal fun MainTabsContent(
@@ -88,9 +89,10 @@ internal fun MainTabsContent(
     analyticsContent: @Composable (
         contentPadding: PaddingValues,
         isBalanceHidden: Boolean,
-        onOpenCategories: () -> Unit,
+        onOpenMonthlyLimits: () -> Unit,
         onOpenCategoryDetail: OnOpenCategoryDetail,
     ) -> Unit,
+    onOpenMonthlyLimits: () -> Unit,
 ) {
     // Пейджер для горизонтального свайпа между тремя вкладками
     val pagerState = rememberPagerState(
@@ -165,14 +167,15 @@ internal fun MainTabsContent(
                 1 -> analyticsContent(
                     innerPadding,
                     homeUiState.isBalanceHidden,
-                    onOpenCategories,
+                    onOpenMonthlyLimits,
                     onOpenCategoryDetail,
                 )
 
                 2 -> ProfileScreen(
                     modifier = Modifier.padding(innerPadding),
                     onOpenCategories = onOpenCategories,
-                    onOpenTrash = onOpenTrash
+                    onOpenTrash = onOpenTrash,
+                    onOpenMonthlyLimits = onOpenMonthlyLimits
                 )
             }
         }
