@@ -53,7 +53,7 @@ import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 @Composable
 fun AddAccountBottomSheet(
     onDismiss: () -> Unit,
-    onAddClick: (name: String, initialBalance: Money, isDefault: Boolean, type: AccountType) -> Unit,
+    onAddClick: (name: String, initialBalance: Money, isDefault: Boolean, type: AccountType, iconRes: String?) -> Unit,
     onCheckDeletedAccount: (suspend (String) -> Account?)? = null,
     onRestoreDeletedAccount: ((String) -> Unit)? = null,
     onPurgeDeletedAccount: ((String) -> Unit)? = null,
@@ -83,7 +83,7 @@ fun AddAccountBottomSheet(
 @Composable
 private fun AddAccountBottomSheetContent(
     onDismiss: () -> Unit,
-    onAddClick: (name: String, initialBalance: Money, isDefault: Boolean, type: AccountType) -> Unit,
+    onAddClick: (name: String, initialBalance: Money, isDefault: Boolean, type: AccountType, iconRes: String?) -> Unit,
     onCheckDeletedAccount: (suspend (String) -> Account?)? = null,
     onRestoreDeletedAccount: ((String) -> Unit)? = null,
     onPurgeDeletedAccount: ((String) -> Unit)? = null,
@@ -220,6 +220,8 @@ private fun AddAccountBottomSheetContent(
                     balanceText = state.balanceText,
                     isBalanceError = state.balanceError,
                     isDefault = state.isDefault,
+                    selectedIconRes = state.selectedIconRes,
+                    onIconResChange = { state.selectedIconRes = it },
                     nameFocusRequester = state.nameFocusRequester,
                     replacingDeletedAccountName = if (currentDeleted != null && state.isReplacingDeletedAccount) {
                         currentDeleted.name
@@ -299,7 +301,7 @@ private fun AddAccountBottomSheetNewPreview() {
     FinancetrackerTheme(darkTheme = false) {
         AddAccountBottomSheetContent(
             onDismiss = {},
-            onAddClick = { _, _, _, _ -> }
+            onAddClick = { _, _, _, _, _ -> }
         )
     }
 }
@@ -312,7 +314,7 @@ private fun AddAccountBottomSheetNewDarkPreview() {
     FinancetrackerTheme(darkTheme = true) {
         AddAccountBottomSheetContent(
             onDismiss = {},
-            onAddClick = { _, _, _, _ -> }
+            onAddClick = { _, _, _, _, _ -> }
         )
     }
 }
@@ -325,7 +327,7 @@ private fun AddAccountBottomSheetValidationErrorsPreview() {
     FinancetrackerTheme(darkTheme = false) {
         AddAccountBottomSheetContent(
             onDismiss = {},
-            onAddClick = { _, _, _, _ -> },
+            onAddClick = { _, _, _, _, _ -> },
             initialAccountName = "",
             initialBalanceText = ".",
             initialSubmitted = true
@@ -341,7 +343,7 @@ private fun AddAccountBottomSheetDejaVuPreview() {
     FinancetrackerTheme(darkTheme = false) {
         AddAccountBottomSheetContent(
             onDismiss = {},
-            onAddClick = { _, _, _, _ -> },
+            onAddClick = { _, _, _, _, _ -> },
             initialDeletedAccount = previewDeletedAccount,
             initialDeletedTransactions = previewTransactions,
             categories = previewCategories,
@@ -359,7 +361,7 @@ private fun AddAccountBottomSheetDejaVuEmptyPreview() {
     FinancetrackerTheme(darkTheme = false) {
         AddAccountBottomSheetContent(
             onDismiss = {},
-            onAddClick = { _, _, _, _ -> },
+            onAddClick = { _, _, _, _, _ -> },
             initialDeletedAccount = previewDeletedAccount,
             initialDeletedTransactions = emptyList(),
             categories = previewCategories,
@@ -376,7 +378,7 @@ private fun AddAccountBottomSheetDejaVuOverwritePreview() {
     FinancetrackerTheme(darkTheme = false) {
         AddAccountBottomSheetContent(
             onDismiss = {},
-            onAddClick = { _, _, _, _ -> },
+            onAddClick = { _, _, _, _, _ -> },
             initialDeletedAccount = previewDeletedAccount,
             initialIsRestoreSelected = false,
             initialAccountName = "наличка",
@@ -394,7 +396,7 @@ private fun AddAccountBottomSheetAllTransactionsPreview() {
     FinancetrackerTheme(darkTheme = false) {
         AddAccountBottomSheetContent(
             onDismiss = {},
-            onAddClick = { _, _, _, _ -> },
+            onAddClick = { _, _, _, _, _ -> },
             initialDeletedAccount = previewDeletedAccount,
             initialIsViewingAllTransactions = true,
             initialDeletedTransactions = previewTransactions,
@@ -413,7 +415,7 @@ private fun AddAccountBottomSheetAllTransactionsDarkPreview() {
     FinancetrackerTheme(darkTheme = true) {
         AddAccountBottomSheetContent(
             onDismiss = {},
-            onAddClick = { _, _, _, _ -> },
+            onAddClick = { _, _, _, _, _ -> },
             initialDeletedAccount = previewDeletedAccount,
             initialIsViewingAllTransactions = true,
             initialDeletedTransactions = previewTransactions,
@@ -432,7 +434,7 @@ private fun AddAccountBottomSheetAllTransactionsEmptyPreview() {
     FinancetrackerTheme(darkTheme = false) {
         AddAccountBottomSheetContent(
             onDismiss = {},
-            onAddClick = { _, _, _, _ -> },
+            onAddClick = { _, _, _, _, _ -> },
             initialDeletedAccount = previewDeletedAccount,
             initialIsViewingAllTransactions = true,
             initialDeletedTransactions = emptyList(),

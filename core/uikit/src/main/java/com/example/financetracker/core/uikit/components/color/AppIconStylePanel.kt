@@ -1,4 +1,4 @@
-package com.example.financetracker.feature.profile.presentation.categories.components
+package com.example.financetracker.core.uikit.components.color
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -32,13 +32,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.financetracker.core.uikit.R
 import com.example.financetracker.core.uikit.components.category.CategoryColorPreset
 import com.example.financetracker.core.uikit.components.category.CategoryStyleRegistry
-import com.example.financetracker.core.uikit.components.color.AppColorPickerDialog
-import com.example.financetracker.core.uikit.components.color.ColorPickerTarget
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.InkPrimary
 import com.example.financetracker.core.uikit.theme.appColors
@@ -71,7 +71,7 @@ private val RainbowRingColors = listOf(
  * @param modifier Внешний модификатор контейнера панели.
  */
 @Composable
-fun CategoryStylePanel(
+fun AppIconStylePanel(
     backgroundColor: Color,
     iconColor: Color,
     onBackgroundPresetClick: (CategoryColorPreset) -> Unit,
@@ -102,7 +102,7 @@ fun CategoryStylePanel(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         ColorSwatchRow(
-            title = "Цвет фона кружка",
+            title = stringResource(R.string.icon_style_bg_color),
             customColor = backgroundColor,
             isCustomActive = isCustomBg,
             onOpenCustomPicker = { onOpenCustomPicker(ColorPickerTarget.BACKGROUND) }
@@ -118,7 +118,7 @@ fun CategoryStylePanel(
         }
 
         ColorSwatchRow(
-            title = "Цвет иконки",
+            title = stringResource(R.string.icon_style_fg_color),
             customColor = iconColor,
             isCustomActive = isCustomFg,
             onOpenCustomPicker = { onOpenCustomPicker(ColorPickerTarget.ICON) }
@@ -137,7 +137,7 @@ fun CategoryStylePanel(
 }
 
 /**
- * Строка выбора цвета внутри [CategoryStylePanel]: заголовок, горизонтальная лента
+ * Строка выбора цвета внутри [AppIconStylePanel]: заголовок, горизонтальная лента
  * пресетов и завершающая кнопка «Ещё» для произвольного цвета.
  *
  * @param title Подпись группы цветов.
@@ -266,7 +266,7 @@ private fun MoreColorButton(
             }
         }
         Text(
-            text = "Ещё",
+            text = stringResource(R.string.icon_style_more_color),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurface
@@ -276,11 +276,11 @@ private fun MoreColorButton(
 
 @Preview(name = "Светлая (пресеты)", showBackground = true)
 @Composable
-private fun CategoryStylePanelLightPreview() {
+private fun AppIconStylePanelLightPreview() {
     FinancetrackerTheme(darkTheme = false) {
         Surface {
             Box(modifier = Modifier.padding(16.dp)) {
-                CategoryStylePanel(
+                AppIconStylePanel(
                     backgroundColor = Color(0xFFD3E7E0),
                     iconColor = Color(0xFF0F5C4A),
                     onBackgroundPresetClick = {},
@@ -294,11 +294,11 @@ private fun CategoryStylePanelLightPreview() {
 
 @Preview(name = "Тёмная (свой цвет «Ещё»)", showBackground = true)
 @Composable
-private fun CategoryStylePanelDarkCustomPreview() {
+private fun AppIconStylePanelDarkCustomPreview() {
     FinancetrackerTheme(darkTheme = true) {
         Surface {
             Box(modifier = Modifier.padding(16.dp)) {
-                CategoryStylePanel(
+                AppIconStylePanel(
                     backgroundColor = Color(0xFF2B4C7E),
                     iconColor = Color(0xFFFFD166),
                     onBackgroundPresetClick = {},

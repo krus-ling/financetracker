@@ -34,7 +34,7 @@
 - [x] Рефакторинг и вынос переиспользуемых компонентов категории в `feature/profile/components/category/`:
     - [x] `CategoryNameWithPreviewRow` (инкапсуляция лимита 25 символов, автокапитализация, выравнивание кружка по центру рамки ввода, стабильный `supportingText` со счётчиком/ошибкой);
     - [x] `CategoryIconGridSection` (постраничная сетка `3×6`, автоскролл к странице выбранной иконки, сброс старого `ripple` при смене текста);
-    - [x] `CategoryStylePanel` и `CategoryIconAndStyleSection` (быстрые пресеты + кнопка «Ещё» с HSV-пикером);
+    - [x] `AppIconStylePanel` и `CategoryIconAndStyleSection` (быстрые пресеты + кнопка «Ещё» с HSV-пикером);
     - [x] `CategoryBudgetLimitSlot` (фиксация слота `trailingIcon` очистки, тематические чипы популярных лимитов и инфо-карточка для категорий доходов).
 - [x] Замена `EditBudgetLimitSheet` на полноценную `EditCategorySheet` (`EditCategorySheet.kt`): редактирование названия, иконки, цветов и лимита, контекстная кнопка сброса правок и удаление пользовательских категорий.
 - [x] Прокидывание `HomeViewModel.updateCategory()` через `MainScaffold` и `CategoriesScreen` (+ кликабельные `Card` без квадратного `ripple` и расширенные `@Preview` с KDoc).

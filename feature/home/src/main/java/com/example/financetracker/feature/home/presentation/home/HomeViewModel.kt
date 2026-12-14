@@ -405,6 +405,7 @@ class HomeViewModel(
         currency: String = "RUB",
         isDefault: Boolean = false,
         type: AccountType = AccountType.CARD,
+        iconRes: String? = null
     ) {
         viewModelScope.launch(errorHandler) {
             accountRepository.createAccount(
@@ -413,6 +414,7 @@ class HomeViewModel(
                 currency = currency,
                 isDefault = isDefault,
                 type = type,
+                iconRes = iconRes,
             )
         }
     }

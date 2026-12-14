@@ -289,11 +289,11 @@ object CategoryStyleRegistry {
         )
     }
 
-    private fun colorToHex6(color: Color): String {
+    internal fun colorToHex6(color: Color): String {
         return String.format(Locale.US, "%06X", color.toArgb() and 0xFFFFFF)
     }
 
-    private fun parseColorHex(raw: String): Color? {
+    internal fun parseColorHex(raw: String): Color? {
         val clean = raw.trim().removePrefix("#")
         val argb = when (clean.length) {
             6 -> clean.toLongOrNull(16)?.let { 0xFF000000L or it }

@@ -24,6 +24,7 @@ import com.example.financetracker.core.uikit.components.category.CategoryColorPr
 import com.example.financetracker.core.uikit.components.category.CategoryIconOption
 import com.example.financetracker.core.uikit.components.category.CategoryStyleRegistry
 import com.example.financetracker.core.uikit.components.color.AppColorPickerDialog
+import com.example.financetracker.core.uikit.components.color.AppIconStylePanel
 import com.example.financetracker.core.uikit.components.color.ColorPickerTarget
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 
@@ -31,7 +32,7 @@ import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
  * Общий блок выбора иконки и настройки её цветов с диалогом расширенного HSV-пикера.
  *
  * Объединяет постраничную сетку иконок [CategoryIconGridSection], сворачиваемую панель
- * цветовых пресетов [CategoryStylePanel] и модальный выбор произвольного оттенка.
+ * цветовых пресетов [com.example.financetracker.core.uikit.components.color.AppIconStylePanel] и модальный выбор произвольного оттенка.
  *
  * @param options Список доступных иконок для текущего типа категории.
  * @param selectedIconKey Ключ текущей выбранной иконки.
@@ -77,7 +78,7 @@ fun CategoryIconAndStyleSection(
             enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut()
         ) {
-            CategoryStylePanel(
+            AppIconStylePanel(
                 backgroundColor = backgroundColor,
                 iconColor = iconColor,
                 onBackgroundPresetClick = onBackgroundPresetClick,

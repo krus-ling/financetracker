@@ -73,8 +73,8 @@ fun MainScaffold(
                 onSaved = onSaved
             )
         },
-        onCreateAccount = { name, initialBalance, isDefault, type ->
-            homeViewModel.createAccount(name, initialBalance, isDefault = isDefault, type = type)
+        onCreateAccount = { name, initialBalance, isDefault, type, iconRes ->
+            homeViewModel.createAccount(name, initialBalance, isDefault = isDefault, type = type, iconRes = iconRes)
         },
         onRestoreAccount = { accountId ->
             homeViewModel.restoreAccount(accountId)
@@ -124,7 +124,7 @@ fun MainScaffold(
 internal fun MainScaffoldContent(
     homeUiState: HomeUiState,
     onAddTransaction: (Money, String?, String, String?, TransactionType, String, Long, () -> Unit) -> Unit,
-    onCreateAccount: (String, Money, Boolean, AccountType) -> Unit = { _, _, _, _ -> },
+    onCreateAccount: (String, Money, Boolean, AccountType, String?) -> Unit = { _, _, _, _, _ -> },
     onCheckDeletedAccount: suspend (String) -> Account? = { null },
     onRestoreAccount: (String) -> Unit = {},
     onPurgeAccount: (String) -> Unit = {},
@@ -330,8 +330,8 @@ internal fun MainScaffoldContent(
                 // При закрытии возвращаем шторку операции назад
                 showQuickAdd = true
             },
-            onAddClick = { name, initialBalance, isDefault, type ->
-                onCreateAccount(name, initialBalance, isDefault, type)
+            onAddClick = { name, initialBalance, isDefault, type, iconRes ->
+                onCreateAccount(name, initialBalance, isDefault, type, iconRes)
                 showAddAccountSheet = false
                 // После успешного создания возвращаем шторку операции
                 showQuickAdd = true
@@ -378,7 +378,7 @@ private fun MainScaffoldLightPreview() {
                 )
             ),
             onAddTransaction = { _, _, _, _, _, _, _, _ -> },
-            onCreateAccount = { _, _, _, _ -> },
+            onCreateAccount = { _, _, _, _, _ -> },
 
         )
     }
@@ -396,7 +396,7 @@ private fun MainScaffoldDarkPreview() {
                 )
             ),
             onAddTransaction = { _, _, _, _, _, _, _, _ -> },
-            onCreateAccount = { _, _, _, _ -> },
+            onCreateAccount = { _, _, _, _, _ -> },
 
         )
     }

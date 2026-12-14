@@ -20,6 +20,7 @@ fun AccountEntity.toDomain(): Account {
         isDefault = isDefault,
         isDeleted = isDeleted,
         deletedAt = deletedAt,
+        iconRes = iconRes,
     )
 }
 
@@ -32,7 +33,8 @@ fun Account.toEntity(): AccountEntity {
         type = type,
         isDefault = isDefault,
         isDeleted = isDeleted,
-        deletedAt = deletedAt
+        deletedAt = deletedAt,
+        iconRes = iconRes,
     )
 }
 

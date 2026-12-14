@@ -72,7 +72,7 @@ private val TabScrollSpec = tween<Float>(
 internal fun MainTabsContent(
     homeUiState: HomeUiState,
     isBackHandlerEnabled: Boolean,
-    onCreateAccount: (String, Money, Boolean, AccountType) -> Unit,
+    onCreateAccount: (String, Money, Boolean, AccountType, String?) -> Unit,
     onAccountClick: (String) -> Unit,
     onCheckDeletedAccount: suspend (String) -> Account?,
     onRestoreAccount: (String) -> Unit,

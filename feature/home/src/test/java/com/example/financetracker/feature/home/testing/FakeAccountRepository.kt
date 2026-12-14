@@ -64,7 +64,8 @@ class FakeAccountRepository : AccountRepository {
         initialBalance: Money,
         currency: String,
         isDefault: Boolean,
-        type: AccountType
+        type: AccountType,
+        iconRes: String?
     ): Long {
         exceptionToThrow?.let { throw it }
         val newId = (accountsFlow.value.size + deletedAccountsFlow.value.size + 1).toLong()
@@ -74,7 +75,8 @@ class FakeAccountRepository : AccountRepository {
             balance = initialBalance,
             currency = currency,
             isDefault = isDefault,
-            type = type
+            type = type,
+            iconRes = iconRes
         )
         createdAccounts += newAccount
         val currentAccounts = accountsFlow.value.map {

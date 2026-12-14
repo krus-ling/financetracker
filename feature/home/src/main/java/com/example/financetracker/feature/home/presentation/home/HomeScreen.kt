@@ -105,8 +105,8 @@ fun HomeScreen(
         uiState = uiState,
         modifier = modifier,
         contentPadding = contentPadding,
-        onAddAccount = { name, initialBalance, isDefault, type ->
-            viewModel.createAccount(name, initialBalance, isDefault = isDefault, type = type)
+        onAddAccount = { name, initialBalance, isDefault, type, iconRes  ->
+            viewModel.createAccount(name, initialBalance, isDefault = isDefault, type = type, iconRes = iconRes)
         },
         onAccountClick = onAccountClick,
         onTransactionsClick = onTransactionsClick,
@@ -135,7 +135,7 @@ fun HomeScreenContent(
     uiState: HomeUiState,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
-    onAddAccount: (name: String, initialBalance: Money, isDefault: Boolean, type: AccountType) -> Unit = { _, _, _, _ -> },
+    onAddAccount: (name: String, initialBalance: Money, isDefault: Boolean, type: AccountType, iconRes: String?) -> Unit = { _, _, _, _, _ -> },
     onAccountClick: (String) -> Unit = {},
     onTransactionsClick: (Transaction) -> Unit = {},
     onCheckDeletedAccount: (suspend (String) -> Account?)? = null,
@@ -333,12 +333,13 @@ fun HomeScreenContent(
     if (showAddAccountSheet) {
         AddAccountBottomSheet(
             onDismiss = { showAddAccountSheet = false },
-            onAddClick = { name, initialBalance, isDefault, type ->
+            onAddClick = { name, initialBalance, isDefault, type, iconRes  ->
                 onAddAccount(
                     name,
                     initialBalance,
                     isDefault,
-                    type
+                    type,
+                    iconRes
                 )
                 showAddAccountSheet = false
             },

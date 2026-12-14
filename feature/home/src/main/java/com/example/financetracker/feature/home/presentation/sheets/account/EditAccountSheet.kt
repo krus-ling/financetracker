@@ -1,6 +1,9 @@
 package com.example.financetracker.feature.home.presentation.sheets.account
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
@@ -13,12 +16,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.uikit.components.account.AccountIcon
+import com.example.financetracker.core.uikit.components.account.AccountStyleRegistry
 import com.example.financetracker.core.uikit.components.account.AccountTypeSelector
 import com.example.financetracker.core.uikit.components.account.DefaultAccountSwitchRow
 import com.example.financetracker.core.uikit.components.input.AmountInputField
@@ -42,7 +49,7 @@ private val CurrencyDisplayTitles = mapOf(
 /**
  * Модальная шторка редактирования существующего счёта.
  *
- * Позволяет изменить название (до 30 символов), тип счёта, текущий баланс (от 0)
+ * Позволяет изменить название (до 30 символов), тип и иконку счёта, текущий баланс (от 0)
  * и статус «по умолчанию». Валюта счёта заблокирована для редактирования.
  * Кнопка сохранения активна только при валидных полях и наличии изменений.
  *
@@ -81,6 +88,14 @@ private fun EditAccountBottomSheetContent(
     var balance by rememberSaveable(account.id) { mutableStateOf(initialBalance) }
     var isDefault by rememberSaveable(account.id) { mutableStateOf(account.isDefault) }
     var isSubmitting by remember { mutableStateOf(false) }
+    var iconRes by rememberSaveable(account.id) { mutableStateOf(account.iconRes) }
+    val currentStyle = remember(iconRes, type) {
+        AccountStyleRegistry.getStyle(iconRes, type)
+    }
+    val selectedIconKey = remember(iconRes, type) {
+        AccountStyleRegistry.extractBaseKey(iconRes)
+            .ifBlank { AccountStyleRegistry.defaultIconKey(type) }
+    }
 
     // Валидация и вычисляемые значения
     val validBalance = remember(balance) {
@@ -96,6 +111,7 @@ private fun EditAccountBottomSheetContent(
     val hasChanges = trimmedName != account.name.trim() ||
             type != account.type ||
             validBalance != account.balance ||
+            iconRes != account.iconRes ||
             isDefault != account.isDefault
     val hasUnsavedChanges = hasChanges || name != account.name || balance != initialBalance
     val canSave = isNameValid && isBalanceValid && hasChanges && !isSubmitting
@@ -119,7 +135,8 @@ private fun EditAccountBottomSheetContent(
                         name = trimmedName,
                         type = type,
                         balance = validBalance,
-                        isDefault = isDefault
+                        isDefault = isDefault,
+                        iconRes = iconRes
                     )
                 )
                 true
@@ -127,27 +144,44 @@ private fun EditAccountBottomSheetContent(
         },
         onDismiss = onDismiss,
     ) { clearFocus ->
-        // Название счёта
-        AppTextField(
-            value = name,
-            onValueChange = { if (it.length <= MaxAccountNameLength) name = it },
-            label = "Название",
-            placeholder = "Например, Основная карта",
-            isError = !isNameValid,
-            supportingText = {
-                if (!isNameValid) {
-                    Text("Название не может быть пустым")
-                } else {
-                    Text("${name.length}/${MaxAccountNameLength}")
-                }
-            },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            AccountIcon(
+                style = currentStyle,
+                modifier = Modifier.padding(top = 6.dp),
+                size = 48.dp,
+            )
+            AppTextField(
+                value = name,
+                onValueChange = { if (it.length <= MaxAccountNameLength) name = it },
+                label = "Название",
+                placeholder = "Например, Основная карта",
+                modifier = Modifier.weight(1f),
+                isError = !isNameValid,
+                supportingText = {
+                    if (!isNameValid) {
+                        Text("Название не может быть пустым")
+                    } else {
+                        Text("${name.length}/${MaxAccountNameLength}")
+                    }
+                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            )
+        }
 
-        // Тип счёта
         AccountTypeSelector(
             selectedType = type,
-            onTypeSelected = { type = it }
+            onTypeSelected = { type = it },
+        )
+
+        AccountFormIconPicker(
+            selectedIconKey = selectedIconKey,
+            currentStyle = currentStyle,
+            onIconResChange = { iconRes = it },
+            onClearFocus = clearFocus,
         )
 
         // Валюта (заблокирована для редактирования)
@@ -221,7 +255,7 @@ private fun EditAccountBottomSheetPreview() {
 private fun EditAccountBottomSheetDarkPreview() {
     FinancetrackerTheme(darkTheme = true) {
         EditAccountBottomSheetContent(
-            account = previewEditAccount.copy(isDefault = false),
+            account = previewEditAccount.copy(isDefault = false, iconRes = "ic_bank_tbank"),
             onDismiss = {},
             onSave = {}
         )

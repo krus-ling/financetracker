@@ -29,8 +29,8 @@ import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.account.AccountCardItem
+import com.example.financetracker.core.uikit.components.account.AccountStyleRegistry
 import com.example.financetracker.core.uikit.components.account.AddAccountCardItem
-import com.example.financetracker.core.uikit.components.account.getIconRes
 import com.example.financetracker.core.uikit.components.category.CategoryIconChip
 import com.example.financetracker.core.uikit.components.indicator.AppPagerIndicator
 import com.example.financetracker.core.uikit.theme.appColors
@@ -224,10 +224,13 @@ internal fun AccountSelectorSection(
             ) {
                 items(accounts, key = { it.id }) { account ->
                     val isSelected = account.id == selectedAccountId
+                    val accountStyle = remember(account.iconRes, account.type) {
+                        AccountStyleRegistry.getStyle(account.iconRes, account.type)
+                    }
                     AccountCardItem(
                         title = account.name,
                         balance = account.balance,
-                        accountIcon = account.type.getIconRes(),
+                        accountStyle = accountStyle,
                         isSelected = isSelected,
                         isDefault = account.isDefault,
                         containerColor = if (isSelected) {

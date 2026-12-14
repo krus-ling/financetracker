@@ -231,6 +231,33 @@ class AccountDetailViewModelTest {
         }
 
     /**
+     * Проверяет сохранение нового ключа иконки с цветами в репозитории и его появление в состоянии экрана.
+     */
+    @Test
+    fun updateAccount_persistsUpdatedIconRes() = runTest(mainDispatcherRule.testDispatcher) {
+        val account = Account(id = "acc1", name = "Карта", balance = Money.ofMajor(1_000), iconRes = null)
+        accountRepository.setAccounts(listOf(account))
+        val viewModel = createViewModel("acc1")
+
+        viewModel.uiState.test {
+            awaitItem()
+            advanceUntilIdle()
+            val loaded = expectMostRecentItem()
+            assertFalse(loaded.isLoading)
+            val loadedAccount = checkNotNull(loaded.account)
+            assertNull(loadedAccount.iconRes)
+
+            val iconRes = "ic_account_wallet|0F5C4A|FFFFFF"
+            viewModel.updateAccount(loadedAccount.copy(iconRes = iconRes))
+            advanceUntilIdle()
+
+            assertEquals(iconRes, accountRepository.updatedAccounts.last().iconRes)
+            assertEquals(iconRes, expectMostRecentItem().account?.iconRes)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /**
      * Проверяет перехват асинхронных сбоев (exceptionToThrow) с установкой [UiError.UnknownError]
      * и сброс ошибки через [AccountDetailViewModel.clearError].
      */
