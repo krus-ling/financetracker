@@ -16,7 +16,8 @@ private val DATE_FORMATTED_WITH_YEAR = DateTimeFormatter.ofPattern("d MMMM yyyy,
 
 fun groupTransactionByDay(
     transactions: List<Transaction>,
-    zoneId: ZoneId = ZoneId.systemDefault()
+    zoneId: ZoneId = ZoneId.systemDefault(),
+    ascending: Boolean = false,
 ): List<TransactionDayGroup> {
     if (transactions.isEmpty()) return emptyList()
 
@@ -28,8 +29,11 @@ fun groupTransactionByDay(
     }
 
     // Сортируем дни от новых к старым и формируем группы
-    return groupedByDay.entries
-        .sortedByDescending { it.key }
+    return if (ascending) {
+            groupedByDay.entries.sortedBy { it.key }
+        } else {
+            groupedByDay.entries.sortedByDescending { it.key }
+        }
         .map { (date, dayTransactions) ->
             var incomeTotal = Money.ZERO
             var expenseTotal = Money.ZERO
@@ -46,8 +50,12 @@ fun groupTransactionByDay(
             TransactionDayGroup(
                 dateTitle = formatDayTitle(date, today),
                 dailyTotal = incomeTotal - expenseTotal,
-                // Сортируем операции внутри дня от самых новых к более старым
-                transactions = dayTransactions.sortedByDescending { it.dateTime }
+                // Сортируем операции внутри дня от самых новых к более старым если нет фильтров
+                transactions = if (ascending) {
+                    dayTransactions.sortedBy { it.dateTime }
+                } else {
+                    dayTransactions.sortedByDescending { it.dateTime }
+                }
             )
         }
 }

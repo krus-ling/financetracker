@@ -31,6 +31,7 @@ import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
+import com.example.financetracker.feature.home.presentation.home.HomeHistoryFilterActions
 import com.example.financetracker.feature.home.presentation.home.HomeScreenContent
 import com.example.financetracker.feature.home.presentation.home.HomeUiState
 import com.example.financetracker.feature.profile.presentation.profile.ProfileScreen
@@ -93,6 +94,7 @@ internal fun MainTabsContent(
         onOpenCategoryDetail: OnOpenCategoryDetail,
     ) -> Unit,
     onOpenMonthlyLimits: () -> Unit,
+    historyFilterActions: HomeHistoryFilterActions = HomeHistoryFilterActions(),
 ) {
     // Пейджер для горизонтального свайпа между тремя вкладками
     val pagerState = rememberPagerState(
@@ -162,6 +164,7 @@ internal fun MainTabsContent(
                     onClearError = onClearError,
                     onTransactionsClick = onTransactionClick,
                     onToggleBalanceVisibility = onToggleBalanceVisibility,
+                    historyFilterActions = historyFilterActions
                 )
 
                 1 -> analyticsContent(

@@ -18,7 +18,7 @@
     <string name="account_summary_expense">Расходы</string>
 
     <!-- Редактирование месячного лимита категории -->
-    <string name="category_limit_sheet_title">Лимит · %1$s</string>
+    <string name="category_limit_sheet_title">%1$s</string>
     <string name="category_limit_sheet_subtitle">Укажите предельную сумму расходов в месяц для категории</string>
     <string name="category_limit_sheet_hint">Сумма лимита</string>
     <string name="category_limit_sheet_save">Сохранить</string>

@@ -12,6 +12,10 @@ import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionError
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.error.UiError
+import com.example.financetracker.feature.home.domain.history.FilteredHistorySummary
+import com.example.financetracker.feature.home.domain.history.HistoryPeriodFilter
+import com.example.financetracker.feature.home.domain.history.HistorySortOrder
+import com.example.financetracker.feature.home.domain.history.TransactionHistoryFilter
 import com.example.financetracker.feature.home.testing.FakeAccountRepository
 import com.example.financetracker.feature.home.testing.FakeCategoryRepository
 import com.example.financetracker.feature.home.testing.FakeFastInputHistoryRepository
@@ -30,6 +34,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * Юнит-тесты ViewModel главного экрана [HomeViewModel] с использованием [FakeAccountRepository],
@@ -242,6 +248,197 @@ class HomeViewModelTest {
                 advanceUntilIdle()
 
                 assertEquals(listOf(30, 60), transactionRepository.requestedLimits)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    /**
+     * Проверяет выборку за период без пагинации, повторный поиск в той же подписке
+     * и возврат к постраничной истории при сбросе фильтра.
+     */
+    @Test
+    fun historyFilter_switchesBetweenPagingAndRangeWithoutResubscribingOnQueryChange() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val zoneId = ZoneId.systemDefault()
+            val today = LocalDate.now(zoneId)
+            val todayStart = today.atStartOfDay(zoneId).toInstant().toEpochMilli()
+            val recent = (1..35).map { index ->
+                Transaction(
+                    id = "$index",
+                    amount = Money.ofMajor(10),
+                    type = TransactionType.EXPENSE,
+                    categoryId = "1",
+                    dateTime = todayStart + index * 1_000L,
+                    note = if (index % 2 == 0) "Кофе" else "Чай",
+                )
+            }
+            val older = recent.first().copy(
+                id = "older",
+                dateTime = today.minusDays(14).atStartOfDay(zoneId).toInstant().toEpochMilli(),
+            )
+            transactionRepository.setTransactions(recent + older)
+            val viewModel = createViewModel()
+
+            viewModel.uiState.test {
+                awaitItem()
+                advanceUntilIdle()
+                assertEquals(30, expectMostRecentItem().recentTransaction.size)
+                assertTrue(transactionRepository.requestedHistoryRanges.isEmpty())
+
+                val weeklyFilter = TransactionHistoryFilter(
+                    period = HistoryPeriodFilter.WEEK,
+                    sortOrder = HistorySortOrder.AMOUNT_DESC,
+                )
+                viewModel.updateHistoryFilter(weeklyFilter)
+                advanceUntilIdle()
+                val filtered = expectMostRecentItem()
+                val weekRange = HistoryPeriodFilter.WEEK.toTimeRange(today, zoneId)
+                assertEquals(weeklyFilter, filtered.historyFilter)
+                assertEquals(35, filtered.flatFilteredTransactions.size)
+                assertEquals(35, filtered.filteredSummary.totalCount)
+                assertEquals(Money.ofMajor(350), filtered.filteredSummary.totalExpense)
+                assertTrue(filtered.groupedDays.isEmpty())
+                assertFalse(filtered.hasMoreTransactions)
+                assertEquals(listOf(weekRange), transactionRepository.requestedHistoryRanges)
+
+                viewModel.updateHistoryFilter(weeklyFilter.copy(query = "кофе"))
+                viewModel.loadMoreTransactions()
+                advanceUntilIdle()
+                val searched = expectMostRecentItem()
+                assertEquals("кофе", searched.historyFilter.query)
+                assertEquals(17, searched.flatFilteredTransactions.size)
+                assertEquals(listOf(weekRange), transactionRepository.requestedHistoryRanges)
+                assertEquals(listOf(30), transactionRepository.requestedLimits)
+
+                viewModel.updateHistoryFilter(weeklyFilter.copy(period = HistoryPeriodFilter.ALL))
+                advanceUntilIdle()
+                assertEquals(36, expectMostRecentItem().filteredSummary.totalCount)
+                assertEquals(listOf(weekRange, 0L to Long.MAX_VALUE), transactionRepository.requestedHistoryRanges)
+
+                viewModel.updateHistoryFilter(TransactionHistoryFilter())
+                advanceUntilIdle()
+                val paged = expectMostRecentItem()
+                assertFalse(paged.historyFilter.isActive)
+                assertEquals(30, paged.recentTransaction.size)
+                assertTrue(paged.hasMoreTransactions)
+                assertTrue(paged.flatFilteredTransactions.isEmpty())
+                assertEquals(listOf(30, 30), transactionRepository.requestedLimits)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    /**
+     * Проверяет переключение на выборку за период при поиске и применении фильтра,
+     * отключение дозагрузки и возврат к пагинации после сброса.
+     */
+    @Test
+    fun historyFilter_switchesFromPaginationToRangeAndResetsBack() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val cafe = Category("cafe", "Кафе", CategoryType.EXPENSE, "ic_cafe")
+            val salary = Category("salary", "Зарплата", CategoryType.INCOME, "ic_salary")
+            categoryRepository.setCategories(listOf(cafe, salary))
+            accountRepository.setAccounts(
+                listOf(Account("main", "Основная карта", Money.ZERO), Account("cash", "Наличные", Money.ZERO))
+            )
+            val expense = Transaction(
+                id = "expense",
+                amount = Money.ofMajor(200),
+                categoryId = cafe.id,
+                accountId = "main",
+                type = TransactionType.EXPENSE,
+                dateTime = System.currentTimeMillis(),
+            )
+            val income = expense.copy(
+                id = "income", amount = Money.ofMajor(450), categoryId = salary.id, type = TransactionType.INCOME,
+            )
+            val transfer = expense.copy(
+                id = "transfer", categoryId = "", accountId = "cash", targetAccountId = "main",
+                type = TransactionType.TRANSFER,
+            )
+            val transactions = listOf(expense, income, transfer)
+            transactionRepository.setTransactions(transactions)
+            val viewModel = createViewModel()
+
+            viewModel.uiState.test {
+                awaitItem()
+                advanceUntilIdle()
+                assertEquals(transactions, expectMostRecentItem().recentTransaction)
+                assertEquals(listOf(30), transactionRepository.requestedLimits)
+                assertTrue(transactionRepository.requestedHistoryRanges.isEmpty())
+
+                viewModel.updateHistorySearchQuery("основная")
+                advanceUntilIdle()
+                val searched = expectMostRecentItem()
+                assertEquals("основная", searched.historyFilter.query)
+                assertFalse(searched.hasMoreTransactions)
+                assertEquals(
+                    FilteredHistorySummary(
+                        totalCount = 3, totalExpense = expense.amount, totalIncome = income.amount,
+                    ),
+                    searched.filteredSummary,
+                )
+                assertEquals(listOf(0L to Long.MAX_VALUE), transactionRepository.requestedHistoryRanges)
+
+                val expensesOnly = TransactionHistoryFilter(query = "кафе", type = TransactionType.EXPENSE)
+                viewModel.updateHistoryFilter(expensesOnly)
+                viewModel.loadMoreTransactions()
+                advanceUntilIdle()
+                val filtered = expectMostRecentItem()
+                assertEquals(expensesOnly, filtered.historyFilter)
+                assertEquals(listOf(expense), filtered.recentTransaction)
+                assertEquals(FilteredHistorySummary(totalCount = 1, totalExpense = expense.amount), filtered.filteredSummary)
+                assertFalse(filtered.hasMoreTransactions)
+                assertEquals(listOf(30), transactionRepository.requestedLimits)
+
+                viewModel.resetHistoryFilters()
+                advanceUntilIdle()
+                val reset = expectMostRecentItem()
+                assertFalse(reset.historyFilter.isActive)
+                assertEquals(transactions, reset.recentTransaction)
+                assertEquals(FilteredHistorySummary(), reset.filteredSummary)
+                assertEquals(listOf(30, 30), transactionRepository.requestedLimits)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    /** Проверяет точный счётчик расходов по черновику без применения фильтра к истории. */
+    @Test
+    fun countFilteredTransactions_returnsExactMatchCountWithoutMutatingActiveFilter() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val expense = Transaction(
+                id = "expense",
+                amount = Money.ofMajor(200),
+                categoryId = "cafe",
+                type = TransactionType.EXPENSE,
+                dateTime = System.currentTimeMillis(),
+            )
+            val transactions = listOf(
+                expense,
+                expense.copy(id = "second-expense"),
+                expense.copy(id = "deleted-expense", isDeleted = true),
+                expense.copy(id = "income", type = TransactionType.INCOME),
+                expense.copy(id = "transfer", categoryId = "", type = TransactionType.TRANSFER),
+            )
+            transactionRepository.setTransactions(transactions)
+            val viewModel = createViewModel()
+
+            viewModel.uiState.test {
+                awaitItem()
+                advanceUntilIdle()
+                assertFalse(expectMostRecentItem().historyFilter.isActive)
+
+                val count = viewModel.countFilteredTransactions(
+                    TransactionHistoryFilter(type = TransactionType.EXPENSE),
+                )
+                advanceUntilIdle()
+
+                assertEquals(2, count)
+                assertEquals(TransactionHistoryFilter(), viewModel.uiState.value.historyFilter)
+                assertFalse(viewModel.uiState.value.historyFilter.isActive)
+                assertEquals(listOf(30), transactionRepository.requestedLimits)
 
                 cancelAndIgnoreRemainingEvents()
             }
