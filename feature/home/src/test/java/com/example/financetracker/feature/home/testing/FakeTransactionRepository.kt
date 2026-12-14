@@ -16,6 +16,7 @@ class FakeTransactionRepository: TransactionRepository {
 
     val requestedLimits = mutableListOf<Int>()
     val addedTransactions = mutableListOf<Transaction>()
+    val requestedHistoryRanges = mutableListOf<Pair<Long, Long>>()
 
     var nextError: TransactionError? = null
     var exceptionToThrow: Throwable? = null
@@ -108,6 +109,7 @@ class FakeTransactionRepository: TransactionRepository {
         startTime: Long,
         endTime: Long
     ): Flow<List<Transaction>> {
+        requestedHistoryRanges += startTime to endTime
         return transactionsFlow.map { list ->
             list.filter { !it.isDeleted && it.dateTime in startTime..<endTime }
                 .sortedByDescending { it.dateTime }

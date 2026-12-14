@@ -7,6 +7,8 @@ import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionDayGroup
 import com.example.financetracker.core.uikit.error.UiError
+import com.example.financetracker.feature.home.domain.history.FilteredHistorySummary
+import com.example.financetracker.feature.home.domain.history.TransactionHistoryFilter
 
 @Immutable
 data class HomeUiState(
@@ -29,4 +31,7 @@ data class HomeUiState(
     val learnedAccountAliases: Map<String, String> = emptyMap(),
     val isBalanceHidden: Boolean = false,
     val recentFastInputPhrases: List<String> = emptyList(),
+    val historyFilter: TransactionHistoryFilter = TransactionHistoryFilter(),
+    val filteredSummary: FilteredHistorySummary = FilteredHistorySummary(),
+    val flatFilteredTransactions: List<Transaction> = emptyList(),
 )

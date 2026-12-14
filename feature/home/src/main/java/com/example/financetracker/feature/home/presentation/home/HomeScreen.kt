@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,6 +29,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -36,6 +39,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,14 +58,23 @@ import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.account.AccountBalanceCard
 import com.example.financetracker.core.uikit.components.account.AddAccountCardItem
+import com.example.financetracker.core.uikit.components.transaction.TransactionListRow
+import com.example.financetracker.core.uikit.components.transaction.TransactionTrailingMode
 import com.example.financetracker.core.uikit.error.toMessage
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.core.uikit.util.rememberHalfWidth
+import com.example.financetracker.feature.home.domain.history.TransactionHistoryFilter
 import com.example.financetracker.feature.home.presentation.home.components.HomeAccountCard
 import com.example.financetracker.feature.home.presentation.home.components.HomeHeader
 import com.example.financetracker.feature.home.presentation.sheets.account.AddAccountBottomSheet
 import com.example.financetracker.feature.home.presentation.components.transactionDayItems
+import com.example.financetracker.feature.home.presentation.home.components.HomeHistoryActiveChipsRow
+import com.example.financetracker.feature.home.presentation.home.components.HomeHistoryEmptySearchCard
+import com.example.financetracker.feature.home.presentation.home.components.HomeHistoryHeader
+import com.example.financetracker.feature.home.presentation.home.components.HomeHistoryResultsSummary
+import com.example.financetracker.feature.home.presentation.home.components.HomeHistorySearchBar
+import com.example.financetracker.feature.home.presentation.sheets.history.HistoryFilterBottomSheet
 import org.koin.androidx.compose.koinViewModel
 
 /** Горизонтальный отступ контента от краёв экрана */
@@ -73,6 +88,17 @@ private val ContentBottomClearance = 88.dp
 
 /** Нижний отступ всплывающего Snackbar над BottomBar */
 private val SnackbarBottomClearance = 80.dp
+
+/** Индекс заголовка «История» в LazyColumn главного экрана (0: Header, 1: Balance, 2: Accounts, 3: History) */
+private const val HISTORY_HEADER_ITEM_INDEX = 3
+
+@Immutable
+data class HomeHistoryFilterActions(
+    val onSearchQueryChange: (String) -> Unit = {},
+    val onUpdateFilter: (TransactionHistoryFilter) -> Unit = {},
+    val onResetFilters: () -> Unit = {},
+    val onCountMatches: suspend (TransactionHistoryFilter) -> Int = { 0 },
+)
 
 // =========================================================================
 // 1. ОСНОВНЫЕ КОМПОНЕНТЫ ЭКРАНА (ENTRY POINTS)
@@ -117,6 +143,14 @@ fun HomeScreen(
         onToggleBalanceVisibility = { viewModel.toggleBalanceVisibility() },
         onClearError = { viewModel.clearError() },
         onLoadMore = { viewModel.loadMoreTransactions() },
+        historyFilterActions = remember(viewModel) {
+            HomeHistoryFilterActions(
+                onSearchQueryChange = viewModel::updateHistorySearchQuery,
+                onUpdateFilter = viewModel::updateHistoryFilter,
+                onResetFilters = viewModel::resetHistoryFilters,
+                onCountMatches = viewModel::countFilteredTransactions,
+            )
+        },
     )
 }
 
@@ -144,10 +178,16 @@ fun HomeScreenContent(
     onGetAccountTransactions: (suspend (String) -> List<Transaction>)? = null,
     onToggleBalanceVisibility: () -> Unit = {},
     onClearError: () -> Unit = {},
-    onLoadMore: () -> Unit = {}
+    onLoadMore: () -> Unit = {},
+    historyFilterActions: HomeHistoryFilterActions = HomeHistoryFilterActions()
 ) {
     /** Флаг отображения шторки создания нового счёта */
     var showAddAccountSheet by rememberSaveable { mutableStateOf(false) }
+
+    var isSearchVisible by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf(uiState.historyFilter.query) }
+    var showFilterSheet by rememberSaveable { mutableStateOf(false) }
+    val searchFocusRequester = remember { FocusRequester() }
 
     /** Состояние прокрутки основного вертикального списка экрана */
     val listState = rememberLazyListState()
@@ -182,6 +222,12 @@ fun HomeScreenContent(
         horizontalPadding = HomeScreenHorizontalPadding,
         spacing = AccountCardSpacing
     )
+    val density = LocalDensity.current
+    val viewportHeightDp = with(density) {
+        (listState.layoutInfo.viewportEndOffset - listState.layoutInfo.viewportStartOffset)
+            .coerceAtLeast(0)
+            .toDp()
+    }
 
     // Триггер фоновой дозагрузки истории при достижении конца списка
     LaunchedEffect(shouldLoadMore) {
@@ -198,6 +244,13 @@ fun HomeScreenContent(
                 duration = SnackbarDuration.Short
             )
             onClearError()
+        }
+    }
+
+    // Автоскролл и фокус только при открытии поиска
+    LaunchedEffect(isSearchVisible, uiState.isLoading) {
+        if (isSearchVisible && !uiState.isLoading) {
+            listState.animateScrollToItem(index = HISTORY_HEADER_ITEM_INDEX)
         }
     }
 
@@ -284,18 +337,113 @@ fun HomeScreenContent(
                         )
                     }
 
-                    // Заголовок ленты операций
-                    item {
-                        HomeTransactionsHeader(
-                            horizontalPadding = HomeScreenHorizontalPadding
+                    // Заголовок ленты операций + кнопки поиска и фильтров
+                    item(key = "history_header") {
+                        HomeHistoryHeader(
+                            isSearchVisible = isSearchVisible,
+                            hasSearchQuery = searchQuery.isNotBlank(),
+                            activeFilterCount = uiState.historyFilter.activeFilterCount,
+                            onToggleSearch = {
+                                if (isSearchVisible) {
+                                    isSearchVisible = false
+                                    if (searchQuery.isNotEmpty()) {
+                                        searchQuery = ""
+                                        historyFilterActions.onSearchQueryChange("")
+                                    }
+                                } else {
+                                    isSearchVisible = true
+                                }
+                            },
+                            onOpenFilters = { showFilterSheet = true },
+                            horizontalPadding = HomeScreenHorizontalPadding,
+                            modifier = Modifier.padding(top = 24.dp, bottom = 8.dp),
                         )
+                    }
+
+                    // Раскрываемая строка поиска
+                    item(key = "history_search") {
+                        HomeHistorySearchBar(
+                            visible = isSearchVisible,
+                            query = searchQuery,
+                            focusRequester = searchFocusRequester,
+                            onQueryChange = { newQuery ->
+                                searchQuery = newQuery
+                                historyFilterActions.onSearchQueryChange(newQuery)
+                            },
+                            onClearQuery = {
+                                searchQuery = ""
+                                historyFilterActions.onSearchQueryChange("")
+                            },
+                            horizontalPadding = HomeScreenHorizontalPadding,
+                        )
+                    }
+
+                    // Лента активных чипов (только если есть активные фильтры)
+                    if (uiState.historyFilter.hasActiveFilters) {
+                        item(key = "history_active_chips") {
+                            HomeHistoryActiveChipsRow(
+                                filter = uiState.historyFilter,
+                                accountsMap = accountsMap,
+                                categoriesMap = categoriesMap,
+                                onOpenFilters = { showFilterSheet = true },
+                                onUpdateFilter = historyFilterActions.onUpdateFilter,
+                                horizontalPadding = HomeScreenHorizontalPadding,
+                                modifier = Modifier.padding(vertical = 4.dp),
+                            )
+                        }
+                    }
+
+                    // Сводка результатов поиска/фильтрации
+                    if (uiState.historyFilter.isActive) {
+                        item(key = "history_results_summary") {
+                            HomeHistoryResultsSummary(
+                                summary = uiState.filteredSummary,
+                                isBalanceHidden = uiState.isBalanceHidden,
+                                onResetAll = {
+                                    isSearchVisible = false
+                                    searchQuery = ""
+                                    historyFilterActions.onResetFilters()
+                                },
+                                horizontalPadding = HomeScreenHorizontalPadding,
+                            )
+                        }
                     }
 
                     // Секция ленты операций
                     when {
+                        uiState.historyFilter.isActive && uiState.recentTransaction.isEmpty() -> {
+                            item(key = "history_empty_search") {
+                                HomeHistoryEmptySearchCard(
+                                    onResetAll = {
+                                        isSearchVisible = false
+                                        searchQuery = ""
+                                        historyFilterActions.onResetFilters()
+                                    },
+                                    horizontalPadding = HomeScreenHorizontalPadding,
+                                    modifier = Modifier.padding(top = 8.dp),
+                                )
+                            }
+                        }
+
                         uiState.recentTransaction.isEmpty() -> {
-                            item {
+                            item(key = "history_empty") {
                                 HomeEmptyTransactionsView(horizontalPadding = HomeScreenHorizontalPadding)
+                            }
+                        }
+
+                        uiState.historyFilter.isActive && !uiState.historyFilter.sortOrder.isDateSorted -> {
+                            // Плоский список при сортировке по сумме (без заголовков дней — показываем дату в строке)
+                            items(uiState.flatFilteredTransactions, key = { it.id }) { tx ->
+                                TransactionListRow(
+                                    transaction = tx,
+                                    category = categoriesMap[tx.categoryId],
+                                    account = accountsMap[tx.accountId],
+                                    targetAccount = accountsMap[tx.targetAccountId],
+                                    trailingMode = TransactionTrailingMode.DATE,
+                                    onClick = { onTransactionsClick(tx) },
+                                    isAmountHidden = uiState.isBalanceHidden,
+                                    modifier = Modifier.padding(horizontal = HomeScreenHorizontalPadding),
+                                )
                             }
                         }
 
@@ -307,7 +455,7 @@ fun HomeScreenContent(
                                     accountsMap = accountsMap,
                                     onTransactionClick = onTransactionsClick,
                                     itemHorizontalPadding = HomeScreenHorizontalPadding,
-                                    isAmountHidden = uiState.isBalanceHidden
+                                    isAmountHidden = uiState.isBalanceHidden,
                                 )
                             }
                         }
@@ -316,6 +464,23 @@ fun HomeScreenContent(
                     if (uiState.isLoadingMore) {
                         item(key = "pagination_loader") {
                             HomePaginationLoader()
+                        }
+                    }
+
+                    if (isSearchVisible) {
+                        val visibleCount = if (uiState.historyFilter.isActive) {
+                            uiState.filteredSummary.totalCount
+                        } else {
+                            uiState.recentTransaction.size
+                        }
+                        val bottomPaddingAlreadyApplied = contentPadding.calculateBottomPadding() + ContentBottomClearance
+                        val estimatedHistoryHeight = 250.dp + (visibleCount * 76).dp
+                        val bottomFillerHeight = (viewportHeightDp - bottomPaddingAlreadyApplied - estimatedHistoryHeight)
+                            .coerceAtLeast(0.dp)
+                        if (bottomFillerHeight > 0.dp) {
+                            item(key = "history_search_bottom_filler") {
+                                Spacer(modifier = Modifier.height(bottomFillerHeight))
+                            }
                         }
                     }
                 }
@@ -351,6 +516,20 @@ fun HomeScreenContent(
             deletedAccounts = uiState.deletedAccounts,
             accounts = uiState.accounts,
             isBalanceHidden = uiState.isBalanceHidden,
+        )
+    }
+
+    if (showFilterSheet) {
+        HistoryFilterBottomSheet(
+            initialFilter = uiState.historyFilter.copy(query = searchQuery),
+            accounts = uiState.accounts,
+            categories = uiState.categories,
+            onCountMatches = historyFilterActions.onCountMatches,
+            onApply = { newFilter ->
+                historyFilterActions.onUpdateFilter(newFilter)
+                showFilterSheet = false
+            },
+            onDismiss = { showFilterSheet = false },
         )
     }
 }

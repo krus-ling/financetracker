@@ -1,3 +1,50 @@
 <resources>
     <string name="fast_input_clear_history">Очистить</string>
+
+    <!-- Поиск и фильтры истории операций -->
+    <string name="history_section_title">История</string>
+    <string name="history_search_cd">Поиск по истории</string>
+    <string name="history_search_placeholder">Заметка, категория, счёт или сумма</string>
+    <string name="history_search_clear_cd">Очистить поиск</string>
+    <string name="history_filters_button">Фильтры</string>
+    <string name="history_reset_button">Сбросить</string>
+    <string name="history_reset_filters_button">Сбросить фильтры</string>
+    <string name="history_empty_search_title">Ничего не найдено</string>
+    <string name="history_empty_search_subtitle">Попробуйте изменить поисковый запрос или сбросить активные фильтры</string>
+    <string name="history_summary_transfers_only">Только переводы</string>
+    <string name="history_summary_amount_separator">·</string>
+
+    <string name="history_found_operations_one">Найдена %1$d операция</string>
+    <string name="history_found_operations_few">Найдено %1$d операции</string>
+    <string name="history_found_operations_many">Найдено %1$d операций</string>
+
+    <string name="history_filter_sheet_title">Фильтры операций</string>
+    <string name="history_filter_clear">Очистить</string>
+    <string name="history_filter_apply">Показать (%1$d)</string>
+    <string name="history_filter_type_label">Тип операции</string>
+    <string name="history_filter_type_all">Все</string>
+    <string name="history_filter_type_expense">Расходы</string>
+    <string name="history_filter_type_income">Доходы</string>
+    <string name="history_filter_type_transfer">Переводы</string>
+    <string name="history_filter_period_label">Период</string>
+    <string name="history_filter_period_all">Всё время</string>
+    <string name="history_filter_period_week">Неделя</string>
+    <string name="history_filter_period_month">Месяц</string>
+    <string name="history_filter_period_year">Год</string>
+    <string name="history_filter_accounts_label">Счета</string>
+    <string name="history_filter_categories_label">Категории</string>
+    <string name="history_filter_amount_label">Сумма, ₽</string>
+    <string name="history_filter_amount_from">От</string>
+    <string name="history_filter_amount_to">До</string>
+    <string name="history_filter_amount_chip">Сумма: %1$s–%2$s ₽</string>
+    <string name="history_filter_amount_min_chip">От %1$s ₽</string>
+    <string name="history_filter_amount_max_chip">До %1$s ₽</string>
+    <string name="history_filter_unknown_account">Недоступный счёт</string>
+    <string name="history_filter_unknown_category">Недоступная категория</string>
+    <string name="history_filter_sort_label">Сортировка</string>
+    <string name="history_filter_sort_newest">Сначала новые</string>
+    <string name="history_filter_sort_oldest">Сначала старые</string>
+    <string name="history_filter_sort_amount_desc">Крупнее</string>
+    <string name="history_filter_sort_amount_asc">Мельче</string>
+    <string name="history_filter_remove_chip_cd">Убрать фильтр</string>
 </resources>

@@ -34,6 +34,7 @@ import com.example.financetracker.feature.analytics.presentation.categorydetail.
 import com.example.financetracker.feature.analytics.presentation.model.AnalyticsPeriodType
 import com.example.financetracker.feature.home.domain.model.ParsedTransactionDraft
 import com.example.financetracker.feature.home.presentation.accountdetail.AccountDetailScreen
+import com.example.financetracker.feature.home.presentation.home.HomeHistoryFilterActions
 import com.example.financetracker.feature.home.presentation.home.HomeUiState
 import com.example.financetracker.feature.home.presentation.home.HomeViewModel
 import com.example.financetracker.feature.home.presentation.sheets.account.AddAccountBottomSheet
@@ -116,7 +117,15 @@ fun MainScaffold(
             )
         },
         recentFastInputPhrases = homeUiState.recentFastInputPhrases,
-        onClearFastInputHistory = { homeViewModel.clearFastInputHistory() }
+        onClearFastInputHistory = { homeViewModel.clearFastInputHistory() },
+        historyFilterActions = remember(homeViewModel) {
+            HomeHistoryFilterActions(
+                onSearchQueryChange = homeViewModel::updateHistorySearchQuery,
+                onUpdateFilter = homeViewModel::updateHistoryFilter,
+                onResetFilters = homeViewModel::resetHistoryFilters,
+                onCountMatches = homeViewModel::countFilteredTransactions,
+            )
+        },
     )
 }
 
@@ -153,6 +162,7 @@ internal fun MainScaffoldContent(
     },
     recentFastInputPhrases: List<String> = emptyList(),
     onClearFastInputHistory: () -> Unit = {},
+    historyFilterActions: HomeHistoryFilterActions = HomeHistoryFilterActions(),
     onClearError: () -> Unit = {}
 ) {
 
@@ -226,7 +236,8 @@ internal fun MainScaffoldContent(
                     analyticsContent = analyticsContent,
                     onOpenMonthlyLimits = {
                         navigator.navigateTo(ScreenKey.MonthlyLimits)
-                    }
+                    },
+                    historyFilterActions = historyFilterActions,
                 )
             }
 

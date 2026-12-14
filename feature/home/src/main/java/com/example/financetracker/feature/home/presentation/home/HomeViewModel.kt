@@ -22,6 +22,10 @@ import com.example.financetracker.core.model.repository.TransactionRepository
 import com.example.financetracker.core.model.sumOfMoney
 import com.example.financetracker.core.uikit.error.UiError
 import com.example.financetracker.core.uikit.error.toUiError
+import com.example.financetracker.feature.home.domain.history.FilteredHistorySummary
+import com.example.financetracker.feature.home.domain.history.HistoryPeriodFilter
+import com.example.financetracker.feature.home.domain.history.TransactionHistoryFilter
+import com.example.financetracker.feature.home.domain.history.TransactionHistoryFilterEngine
 import com.example.financetracker.feature.home.domain.model.ParsedTransactionDraft
 import com.example.financetracker.feature.home.domain.parser.FastTransactionParser
 import com.example.financetracker.feature.home.domain.parser.ai.FastTextCharEmbedder
@@ -34,6 +38,8 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import java.time.Duration
+import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
@@ -43,6 +49,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -83,6 +92,9 @@ class HomeViewModel(
     /** Текущий лимит загрузки истории транзакций */
     private val _transactionLimit = MutableStateFlow(PAGE_SIZE)
 
+    /** Активные параметры поиска, фильтрации и сортировки ленты истории */
+    private val _historyFilter = MutableStateFlow(TransactionHistoryFilter())
+
     /** Флаг активного процесса дозагрузки страницы истории */
     private val _isLoadingMore = MutableStateFlow(false)
 
@@ -96,6 +108,9 @@ class HomeViewModel(
     private data class PagingData(
         val transactions: List<Transaction> = emptyList(),
         val groupedDays: List<TransactionDayGroup> = emptyList(),
+        val flatFilteredTransactions: List<Transaction> = emptyList(),
+        val filteredSummary: FilteredHistorySummary = FilteredHistorySummary(),
+        val filter: TransactionHistoryFilter = TransactionHistoryFilter(),
         val hasMore: Boolean = true,
         val isLoadingMore: Boolean = false
     )
@@ -123,31 +138,63 @@ class HomeViewModel(
             .catch { emit(emptyMap()) }
     }
 
-    /**
-     * Постраничный поток операций с оптимизированной фоновой группировкой по дням на [Dispatchers.Default].
-     */
+    /** Переключает источник истории только при смене режима или периода. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val transactionPagingFlow = combine(
+    private val historyDataFlow: Flow<PagingData> = _historyFilter
+        .map { it.isActive to it.period }
+        .distinctUntilChanged()
+        .flatMapLatest { (isActive, period) ->
+            if (isActive) observeFilteredHistory(period) else observePagedHistory()
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observePagedHistory(): Flow<PagingData> = combine(
         _transactionLimit.flatMapLatest { limit ->
             transactionRepository.getRecentTransaction(limit = limit)
                 .catch { emit(emptyList()) }
                 .onEach { _isLoadingMore.value = false }
                 .map { list ->
-                    val hasMore = list.size >= limit
-                    val grouped = withContext(defaultDispatcher) {
-                        groupTransactionByDay(list)
-                    }
-                    Triple(list, grouped, hasMore)
+                    val grouped = withContext(defaultDispatcher) { groupTransactionByDay(list) }
+                    PagingData(transactions = list, groupedDays = grouped, hasMore = list.size >= limit)
                 }
         },
-        _isLoadingMore
-    ) { (list, grouped, hasMore), isLoadingMore ->
-        PagingData(
-            transactions = list,
-            groupedDays = grouped,
-            hasMore = hasMore,
-            isLoadingMore = isLoadingMore
-        )
+        _isLoadingMore,
+    ) { page, isLoadingMore ->
+        page.copy(isLoadingMore = isLoadingMore)
+    }
+
+    private fun observeFilteredHistory(period: HistoryPeriodFilter): Flow<PagingData> {
+        _isLoadingMore.value = false
+        val zoneId = ZoneId.systemDefault()
+        val today = LocalDate.now(zoneId)
+        val (start, end) = period.toTimeRange(today = today, zoneId = zoneId)
+        val matchingFilters = _historyFilter.filter { it.isActive && it.period == period }
+
+        return combine(
+            transactionRepository.observeTransactionsInRange(start, end).catch { emit(emptyList()) },
+            matchingFilters,
+            accountsFlow,
+            catalogAndMemoryFlow,
+        ) { transactions, filter, (activeAccounts, deletedAccounts), (categories, _, _) ->
+            val result = withContext(defaultDispatcher) {
+                TransactionHistoryFilterEngine.apply(
+                    transactions = transactions,
+                    filter = filter,
+                    categoriesMap = categories.associateBy { it.id },
+                    accountsMap = (deletedAccounts + activeAccounts).associateBy { it.id },
+                    zoneId = zoneId,
+                    today = today,
+                )
+            }
+            PagingData(
+                transactions = result.transactions,
+                groupedDays = result.groupedDays,
+                flatFilteredTransactions = if (filter.sortOrder.isDateSorted) emptyList() else result.transactions,
+                filteredSummary = result.summary,
+                filter = filter,
+                hasMore = false,
+            )
+        }
     }
 
     /** Поток категорий (сортированных по частоте использования) и адаптивной памяти пользователя */
@@ -180,7 +227,7 @@ class HomeViewModel(
     /** Реактивное состояние экрана */
     val uiState: StateFlow<HomeUiState> = combine(
         accountsFlow,
-        transactionPagingFlow,
+        historyDataFlow,
         catalogAndMemoryFlow,
         monthlySummaryFlow,
         extraSettingsAndHistoryFlow
@@ -203,7 +250,10 @@ class HomeViewModel(
             learnedCategoryKeywords = catKeywords,
             learnedAccountAliases = accAliases,
             isBalanceHidden = isBalanceHidden,
-            recentFastInputPhrases = recentPhrases
+            recentFastInputPhrases = recentPhrases,
+            historyFilter = paging.filter,
+            filteredSummary = paging.filteredSummary,
+            flatFilteredTransactions = paging.flatFilteredTransactions,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -273,10 +323,55 @@ class HomeViewModel(
         }
     }
 
+    /** Обновляет поисковый запрос [query], сохраняя остальные параметры истории. */
+    fun updateHistorySearchQuery(query: String) {
+        _historyFilter.update { it.copy(query = query) }
+    }
+
+    /** Применяет параметры поиска, фильтрации и сортировки из [filter]. */
+    fun updateHistoryFilter(filter: TransactionHistoryFilter) {
+        _historyFilter.value = filter
+    }
+
+    /** Очищает поисковый запрос и возвращает фильтры и сортировку к значениям по умолчанию. */
+    fun resetHistoryFilters() {
+        _historyFilter.value = TransactionHistoryFilter()
+    }
+
+    /**
+     * Считает операции для кнопки «Показать» по черновику [filter].
+     * Результат учитывает все операции за выбранный период и доступные названия счетов и категорий.
+     * Применённый фильтр истории сохраняется.
+     *
+     * @return Количество совпадений, либо ноль при ошибке чтения операций.
+     */
+    suspend fun countFilteredTransactions(filter: TransactionHistoryFilter): Int {
+        val state = uiState.value
+        val zoneId = ZoneId.systemDefault()
+        val today = LocalDate.now(zoneId)
+        val (start, end) = filter.period.toTimeRange(today = today, zoneId = zoneId)
+        val raw = transactionRepository.observeTransactionsInRange(start, end)
+            .catch { emit(emptyList()) }
+            .first()
+        return withContext(defaultDispatcher) {
+            val categoriesMap = state.categories.associateBy { it.id }
+            val accountsMap = (state.deletedAccounts + state.accounts).associateBy { it.id }
+            TransactionHistoryFilterEngine.apply(
+                transactions = raw,
+                filter = filter,
+                categoriesMap = categoriesMap,
+                accountsMap = accountsMap,
+                zoneId = zoneId,
+                today = today,
+            ).summary.totalCount
+        }
+    }
+
     /**
      * Запрашивает дозагрузку следующей порции истории транзакций.
      */
     fun loadMoreTransactions() {
+        if (_historyFilter.value.isActive) return
         val state = uiState.value
         if (state.isLoading || state.isLoadingMore || !state.hasMoreTransactions) return
 
