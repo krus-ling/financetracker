@@ -1,6 +1,10 @@
 package com.example.financetracker.feature.home.presentation.sheets.account
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,12 +15,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -25,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,7 +39,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.res.stringResource
+import com.example.financetracker.core.uikit.R as UiKitR
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -361,15 +371,20 @@ internal fun NewAccountFormSection(
             .ifBlank { AccountStyleRegistry.defaultIconKey(selectedType) }
     }
 
+    var isStylePanelVisible by remember { mutableStateOf(false) }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        AccountIcon(
+        AccountIconPreviewBadge(
             style = currentStyle,
-            modifier = Modifier.padding(top = 6.dp),
-            size = 48.dp,
+            onClick = {
+                onDone()
+                isStylePanelVisible = !isStylePanelVisible
+            },
+            modifier = Modifier.padding(top = 9.dp),
         )
         AppTextField(
             value = accountName,
@@ -398,6 +413,8 @@ internal fun NewAccountFormSection(
         currentStyle = currentStyle,
         onIconResChange = onIconResChange,
         onClearFocus = onDone,
+        isStylePanelVisible = isStylePanelVisible,
+        onStylePanelVisibleChange = { isStylePanelVisible = it }
     )
     AmountInputField(
         value = balanceText,
@@ -422,8 +439,9 @@ internal fun AccountFormIconPicker(
     currentStyle: AccountStyle,
     onIconResChange: (String) -> Unit,
     onClearFocus: () -> Unit,
+    isStylePanelVisible: Boolean,
+    onStylePanelVisibleChange: (Boolean) -> Unit,
 ) {
-    var isStylePanelVisible by remember { mutableStateOf(false) }
 
     AccountIconPickerSection(
         selectedIconKey = selectedIconKey,
@@ -433,7 +451,7 @@ internal fun AccountFormIconPicker(
         isStylePanelVisible = isStylePanelVisible,
         onIconClick = { option ->
             if (option.isBank) {
-                isStylePanelVisible = false
+                onStylePanelVisibleChange(false)
                 onIconResChange(option.key)
             } else {
                 val style = if (currentStyle.isBrandBadge) option.defaultStyle else currentStyle
@@ -442,7 +460,7 @@ internal fun AccountFormIconPicker(
                 )
             }
         },
-        onToggleStylePanel = { isStylePanelVisible = !isStylePanelVisible },
+        onToggleStylePanel = { onStylePanelVisibleChange(!isStylePanelVisible) },
         onBackgroundPresetClick = { preset ->
             onIconResChange(
                 AccountStyleRegistry.encodeIconRes(
@@ -462,6 +480,69 @@ internal fun AccountFormIconPicker(
         },
         onClearFocus = onClearFocus,
     )
+}
+
+@Composable
+internal fun AccountIconPreviewBadge(
+    style: AccountStyle,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isEditable = !style.isBrandBadge
+    val interactionSource = remember { MutableInteractionSource() }
+
+    Box(
+        modifier = modifier
+            .size(54.dp)
+            .then(
+                if (isEditable) {
+                    Modifier.clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = onClick,
+                    )
+                } else {
+                    Modifier
+                }
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        AccountIcon(
+            style = style,
+            size = 50.dp,
+            modifier = if (isEditable) {
+                Modifier
+                    .clip(CircleShape)
+                    .indication(interactionSource, ripple())
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                        shape = CircleShape,
+                    )
+            } else {
+                Modifier
+            },
+        )
+
+        if (isEditable) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(20.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Palette,
+                    contentDescription = stringResource(UiKitR.string.account_icon_show_colors),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(12.dp),
+                )
+            }
+        }
+    }
 }
 
 /**

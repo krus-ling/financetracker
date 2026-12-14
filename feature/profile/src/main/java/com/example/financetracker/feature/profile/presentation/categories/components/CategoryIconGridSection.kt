@@ -21,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import com.example.financetracker.core.uikit.R as UiKitR
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -28,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -92,13 +94,16 @@ fun CategoryIconGridSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Иконка",
+                text = stringResource(UiKitR.string.account_icon_section_title),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             key(isStylePanelVisible) {
                 Text(
-                    text = if (isStylePanelVisible) "Скрыть цвета" else "Нажмите для настройки цвета",
+                    text = stringResource(
+                        if (isStylePanelVisible) UiKitR.string.account_icon_hide_colors
+                        else UiKitR.string.account_icon_show_colors
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.appColors.primaryAccent,
                     fontWeight = FontWeight.Medium,

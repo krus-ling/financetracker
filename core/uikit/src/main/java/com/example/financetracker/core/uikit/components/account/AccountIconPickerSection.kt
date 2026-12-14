@@ -114,62 +114,73 @@ fun AccountIconPickerSection(
     val canCustomizeColors = activeTab == AccountIconTab.GENERAL &&
             !AccountStyleRegistry.isBankKey(selectedIconKey)
 
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.account_icon_section_title),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            if (canCustomizeColors) {
-                Text(
-                    text = stringResource(
-                        if (isStylePanelVisible) R.string.account_icon_hide_colors
-                        else R.string.account_icon_show_colors
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.appColors.primaryAccent,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(onClick = onToggleStylePanel)
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                )
-            }
+    LaunchedEffect(isStylePanelVisible) {
+        if (isStylePanelVisible && !AccountStyleRegistry.isBankKey(selectedIconKey)) {
+            activeTab = AccountIconTab.GENERAL
         }
+    }
 
-        AppSegmentedControl(
-            items = AccountIconTab.entries,
-            selectedItem = activeTab,
-            onItemSelected = { tab ->
-                onClearFocus()
-                activeTab = tab
-            },
-            label = { tab ->
-                when (tab) {
-                    AccountIconTab.BANKS -> banksLabel
-                    AccountIconTab.GENERAL -> generalLabel
+    Column(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.account_icon_section_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                if (canCustomizeColors) {
+                    Text(
+                        text = stringResource(
+                            if (isStylePanelVisible) R.string.account_icon_hide_colors
+                            else R.string.account_icon_show_colors
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.appColors.primaryAccent,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(onClick = onToggleStylePanel)
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
                 }
-            },
-        )
+            }
 
-        key(activeTab) {
-            AccountIconGridPager(
-                options = options,
-                selectedIconKey = selectedIconKey,
-                onIconClick = { option ->
+            AppSegmentedControl(
+                items = AccountIconTab.entries,
+                selectedItem = activeTab,
+                onItemSelected = { tab ->
                     onClearFocus()
-                    onIconClick(option)
+                    activeTab = tab
+                    if (tab == AccountIconTab.BANKS && isStylePanelVisible) {
+                        onToggleStylePanel()
+                    }
+                },
+                label = { tab ->
+                    when (tab) {
+                        AccountIconTab.BANKS -> banksLabel
+                        AccountIconTab.GENERAL -> generalLabel
+                    }
                 },
             )
+
+            key(activeTab) {
+                AccountIconGridPager(
+                    options = options,
+                    selectedIconKey = selectedIconKey,
+                    onIconClick = { option ->
+                        onClearFocus()
+                        onIconClick(option)
+                    },
+                )
+            }
         }
 
         AnimatedVisibility(
@@ -186,7 +197,7 @@ fun AccountIconPickerSection(
                     onClearFocus()
                     colorPickerTarget = target
                 },
-                modifier = Modifier.padding(top = 2.dp),
+                modifier = Modifier.padding(top = 12.dp),
             )
         }
     }

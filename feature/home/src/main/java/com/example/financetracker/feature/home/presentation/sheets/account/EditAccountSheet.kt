@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Money
-import com.example.financetracker.core.uikit.components.account.AccountIcon
 import com.example.financetracker.core.uikit.components.account.AccountStyleRegistry
 import com.example.financetracker.core.uikit.components.account.AccountTypeSelector
 import com.example.financetracker.core.uikit.components.account.DefaultAccountSwitchRow
@@ -89,6 +87,7 @@ private fun EditAccountBottomSheetContent(
     var isDefault by rememberSaveable(account.id) { mutableStateOf(account.isDefault) }
     var isSubmitting by remember { mutableStateOf(false) }
     var iconRes by rememberSaveable(account.id) { mutableStateOf(account.iconRes) }
+    var isStylePanelVisible by remember { mutableStateOf(false) }
     val currentStyle = remember(iconRes, type) {
         AccountStyleRegistry.getStyle(iconRes, type)
     }
@@ -149,10 +148,13 @@ private fun EditAccountBottomSheetContent(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            AccountIcon(
+            AccountIconPreviewBadge(
                 style = currentStyle,
-                modifier = Modifier.padding(top = 6.dp),
-                size = 48.dp,
+                onClick = {
+                    clearFocus()
+                    isStylePanelVisible = !isStylePanelVisible
+                },
+                modifier = Modifier.padding(top = 9.dp),
             )
             AppTextField(
                 value = name,
@@ -182,6 +184,8 @@ private fun EditAccountBottomSheetContent(
             currentStyle = currentStyle,
             onIconResChange = { iconRes = it },
             onClearFocus = clearFocus,
+            isStylePanelVisible = isStylePanelVisible,
+            onStylePanelVisibleChange = { isStylePanelVisible = it }
         )
 
         // Валюта (заблокирована для редактирования)
