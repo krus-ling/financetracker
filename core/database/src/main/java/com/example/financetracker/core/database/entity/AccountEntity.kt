@@ -16,5 +16,6 @@ data class AccountEntity (
     val colorHex: String = "#0F5C4A",
     val isDefault: Boolean = false,
     val isDeleted: Boolean = false,
-    val deletedAt: Long? = null
+    val deletedAt: Long? = null,
+    val iconRes: String? = null,
 )

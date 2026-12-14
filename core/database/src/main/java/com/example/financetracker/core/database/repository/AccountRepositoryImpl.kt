@@ -55,6 +55,7 @@ class AccountRepositoryImpl(
         currency: String,
         isDefault: Boolean,
         type: AccountType,
+        iconRes: String?
     ): Long = appDatabase.withTransaction {
         val isFirst = accountDao.getCount() == 0
         val shouldBeDefault = isDefault || isFirst
@@ -67,7 +68,8 @@ class AccountRepositoryImpl(
                 balance = initialBalance.minorUnits,
                 currency = currency,
                 type = type,
-                isDefault = shouldBeDefault
+                isDefault = shouldBeDefault,
+                iconRes = iconRes,
             )
         )
     }

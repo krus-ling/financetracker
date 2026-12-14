@@ -18,6 +18,7 @@ interface AccountRepository {
         currency: String = "RUB",
         isDefault: Boolean = false,
         type: AccountType = AccountType.CARD,
+        iconRes: String? = null
     ): Long
     suspend fun updateAccount(account: Account)
     suspend fun deleteAccount(id: Long)

@@ -3,6 +3,7 @@ package com.example.financetracker.feature.home.presentation.home
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.example.financetracker.core.model.Account
+import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
@@ -124,6 +125,27 @@ class HomeViewModelTest {
                 cancelAndIgnoreRemainingEvents()
             }
         }
+
+    /**
+     * Проверяет передачу названия и выбранной банковской иконки в репозиторий при создании счёта.
+     */
+    @Test
+    fun createAccount_passesIconResToRepository() = runTest(mainDispatcherRule.testDispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.createAccount(
+            name = "Т-Банк",
+            initialBalance = Money.ofMajor(10_000),
+            isDefault = false,
+            type = AccountType.CARD,
+            iconRes = "ic_bank_tbank",
+        )
+        advanceUntilIdle()
+
+        val createdAccount = accountRepository.createdAccounts.last()
+        assertEquals("Т-Банк", createdAccount.name)
+        assertEquals("ic_bank_tbank", createdAccount.iconRes)
+    }
 
     /**
      * Проверяет сохранене фраз быстрого ввода в историю и их присутствие в [HomeUiState.recentFastInputPhrases].

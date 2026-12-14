@@ -54,6 +54,7 @@ import com.example.financetracker.core.uikit.components.category.CategoryIcon
 import com.example.financetracker.core.uikit.error.toMessage
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.util.AmountFormatter
+import com.example.financetracker.feature.profile.R
 import com.example.financetracker.feature.profile.presentation.categories.sheet.AddCategorySheet
 import com.example.financetracker.feature.profile.presentation.categories.sheet.EditCategorySheet
 import org.koin.androidx.compose.koinViewModel
@@ -150,7 +151,7 @@ fun CategoriesScreenContent(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Категории и бюджеты",
+                        text = stringResource(R.string.profile_categories_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold
                     )

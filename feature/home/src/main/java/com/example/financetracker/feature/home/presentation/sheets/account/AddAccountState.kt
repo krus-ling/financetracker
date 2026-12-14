@@ -45,7 +45,7 @@ internal fun rememberAddAccountState(
     initialBalanceText: String,
     initialSubmitted: Boolean,
     initialDeletedTransactions: List<Transaction>,
-    onAddClick: (name: String, initialBalance: Money, isDefault: Boolean, type: AccountType) -> Unit,
+    onAddClick: (name: String, initialBalance: Money, isDefault: Boolean, type: AccountType, iconRes: String?) -> Unit,
     onCheckDeletedAccount: (suspend (String) -> Account?)?,
     onRestoreDeletedAccount: ((String) -> Unit)?,
     onPurgeDeletedAccount: ((String) -> Unit)?,
@@ -59,6 +59,7 @@ internal fun rememberAddAccountState(
     val submittedState = rememberSaveable { mutableStateOf(initialSubmitted) }
     val isDefaultState = rememberSaveable { mutableStateOf(false) }
     val selectedTypeState = rememberSaveable { mutableStateOf(AccountType.CARD) }
+    val selectedIconResState = rememberSaveable { mutableStateOf<String?>(null) }
     val deletedAccountNameState = rememberSaveable { mutableStateOf<String?>(null) }
     val isRestoreSelectedState = rememberSaveable { mutableStateOf(initialIsRestoreSelected) }
     val isViewingAllTransactionsState = rememberSaveable {
@@ -74,6 +75,7 @@ internal fun rememberAddAccountState(
             submittedState = submittedState,
             isDefaultState = isDefaultState,
             selectedTypeState = selectedTypeState,
+            selectedIconResState = selectedIconResState,
             deletedAccountNameState = deletedAccountNameState,
             isRestoreSelectedState = isRestoreSelectedState,
             isViewingAllTransactionsState = isViewingAllTransactionsState,
@@ -125,6 +127,7 @@ internal class AddAccountState(
     private val submittedState: MutableState<Boolean>,
     private val isDefaultState: MutableState<Boolean>,
     private val selectedTypeState: MutableState<AccountType>,
+    private val selectedIconResState: MutableState<String?>,
     private val deletedAccountNameState: MutableState<String?>,
     private val isRestoreSelectedState: MutableState<Boolean>,
     private val isViewingAllTransactionsState: MutableState<Boolean>,
@@ -133,7 +136,7 @@ internal class AddAccountState(
     initialAccounts: List<Account>,
     initialDeletedAccounts: List<Account>,
     initialDeletedTransactions: List<Transaction>,
-    onAddClick: (String, Money, Boolean, AccountType) -> Unit,
+    onAddClick: (String, Money, Boolean, AccountType, String?) -> Unit,
     onCheckDeletedAccount: (suspend (String) -> Account?)?,
     onRestoreDeletedAccount: ((String) -> Unit)?,
     onPurgeDeletedAccount: ((String) -> Unit)?,
@@ -171,6 +174,10 @@ internal class AddAccountState(
         get() = selectedTypeState.value
         set(value) { selectedTypeState.value = value }
 
+    var selectedIconRes: String?
+        get() = selectedIconResState.value
+        set(value) { selectedIconResState.value = value }
+
     var deletedAccountName: String?
         get() = deletedAccountNameState.value
         set(value) { deletedAccountNameState.value = value }
@@ -207,6 +214,7 @@ internal class AddAccountState(
                 balanceText.isNotBlank() ||
                 isDefault ||
                 selectedType != AccountType.CARD ||
+                selectedIconRes != null ||
                 currentDeleted != null
     }
 
@@ -309,7 +317,7 @@ internal class AddAccountState(
             if (isReplacingDeletedAccount) {
                 isSubmitting = true
                 onPurgeDeletedAccount?.invoke(deleted.id)
-                onAddClick(trimmedName, validBalance, isDefault, selectedType)
+                onAddClick(trimmedName, validBalance, isDefault, selectedType, selectedIconRes)
                 true
             } else {
                 // Пользователь изменил имя в «Создать новый» — не удаляем чужой счёт из корзины
@@ -336,7 +344,7 @@ internal class AddAccountState(
                     deletedAccountName = found.name
                     isRestoreSelected = true
                 } else {
-                    onAddClick(trimmedName, balance, isDefault, selectedType)
+                    onAddClick(trimmedName, balance, isDefault, selectedType, selectedIconRes)
                     requestDismiss()
                 }
             } catch (e: CancellationException) {

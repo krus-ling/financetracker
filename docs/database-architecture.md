@@ -6,7 +6,7 @@
 
 ## 🏗️ Общая схема базы данных
 
-База данных `finance_tracker.db` управляется классом [AppDatabase.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/AppDatabase.kt) (актуальная версия схемы — **12**, история явных миграций `MIGRATION_7_8` → `MIGRATION_8_9` → `MIGRATION_9_10` → `MIGRATION_10_11` → `MIGRATION_11_12`).
+База данных `finance_tracker.db` управляется классом [AppDatabase.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/AppDatabase.kt) (актуальная версия схемы — **13**, история явных миграций `MIGRATION_7_8` → `MIGRATION_8_9` → `MIGRATION_9_10` → `MIGRATION_10_11` → `MIGRATION_11_12` → `MIGRATION_12_13`).
 
 ```text
  ┌──────────────────────┐          ┌──────────────────────────────┐
@@ -18,10 +18,10 @@
  │ currency             │          │ categoryId (FK, SET_NULL)    │────► categories.id
  │ type (AccountType)   │          │ amount                       │
  │ colorHex             │          │ type (TransactionType)       │
- │ isDefault            │          │ dateTime                     │
- │ isDeleted, deletedAt │          │ note                         │
- └──────────┬───────────┘          │ isDeleted, deletedAt         │
-            │ 1                    │ accountNameSnapshot          │
+ │ iconRes              │          │ dateTime                     │
+ │ isDefault            │          │ note                         │
+ │ isDeleted, deletedAt │          │ isDeleted, deletedAt         │
+ └──────────┬───────────┘          │ accountNameSnapshot          │
             ▼ *                    │ targetAccountNameSnapshot    │
  ┌──────────────────────┐          └──────────────┬───────────────┘
  │   account_aliases    │                         │ *
@@ -52,7 +52,8 @@
 - `balance: Long` — текущий остаток на счёте в копейках (`INTEGER`, маппится в `Money` на границе `DatabaseMappers`).
 - `currency: String` — валюта (по умолчанию `"RUB"`).
 - `type: AccountType` — тип счёта (`CARD`, `CASH`, `SAVINGS` и др.).
-- `colorHex: String` — цвет оформления карточки.
+- `colorHex: String` — устаревшее поле цвета оформления (сохранено в схеме ради совместимости и простой миграции `ADD COLUMN`).
+- `iconRes: String?` — строковый идентификатор стиля иконки: `"ic_bank_<key>"` (полноцветный бейдж банка), `"<iconKey>|<BG_HEX>|<FG_HEX>"` (кастомная иконка из палитры) или `null` (дефолтный стиль по `AccountType`).
 - `isDefault: Boolean` — счёт по умолчанию при быстром вводе и создании операций.
 - `isDeleted: Boolean` / `deletedAt: Long?` — поля мягкого удаления (корзина счетов).
 

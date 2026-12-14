@@ -39,7 +39,8 @@ import com.example.financetracker.core.model.MonthlySummary
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.R
 import com.example.financetracker.core.uikit.components.account.AccountActionButton
-import com.example.financetracker.core.uikit.components.account.AccountBalanceCard
+import com.example.financetracker.core.uikit.components.account.AccountDetailBalanceCard
+import com.example.financetracker.core.uikit.components.account.AccountStyleRegistry
 import com.example.financetracker.core.uikit.theme.appColors
 import java.time.Instant
 import java.time.ZoneId
@@ -132,6 +133,9 @@ internal fun AccountBalanceSection(
     isBalanceHidden: Boolean = false,
     onToggleBalanceVisibility: () -> Unit,
 ) {
+    val accountStyle = remember(account.iconRes, account.type) {
+        AccountStyleRegistry.getStyle(account.iconRes, account.type)
+    }
     val deletedSubtitle = remember(account.isDeleted, account.deletedAt) {
         if (account.isDeleted) {
             account.deletedAt?.let { millis ->
@@ -145,11 +149,12 @@ internal fun AccountBalanceSection(
         }
     }
     val resolvedMonth = monthName.ifEmpty { "месяц" }
-    AccountBalanceCard(
-        title = "Текущий баланс · ${account.type.title}",
+    AccountDetailBalanceCard(
+        title = account.name,
         balance = account.balance,
         modifier = modifier.padding(horizontal = AccountDetailHorizontalPadding),
-        subtitle = deletedSubtitle,
+        subtitle = deletedSubtitle ?: account.type.title,
+        accountStyle = accountStyle,
         trailingContent = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -175,7 +180,7 @@ internal fun AccountBalanceSection(
                             Icons.Outlined.Visibility
                         },
                         contentDescription = if (isBalanceHidden) "Показать баланс" else "Скрыть баланс",
-                        tint = MaterialTheme.appColors.onBrand.copy(alpha = 0.8f)
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -195,13 +200,13 @@ internal fun AccountBalanceSection(
 private fun DeletedAccountBadge() {
     Surface(
         shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.appColors.onBrand.copy(alpha = 0.2f)
+        color = MaterialTheme.colorScheme.surfaceVariant
     ) {
         Text(
             text = "В корзине",
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.appColors.onBrand,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
         )
     }
@@ -234,7 +239,7 @@ private fun DefaultAccountStarButton(
             tint = if (isDefault) {
                 MaterialTheme.appColors.star
             } else {
-                MaterialTheme.appColors.onBrand.copy(alpha = 0.8f)
+                MaterialTheme.colorScheme.onSurfaceVariant
             },
             modifier = Modifier.size(30.dp)
         )

@@ -48,6 +48,7 @@ class FakeAccountRepository : AccountRepository {
         currency: String,
         isDefault: Boolean,
         type: AccountType,
+        iconRes: String?,
     ): Long {
         val newId = (activeAccountsFlow.value.size + deletedAccountsFlow.value.size + 1).toLong()
         val created = Account(
@@ -57,6 +58,7 @@ class FakeAccountRepository : AccountRepository {
             currency = currency,
             type = type,
             isDefault = isDefault,
+            iconRes = iconRes,
         )
         activeAccountsFlow.value += created
         return newId

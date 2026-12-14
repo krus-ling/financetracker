@@ -13,4 +13,24 @@
     <string name="transaction_type_expense">Расход</string>
     <string name="transaction_type_income">Доход</string>
     <string name="transaction_type_transfer">Перевод</string>
+
+    <string name="account_summary_income">Доходы</string>
+    <string name="account_summary_expense">Расходы</string>
+
+    <!-- Редактирование месячного лимита категории -->
+    <string name="category_limit_sheet_title">Лимит · %1$s</string>
+    <string name="category_limit_sheet_subtitle">Укажите предельную сумму расходов в месяц для категории</string>
+    <string name="category_limit_sheet_hint">Сумма лимита</string>
+    <string name="category_limit_sheet_save">Сохранить</string>
+    <string name="category_limit_sheet_remove">Убрать лимит</string>
+    <string name="category_limit_sheet_error_invalid">Введите сумму больше нуля</string>
+
+    <string name="icon_style_bg_color">Цвет фона кружка</string>
+    <string name="icon_style_fg_color">Цвет иконки</string>
+    <string name="icon_style_more_color">Ещё</string>
+    <string name="account_icon_section_title">Иконка</string>
+    <string name="account_icon_tab_banks">Банки</string>
+    <string name="account_icon_tab_general">Иконки</string>
+    <string name="account_icon_show_colors">Настроить цвет</string>
+    <string name="account_icon_hide_colors">Скрыть цвета</string>
 </resources>

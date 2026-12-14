@@ -40,6 +40,7 @@ import com.example.financetracker.feature.home.presentation.sheets.account.AddAc
 import com.example.financetracker.feature.home.presentation.sheets.transaction.EditTransactionSheet
 import com.example.financetracker.feature.home.presentation.sheets.transaction.QuickAddTransactionSheet
 import com.example.financetracker.feature.profile.presentation.categories.CategoriesScreen
+import com.example.financetracker.feature.profile.presentation.monthlylimits.MonthlyLimitsScreen
 import com.example.financetracker.feature.profile.presentation.trash.TrashScreen
 import org.koin.androidx.compose.koinViewModel
 import java.time.LocalDate
@@ -72,8 +73,8 @@ fun MainScaffold(
                 onSaved = onSaved
             )
         },
-        onCreateAccount = { name, initialBalance, isDefault, type ->
-            homeViewModel.createAccount(name, initialBalance, isDefault = isDefault, type = type)
+        onCreateAccount = { name, initialBalance, isDefault, type, iconRes ->
+            homeViewModel.createAccount(name, initialBalance, isDefault = isDefault, type = type, iconRes = iconRes)
         },
         onRestoreAccount = { accountId ->
             homeViewModel.restoreAccount(accountId)
@@ -106,11 +107,11 @@ fun MainScaffold(
         onClearError = {
             homeViewModel.clearError()
         },
-        analyticsContent = { padding, isBalanceHidden, onOpenCategories, onOpenCategoryDetail ->
+        analyticsContent = { padding, isBalanceHidden, onOpenMonthlyLimits, onOpenCategoryDetail ->
             AnalyticsScreen(
                 contentPadding = padding,
                 isBalanceHidden = isBalanceHidden,
-                onOpenCategories = onOpenCategories,
+                onOpenMonthlyLimits = onOpenMonthlyLimits,
                 onOpenCategoryDetail = onOpenCategoryDetail
             )
         },
@@ -123,7 +124,7 @@ fun MainScaffold(
 internal fun MainScaffoldContent(
     homeUiState: HomeUiState,
     onAddTransaction: (Money, String?, String, String?, TransactionType, String, Long, () -> Unit) -> Unit,
-    onCreateAccount: (String, Money, Boolean, AccountType) -> Unit = { _, _, _, _ -> },
+    onCreateAccount: (String, Money, Boolean, AccountType, String?) -> Unit = { _, _, _, _, _ -> },
     onCheckDeletedAccount: suspend (String) -> Account? = { null },
     onRestoreAccount: (String) -> Unit = {},
     onPurgeAccount: (String) -> Unit = {},
@@ -137,7 +138,7 @@ internal fun MainScaffoldContent(
     analyticsContent: @Composable (
         contentPadding: PaddingValues,
         isBalanceHidden: Boolean,
-        onOpenCategories: () -> Unit,
+        onOpenMonthlyLimits: () -> Unit,
         onOpenCategoryDetail: OnOpenCategoryDetail,
     ) -> Unit = { padding, isBalanceHidden, _, _ ->
         AnalyticsScreenContent(
@@ -223,6 +224,9 @@ internal fun MainScaffoldContent(
                     onTransactionClick = { editingTransaction = it },
                     onToggleBalanceVisibility = onToggleBalanceVisibility,
                     analyticsContent = analyticsContent,
+                    onOpenMonthlyLimits = {
+                        navigator.navigateTo(ScreenKey.MonthlyLimits)
+                    }
                 )
             }
 
@@ -246,6 +250,13 @@ internal fun MainScaffoldContent(
             entry<ScreenKey.Categories> { key ->
                 CategoriesScreen(
                     onBack = { navigator.popScreen(key) },
+                )
+            }
+
+            entry<ScreenKey.MonthlyLimits> { key ->
+                MonthlyLimitsScreen(
+                    onBack = { navigator.popScreen(key) },
+                    isBalanceHidden = currentHomeUiState.isBalanceHidden,
                 )
             }
 
@@ -319,8 +330,8 @@ internal fun MainScaffoldContent(
                 // При закрытии возвращаем шторку операции назад
                 showQuickAdd = true
             },
-            onAddClick = { name, initialBalance, isDefault, type ->
-                onCreateAccount(name, initialBalance, isDefault, type)
+            onAddClick = { name, initialBalance, isDefault, type, iconRes ->
+                onCreateAccount(name, initialBalance, isDefault, type, iconRes)
                 showAddAccountSheet = false
                 // После успешного создания возвращаем шторку операции
                 showQuickAdd = true
@@ -367,7 +378,7 @@ private fun MainScaffoldLightPreview() {
                 )
             ),
             onAddTransaction = { _, _, _, _, _, _, _, _ -> },
-            onCreateAccount = { _, _, _, _ -> },
+            onCreateAccount = { _, _, _, _, _ -> },
 
         )
     }
@@ -385,7 +396,7 @@ private fun MainScaffoldDarkPreview() {
                 )
             ),
             onAddTransaction = { _, _, _, _, _, _, _, _ -> },
-            onCreateAccount = { _, _, _, _ -> },
+            onCreateAccount = { _, _, _, _, _ -> },
 
         )
     }

@@ -1,5 +1,6 @@
-package com.example.financetracker.feature.analytics.presentation.components
+package com.example.financetracker.core.uikit.components.state
 
+import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,8 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PieChartOutline
-import androidx.compose.material.icons.outlined.Savings
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -19,39 +20,44 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.components.button.AppSecondaryButton
 import com.example.financetracker.core.uikit.components.icon.AppCircleIcon
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 
 /**
- * Универсальная карточка-заглушка "Пустое состояние" (Empty State).
+ * Карточка пустого состояния с иконкой, заголовком, описанием и опциональным действием.
  *
- * Используется на экране аналитики (и в других местах) для отображения ситуаций, 
- * когда нет данных: например, нет операций за выбранный период или не заданы лимиты бюджета.
- * Может опционально отображать кнопку действия для исправления ситуации.
+ * Кнопка отображается, только если заданы [actionLabel] и [onActionClick].
  *
- * @param icon Векторная иконка, которая будет отображаться в центре круглого фона.
- * @param title Главный заголовок заглушки (например, "Нет операций").
- * @param description Подробное описание причины пустого состояния.
- * @param modifier Модификатор контейнера карточки.
- * @param actionLabel Текст опциональной кнопки действия.
- * @param onActionClick Колбэк нажатия на опциональную кнопку действия. Если `actionLabel` или этот колбэк равны `null`, кнопка не отображается.
+ * @param icon Векторная иконка в круглом контейнере.
+ * @param title Заголовок пустого состояния.
+ * @param description Пояснение, почему данных нет или что можно сделать дальше.
+ * @param modifier Модификатор внешнего контейнера карточки.
+ * @param actionLabel Текст кнопки действия.
+ * @param onActionClick Обработчик нажатия кнопки действия.
+ * @param iconSize Диаметр круглого контейнера иконки.
+ * @param showBorder Показывать ли обводку карточки.
  */
 @Composable
-fun AnalyticsEmptyStateCard(
+fun AppEmptyStateCard(
     icon: ImageVector,
     title: String,
     description: String,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onActionClick: (() -> Unit)? = null,
+    iconSize: Dp = 52.dp,
+    showBorder: Boolean = true
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+        border = if (showBorder) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+        } else null
     ) {
         Column(
             modifier = Modifier
@@ -64,7 +70,7 @@ fun AnalyticsEmptyStateCard(
                 icon = icon,
                 backgroundColor = MaterialTheme.colorScheme.primaryContainer,
                 iconTint = MaterialTheme.colorScheme.primary,
-                size = 52.dp
+                size = iconSize
             )
 
             Text(
@@ -93,35 +99,35 @@ fun AnalyticsEmptyStateCard(
     }
 }
 
-@Preview(name = "1. Пустое состояние — Нет операций (Светлая)", showBackground = true)
+@Preview(name = "Светлая тема", widthDp = 360, uiMode = Configuration.UI_MODE_NIGHT_NO)
 @Composable
-private fun AnalyticsEmptyStateNoOperationsLightPreview() {
+private fun AppEmptyStateCardLightPreview() {
     FinancetrackerTheme(darkTheme = false) {
         Surface(color = MaterialTheme.colorScheme.background) {
-            AnalyticsEmptyStateCard(
-                icon = Icons.Outlined.PieChartOutline,
-                title = "За этот период нет операций",
-                description = "Выберите другой интервал дат или добавьте первую операцию, чтобы увидеть аналитику",
-                actionLabel = null,
-                onActionClick = null,
-                modifier = Modifier.padding(16.dp)
+            AppEmptyStateCard(
+                icon = Icons.Default.ArrowDownward,
+                title = "Нет операций",
+                description = "Операции за выбранный период появятся здесь.",
+                modifier = Modifier.padding(16.dp),
+                actionLabel = "Добавить операцию",
+                onActionClick = {},
             )
         }
     }
 }
 
-@Preview(name = "2. Пустое состояние — Нет лимитов (Тёмная)", showBackground = true)
+@Preview(name = "Тёмная тема", widthDp = 360, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-private fun AnalyticsEmptyStateNoLimitsDarkPreview() {
+private fun AppEmptyStateCardDarkPreview() {
     FinancetrackerTheme(darkTheme = true) {
         Surface(color = MaterialTheme.colorScheme.background) {
-            AnalyticsEmptyStateCard(
-                icon = Icons.Outlined.Savings,
-                title = "Лимиты бюджета не заданы",
-                description = "Установите месячные лимиты по категориям, чтобы отслеживать перерасход и остаток средств",
-                actionLabel = "Настроить лимиты",
-                onActionClick = {},
-                modifier = Modifier.padding(16.dp)
+            AppEmptyStateCard(
+                icon = Icons.Default.Add,
+                title = "Нет лимитов",
+                description = "Настройте месячный лимит для категории расходов.",
+                modifier = Modifier.padding(16.dp),
+                iconSize = 64.dp,
+                showBorder = false,
             )
         }
     }

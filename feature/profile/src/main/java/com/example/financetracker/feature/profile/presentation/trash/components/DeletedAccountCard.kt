@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
@@ -37,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
 import com.example.financetracker.core.model.Money
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,7 +45,7 @@ import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.Transaction
-import com.example.financetracker.core.uikit.components.account.getIconRes
+import com.example.financetracker.core.uikit.components.account.AccountIcon
 import com.example.financetracker.core.uikit.components.text.AmountText
 import com.example.financetracker.core.uikit.components.transaction.TransactionListRow
 import com.example.financetracker.core.uikit.components.transaction.TransactionTrailingMode
@@ -171,20 +169,11 @@ private fun DeletedAccountCardHeader(
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painter = painterResource(account.type.getIconRes()),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(22.dp)
-            )
-        }
+        AccountIcon(
+            iconRes = account.iconRes,
+            accountType = account.type,
+            size = 42.dp,
+        )
 
         Spacer(modifier = Modifier.width(12.dp))
 
@@ -387,7 +376,8 @@ private fun DeletedAccountCardCollapsedPreview() {
                 balance = Money(42_500_00L),
                 type = AccountType.CARD,
                 isDeleted = true,
-                deletedAt = 1764000000000L
+                deletedAt = 1764000000000L,
+                iconRes = "ic_bank_tbank",
             ),
             isExpanded = false,
             deletedDateText = "24 ноября 2026, 18:30",

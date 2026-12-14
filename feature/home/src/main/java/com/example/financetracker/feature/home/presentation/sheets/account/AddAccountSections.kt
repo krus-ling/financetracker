@@ -26,7 +26,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -38,7 +41,11 @@ import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.Transaction
-import com.example.financetracker.core.uikit.components.account.AccountBalanceCard
+import com.example.financetracker.core.uikit.components.account.AccountDetailBalanceCard
+import com.example.financetracker.core.uikit.components.account.AccountIcon
+import com.example.financetracker.core.uikit.components.account.AccountIconPickerSection
+import com.example.financetracker.core.uikit.components.account.AccountStyle
+import com.example.financetracker.core.uikit.components.account.AccountStyleRegistry
 import com.example.financetracker.core.uikit.components.account.AccountTypeSelector
 import com.example.financetracker.core.uikit.components.account.DefaultAccountSwitchRow
 import com.example.financetracker.core.uikit.components.account.DeletedAccountBanner
@@ -46,7 +53,6 @@ import com.example.financetracker.core.uikit.components.input.AmountInputField
 import com.example.financetracker.core.uikit.components.input.AppTextField
 import com.example.financetracker.core.uikit.components.transaction.TransactionListRow
 import com.example.financetracker.core.uikit.components.transaction.TransactionTrailingMode
-import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.core.uikit.util.AmountFormatter
 import com.example.financetracker.feature.home.presentation.components.TransactionDayGroupView
 import com.example.financetracker.feature.home.util.groupTransactionByDay
@@ -90,25 +96,26 @@ internal fun DeletedAccountTransactionsContent(
         }
     }
     // Карточка баланса удалённого счёта
-    AccountBalanceCard(
+    AccountDetailBalanceCard(
         title = "Текущий баланс · ${account.type.title}",
         balance = account.balance,
         subtitle = deletedSubtitle,
         trailingContent = {
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.appColors.onBrand.copy(alpha = 0.2f)
+                color = MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Text(
                     text = "В корзине",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.appColors.onBrand,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                 )
             }
         },
         isHidden = isBalanceHidden,
+        accountStyle = AccountStyleRegistry.getStyle(account.iconRes, account.type)
     )
     // Информационный баннер корзины
     DeletedAccountBanner()
@@ -320,6 +327,8 @@ internal fun DeletedAccountRestoreSection(
  * @param isDefault Назначить ли счёт счётом по умолчанию.
  * @param nameFocusRequester Контроллер фокуса для поля названия.
  * @param replacingDeletedAccountName Имя счёта из корзины, который будет удалён при перезаписи, или `null`.
+ * @param selectedIconRes Сохранённый ключ иконки с цветами или `null` для стиля по типу.
+ * @param onIconResChange Обновление сохранённого ключа при выборе иконки или цветов.
  * @param onNameChange Изменение названия счёта.
  * @param onTypeSelected Выбор типа счёта.
  * @param onBalanceChange Изменение текста баланса.
@@ -336,31 +345,59 @@ internal fun NewAccountFormSection(
     isDefault: Boolean,
     nameFocusRequester: FocusRequester,
     replacingDeletedAccountName: String?,
+    selectedIconRes: String?,
+    onIconResChange: (String?) -> Unit,
     onNameChange: (String) -> Unit,
     onTypeSelected: (AccountType) -> Unit,
     onBalanceChange: (String) -> Unit,
     onDefaultChange: (Boolean) -> Unit,
     onDone: () -> Unit
 ) {
-    AppTextField(
-        value = accountName,
-        onValueChange = onNameChange,
-        label = "Название счёта",
-        placeholder = "Например, Наличные",
-        isError = isNameError,
-        supportingText = {
-            if (isNameError) {
-                Text("Введите название счёта")
-            } else {
-                Text("${accountName.length}/$MaxAccountNameLength")
-            }
-        },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-        focusRequester = nameFocusRequester
-    )
+    val currentStyle = remember(selectedIconRes, selectedType) {
+        AccountStyleRegistry.getStyle(selectedIconRes, selectedType)
+    }
+    val selectedIconKey = remember(selectedIconRes, selectedType) {
+        AccountStyleRegistry.extractBaseKey(selectedIconRes)
+            .ifBlank { AccountStyleRegistry.defaultIconKey(selectedType) }
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        AccountIcon(
+            style = currentStyle,
+            modifier = Modifier.padding(top = 6.dp),
+            size = 48.dp,
+        )
+        AppTextField(
+            value = accountName,
+            onValueChange = onNameChange,
+            label = "Название счёта",
+            placeholder = "Например, Наличные",
+            modifier = Modifier.weight(1f),
+            isError = isNameError,
+            supportingText = {
+                if (isNameError) {
+                    Text("Введите название счёта")
+                } else {
+                    Text("${accountName.length}/$MaxAccountNameLength")
+                }
+            },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            focusRequester = nameFocusRequester,
+        )
+    }
     AccountTypeSelector(
         selectedType = selectedType,
-        onTypeSelected = onTypeSelected
+        onTypeSelected = onTypeSelected,
+    )
+    AccountFormIconPicker(
+        selectedIconKey = selectedIconKey,
+        currentStyle = currentStyle,
+        onIconResChange = onIconResChange,
+        onClearFocus = onDone,
     )
     AmountInputField(
         value = balanceText,
@@ -377,6 +414,54 @@ internal fun NewAccountFormSection(
     if (!replacingDeletedAccountName.isNullOrBlank()) {
         PurgeDeletedAccountWarningBanner(accountName = replacingDeletedAccountName)
     }
+}
+
+@Composable
+internal fun AccountFormIconPicker(
+    selectedIconKey: String,
+    currentStyle: AccountStyle,
+    onIconResChange: (String) -> Unit,
+    onClearFocus: () -> Unit,
+) {
+    var isStylePanelVisible by remember { mutableStateOf(false) }
+
+    AccountIconPickerSection(
+        selectedIconKey = selectedIconKey,
+        selectedIconResId = currentStyle.iconResId,
+        backgroundColor = currentStyle.backgroundColor,
+        iconColor = currentStyle.iconColor,
+        isStylePanelVisible = isStylePanelVisible,
+        onIconClick = { option ->
+            if (option.isBank) {
+                isStylePanelVisible = false
+                onIconResChange(option.key)
+            } else {
+                val style = if (currentStyle.isBrandBadge) option.defaultStyle else currentStyle
+                onIconResChange(
+                    AccountStyleRegistry.encodeIconRes(option.key, style.backgroundColor, style.iconColor)
+                )
+            }
+        },
+        onToggleStylePanel = { isStylePanelVisible = !isStylePanelVisible },
+        onBackgroundPresetClick = { preset ->
+            onIconResChange(
+                AccountStyleRegistry.encodeIconRes(
+                    selectedIconKey,
+                    preset.backgroundColor,
+                    preset.defaultIconColor,
+                )
+            )
+        },
+        onIconPresetClick = { color ->
+            onIconResChange(
+                AccountStyleRegistry.encodeIconRes(selectedIconKey, currentStyle.backgroundColor, color)
+            )
+        },
+        onCustomColorsApplied = { background, foreground ->
+            onIconResChange(AccountStyleRegistry.encodeIconRes(selectedIconKey, background, foreground))
+        },
+        onClearFocus = onClearFocus,
+    )
 }
 
 /**

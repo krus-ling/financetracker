@@ -1,4 +1,4 @@
-package com.example.financetracker.feature.analytics.presentation.categorydetail.components
+package com.example.financetracker.core.uikit.components.category
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,7 +23,7 @@ import com.example.financetracker.core.uikit.components.sheet.LocalAppFormSheetD
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.util.AmountFormatter
 import com.example.financetracker.core.uikit.util.toMoneyOrNull
-import com.example.financetracker.feature.analytics.R
+import com.example.financetracker.core.uikit.R
 
 /**
  * Модальная шторка установки, редактирования и удаления месячного лимита категории.
@@ -61,10 +61,10 @@ fun EditCategoryLimitSheet(
     }
 
     AppFormBottomSheet(
-        title = stringResource(R.string.analytics_detail_limit_sheet_title, categoryName),
+        title = stringResource(R.string.category_limit_sheet_title, categoryName),
         onDismiss = onDismiss,
         modifier = modifier,
-        primaryButtonText = stringResource(R.string.analytics_detail_limit_sheet_save),
+        primaryButtonText = stringResource(R.string.category_limit_sheet_save),
         onPrimaryClick = {
             val parsed = amountText.toMoneyOrNull()
             if (parsed != null && parsed.isPositive) {
@@ -79,7 +79,7 @@ fun EditCategoryLimitSheet(
         hasUnsavedChanges = hasUnsavedChanges,
     ) {
         Text(
-            text = stringResource(R.string.analytics_detail_limit_sheet_subtitle),
+            text = stringResource(R.string.category_limit_sheet_subtitle),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -92,11 +92,11 @@ fun EditCategoryLimitSheet(
                     showInvalidError = false
                 }
             },
-            label = stringResource(R.string.analytics_detail_limit_sheet_hint),
+            label = stringResource(R.string.category_limit_sheet_hint),
             focusRequester = focusRequester,
             isError = showInvalidError,
             errorMessage = if (showInvalidError) {
-                stringResource(R.string.analytics_detail_limit_sheet_error_invalid)
+                stringResource(R.string.category_limit_sheet_error_invalid)
             } else {
                 null
             },
@@ -105,7 +105,7 @@ fun EditCategoryLimitSheet(
         if (currentLimit != null) {
             val dismissSheet = LocalAppFormSheetDismiss.current
             AppDangerButton(
-                text = stringResource(R.string.analytics_detail_limit_sheet_remove),
+                text = stringResource(R.string.category_limit_sheet_remove),
                 isFilled = false,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
