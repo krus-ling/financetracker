@@ -7,7 +7,7 @@
 ## 🏛️ Архитектурные принципы
 
 1. **Изоляция от бизнес-логики:** компоненты UI Kit зависят только от `:core:model` и не знают о Room, DataStore, Koin или `ViewModel`.
-2. **Семантические токены темы:** в [Theme.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/uikit/src/main/java/com/example/financetracker/core/uikit/theme/Theme.kt) настроены светлая и тёмная схемы Material 3 (`error`, `errorContainer`, `secondaryContainer` для контраста кнопок в тёмной теме) и расширенные токены `MaterialTheme.appColors` (`AppExtendedColors`: `income`, `transfer`, `warn` и соответствующие `*Container`) через `CompositionLocalProvider` — без ручных `isDark`-проверок в компонентах.
+2. **Семантические токены темы:** в [Theme.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/uikit/src/main/java/com/example/financetracker/core/uikit/theme/Theme.kt) настроены светлая и тёмная схемы Material 3 (`error`, `errorContainer`, `secondaryContainer` для контраста кнопок в тёмной теме) и расширенные токены `MaterialTheme.appColors` (`AppExtendedColors`: `income`, `transfer`, `warn`, соответствующие `*Container`, а также `keyboardBackground` и `keyboardKey`) через `CompositionLocalProvider` — без ручных `isDark`-проверок в компонентах.
 3. **Предсказуемость и Zero-Jank:**
    - Форматирование чисел вынесено в кэшируемый синглтон `AmountFormatter`.
    - Анимации сдвига работают на Layout-фазе (`Modifier.offset { IntOffset(...) }`), не перерисовывая дерево целиком.
@@ -54,7 +54,8 @@
 ---
 
 ### 4. `input/` — Поля ввода и форматирование на лету
-- **`AmountInputField.kt`**: базовое поле ввода денежной суммы с однострочным `label` и поддержкой форматирования разрядов.
+- **`AmountInputField.kt`** — поле суммы с группировкой разрядов. При `enableCalculator = true` показывает результат выражения или ошибку и сообщает об изменении фокуса через `onCalculatorFocusChanged`.
+- **`AmountCalculatorKeyboard.kt`** — клавиатура для ввода суммы. `AnimatedAmountCalculatorKeyboard` плавно раскрывает и скрывает клавиатуру, обрабатывает нажатия через `AmountExpressionEvaluator` и передаёт выражение в `onExpressionChange`. Клавиша «=» вычисляет результат, галочка вызывает `onDone`.
 - **`AppTextField.kt`**: стилизованное текстовое поле ввода.
 - **`ThousandsSeparatorVisualTransformation.kt`**: двусторонний `OffsetMapping`, разделяющий тысячи пробелами при вводе без изменения исходного значения.
 - **`DateTimePickerRow.kt`**: строка выбора даты/времени операции с относительными подписями («Сегодня», «Вчера»).
@@ -65,12 +66,14 @@
 - **`AppFormBottomSheet.kt`** и **`AppFormBottomSheetParts.kt`**: шаблон модальной шторки на Material 3 `ModalBottomSheet`:
   - свайп вниз переведён на `Modifier.draggable(Orientation.Vertical)` (`allowContentSheetDrag = false`) с синхронизацией затемнения окна (`FLAG_DIM_BEHIND` / `setDimAmount`) и высоты клавиатуры (`imeBottomPx`);
   - поддержка флага `hasUnsavedChanges` с диалогом подтверждения закрытия;
-  - безопасный автофокус после завершения анимации открытия шторки.
+  - безопасный автофокус после завершения анимации открытия шторки;
+  - поддержка слота встроенной клавиатуры (`bottomKeyboardContent`, `isBottomKeyboardVisible`) с перехватом кнопки «Назад» и сохранением фокуса при переключении с системного IME.
 
 ---
 
 ### 6. `text/` и `util/` — Типографика, суммы и утилиты
 - **`AmountFormatter.kt`** (`util/`): высокопроизводительное кэшируемое форматирование валюты (пробелы между тысячами, скрытие `.00`).
+- **`AmountExpressionEvaluator.kt`** (`util/`): вычислитель арифметических выражений сумм (`+ − × ÷` с приоритетом умножения и деления, `BigDecimal`, округление `HALF_UP` до копеек), обработка клавиш `CalculatorKey`, визуальное форматирование и расширение `String.evaluateToMoneyOrNull()`. Покрыт юнит-тестами (`AmountExpressionEvaluatorTest`).
 - **`AmountText.kt`** (`text/`): семантический вывод суммы (`INCOME` → `+ `, `EXPENSE` → `− `, `TRANSFER` → `appColors.transfer`), поддерживает `isHidden: Boolean` (маска `"•••• $currencySymbol"` без утечки знака и разрядности).
 - **`DateHeader.kt`** (`text/`): заголовок дня в ленте с чистым итогом за день и поддержкой `isAmountHidden: Boolean`.
 - **`LayoutUtils.kt`** (`util/`): расчёт адаптивной ширины карточек (`rememberHalfWidth`).

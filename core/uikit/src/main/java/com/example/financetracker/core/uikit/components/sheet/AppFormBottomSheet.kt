@@ -1,5 +1,6 @@
 package com.example.financetracker.core.uikit.components.sheet
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
@@ -53,21 +54,52 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 /**
- * Колбэк плавного программного закрытия текущей [AppFormBottomSheet].
+ * Позволяет закрыть [AppFormBottomSheet] из содержимого формы с анимацией.
+ *
+ * При закрытии шторка снимает фокус, скрывает системную клавиатуру и после завершения
+ * анимации вызывает `onDismiss`. Вне содержимого формы вызов ничего не делает.
  */
 val LocalAppFormSheetDismiss = staticCompositionLocalOf<() -> Unit> { {} }
 
 /**
- * Универсальная модальная шторка для форм ввода данных.
+ * Модальная шторка с заголовком, прокручиваемой формой и кнопками действий.
  *
- * Архитектура и поведение:
- * - Безопасный автофокус после завершения анимации открытия через [onSheetOpened];
- * - Edge-to-edge под нижним системным баром с корректным отступом под `navigationBars + ime`;
- * - При [allowContentSheetDrag] = `false` свайп шторки разрешён только за `DragHandle` и шапку,
- *   а скролл/жесты внутри контента и подвала не закрывают шторку;
- * - Защита от случайного закрытия кликом по фону при [hasUnsavedChanges] = `true`,
- *   с порогом закрытия свайпом за шапку [dismissThresholdFraction];
- * - Опциональное растягивание на всю доступную высоту ([fillMaxHeight]) с прижатым подвалом кнопок.
+ * Заголовок, кнопки и встроенная клавиатура остаются на месте при прокрутке формы.
+ * Шторка учитывает нижние отступы системной клавиатуры и панели навигации.
+ * Нажатие на свободную область формы снимает фокус и скрывает системную клавиатуру.
+ *
+ * Для программного закрытия из [content] используйте [LocalAppFormSheetDismiss].
+ *
+ * @param title Заголовок формы.
+ * @param onDismiss Вызывается при закрытии шторки. В этом обработчике уберите шторку
+ *   из композиции.
+ * @param modifier Модификатор модальной шторки.
+ * @param dismissThresholdFraction Минимальная доля высоты шторки, на которую нужно
+ *   потянуть её вниз для закрытия свайпом. По умолчанию — 20 %.
+ * @param primaryButtonText Подпись основной кнопки. При `null` кнопка скрыта.
+ * @param onPrimaryClick Выполняется после снятия фокуса при нажатии основной кнопки.
+ *   Верните `true`, чтобы закрыть шторку, или `false`, чтобы оставить форму открытой,
+ *   например при ошибке валидации. Без обработчика кнопка закрывает шторку.
+ * @param isPrimaryEnabled Доступна ли основная кнопка для нажатия.
+ * @param cancelButtonText Подпись кнопки отмены. При `null` кнопка скрыта.
+ * @param onSheetOpened Вызывается один раз после завершения анимации раскрытия.
+ *   Подходит для запроса фокуса на первом поле.
+ * @param titleLeadingContent Содержимое перед текстом заголовка.
+ * @param titleTrailingContent Содержимое в конце строки заголовка, например кнопка сброса.
+ * @param containerColor Цвет фона шторки.
+ * @param allowContentSheetDrag Разрешает тянуть шторку за форму, кнопки и встроенную клавиатуру.
+ *   При `false` для перетаскивания доступны заголовок и верхняя ручка.
+ * @param hasUnsavedChanges Защищает от случайного закрытия нажатием на фон.
+ *   Свайп за порог [dismissThresholdFraction] и явное закрытие остаются доступны.
+ * @param fillMaxHeight Если `true`, шторка занимает всю доступную высоту, а кнопки
+ *   располагаются внизу над встроенной клавиатурой. Иначе высота зависит от содержимого.
+ * @param isBottomKeyboardVisible Признак отображения встроенной клавиатуры.
+ *   Позволяет сохранить фокус поля при скрытии системной клавиатуры.
+ * @param bottomKeyboardContent Встроенная клавиатура под кнопками формы. Ей доступна
+ *   вся ширина шторки и функция снятия фокуса внутри диалога. При `null` место
+ *   под клавиатуру не выделяется.
+ * @param content Поля формы в прокручиваемой колонке. Переданная функция `clearFocus`
+ *   снимает фокус и скрывает системную клавиатуру.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,6 +119,8 @@ fun AppFormBottomSheet(
     allowContentSheetDrag: Boolean = false,
     hasUnsavedChanges: Boolean = false,
     fillMaxHeight: Boolean = false,
+    isBottomKeyboardVisible: Boolean = false,
+    bottomKeyboardContent: (@Composable (clearFocus: () -> Unit) -> Unit)? = null,
     content: @Composable ColumnScope.(clearFocus: () -> Unit) -> Unit
 ) {
     if (LocalInspectionMode.current) {
@@ -99,6 +133,7 @@ fun AppFormBottomSheet(
             cancelButtonText = cancelButtonText,
             primaryButtonText = primaryButtonText,
             isPrimaryEnabled = isPrimaryEnabled,
+            bottomKeyboardContent = bottomKeyboardContent,
             content = content
         )
         return
@@ -207,8 +242,13 @@ fun AppFormBottomSheet(
             sheetState = sheetState,
             tracker = tracker,
             clearAllFocus = clearAllFocus,
-            onSheetOpened = currentOnSheetOpened
+            onSheetOpened = currentOnSheetOpened,
+            isBottomKeyboardVisible = isBottomKeyboardVisible,
         )
+
+        BackHandler(enabled = isBottomKeyboardVisible) {
+            clearAllFocus()
+        }
 
         // Скрываем клавиатуру при начале свайпа вниз внутри контента
         val nestedScrollConnection = remember(clearAllFocus) {
@@ -238,6 +278,16 @@ fun AppFormBottomSheet(
             }
         }
         val blockSheetDragState = rememberDraggableState {}
+        val contentDragGuard = if (allowContentSheetDrag) {
+            Modifier
+        } else {
+            Modifier
+                .nestedScroll(blockParentSheetDragConnection)
+                .draggable(
+                    orientation = Orientation.Vertical,
+                    state = blockSheetDragState
+                )
+        }
 
         Column(
             modifier = Modifier
@@ -270,18 +320,7 @@ fun AppFormBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f, fill = fillMaxHeight)
-                    .then(
-                        if (!allowContentSheetDrag) {
-                            Modifier
-                                .nestedScroll(blockParentSheetDragConnection)
-                                .draggable(
-                                    orientation = Orientation.Vertical,
-                                    state = blockSheetDragState
-                                )
-                        } else {
-                            Modifier
-                        }
-                    )
+                    .then(contentDragGuard)
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 8.dp)
             ) {
@@ -314,6 +353,16 @@ fun AppFormBottomSheet(
                         }
                     }
                 )
+            }
+
+            if (bottomKeyboardContent != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(contentDragGuard)
+                ) {
+                    bottomKeyboardContent(clearAllFocus)
+                }
             }
         }
     }

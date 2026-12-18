@@ -41,12 +41,13 @@ import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
+import com.example.financetracker.core.uikit.components.input.AnimatedAmountCalculatorKeyboard
 import com.example.financetracker.core.uikit.components.sheet.AppFormBottomSheet
 import com.example.financetracker.core.uikit.components.selector.TransactionTypeSelector
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.util.AmountFormatter
+import com.example.financetracker.core.uikit.util.evaluateToMoneyOrNull
 import com.example.financetracker.core.uikit.util.rememberHalfWidth
-import com.example.financetracker.core.uikit.util.toMoneyOrNull
 
 /**
  * Модальная шторка редактирования существующей финансовой операции (Расход, Доход или Перевод).
@@ -81,6 +82,10 @@ fun EditTransactionSheet(
     )
 }
 
+/**
+ * Хранит черновик редактируемой операции и управляет фокусом калькулятора.
+ * Сохраняет сумму, вычисленную из текущего выражения.
+ */
 @Composable
 private fun EditTransactionContent(
     transaction: Transaction,
@@ -123,6 +128,7 @@ private fun EditTransactionContent(
     var selectedIncomeCategoryId by rememberSaveable(transaction.id) { mutableStateOf(initialIncomeCategoryId) }
 
     var showDatePicker by remember { mutableStateOf(false) }
+    var isCalculatorVisible by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var isSubmitting by remember { mutableStateOf(false) }
 
@@ -145,7 +151,7 @@ private fun EditTransactionContent(
         accounts.filter { it.id != selectedAccountId }
     }
 
-    val parsedAmount = remember(amountText) { amountText.toMoneyOrNull() }
+    val parsedAmount = remember(amountText) { amountText.evaluateToMoneyOrNull() }
     val isAmountValid = parsedAmount != null && parsedAmount.isPositive
 
     val effectiveCategoryId = when (selectedType) {
@@ -235,6 +241,15 @@ private fun EditTransactionContent(
                 true
             }
         },
+        bottomKeyboardContent = { clearFocus ->
+            AnimatedAmountCalculatorKeyboard(
+                visible = isCalculatorVisible,
+                expression = amountText,
+                onExpressionChange = { amountText = it },
+                onDone = clearFocus,
+            )
+        },
+        isBottomKeyboardVisible = isCalculatorVisible,
         onDismiss = onDismiss
     ) { clearFocus ->
         // 1. Селектор типа операции
@@ -250,15 +265,15 @@ private fun EditTransactionContent(
             }
         )
 
-        // 2. Поле суммы (без мини-кнопки быстрого сохранения)
+        // 2. Поле суммы
         TransactionAmountField(
             amountText = amountText,
             isAmountError = !isAmountValid,
-            isAmountValid = isAmountValid,
             focusRequester = amountFocusRequester,
             onAmountChange = { amountText = it },
             onDone = clearFocus,
-            onQuickSubmit = null
+            enableCalculator = true,
+            onCalculatorFocusChanged = { isCalculatorVisible = it },
         )
 
         // 3. Сетка категорий (Расход/Доход) или счёт «Откуда» (Перевод)
@@ -347,6 +362,7 @@ private fun EditTransactionContent(
     }
 }
 
+/** Показывает действия сброса изменений и удаления в заголовке шторки. */
 @Composable
 private fun EditTransactionHeaderActions(
     canReset: Boolean,
@@ -404,6 +420,7 @@ private fun EditTransactionHeaderActions(
     }
 }
 
+/** Запрашивает подтверждение перед перемещением операции в корзину. */
 @Composable
 private fun DeleteTransactionConfirmDialog(
     onDismiss: () -> Unit,
@@ -469,6 +486,7 @@ private val previewTransferTransaction = Transaction(
     note = "Отложил на отпуск"
 )
 
+/** Редактирование расхода в светлой теме. */
 @Preview(name = "1. Расход - Светлая", showBackground = true)
 @Composable
 private fun EditTransactionExpenseLightPreview() {
@@ -484,6 +502,7 @@ private fun EditTransactionExpenseLightPreview() {
     }
 }
 
+/** Редактирование перевода в тёмной теме. */
 @Preview(name = "2. Перевод - Тёмная", showBackground = true)
 @Composable
 private fun EditTransactionTransferDarkPreview() {
@@ -499,6 +518,7 @@ private fun EditTransactionTransferDarkPreview() {
     }
 }
 
+/** Состояние формы при недоступном счёте исходной операции. */
 @Preview(name = "3. Исходный счёт удалён - Светлая", showBackground = true)
 @Composable
 private fun EditTransactionDeletedAccountPreview() {

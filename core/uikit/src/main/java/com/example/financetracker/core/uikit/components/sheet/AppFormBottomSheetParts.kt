@@ -76,6 +76,7 @@ internal class AppFormSheetDismissTracker {
             null
         }
 
+    /** Проверяет порог свайпа и наличие несохранённых изменений перед закрытием. */
     fun canChangeValue(
         targetValue: SheetValue,
         thresholdFraction: Float,
@@ -104,6 +105,7 @@ internal class AppFormSheetDismissTracker {
     }
 }
 
+/** Состояние шторки и высота содержимого для отслеживания раскрытого положения. */
 @ExperimentalMaterial3Api
 private data class ExpandedAnchorSnapshot(
     val currentValue: SheetValue,
@@ -116,7 +118,10 @@ private const val DefaultScrimDim = 0.32f
 
 /**
  * Изолирует настройку системного окна диалога шторки, отслеживание клавиатуры и обновление базовой
- * позиции якоря `Expanded` для конкретного расчета свайпа.
+ * позиции якоря `Expanded` для расчёта свайпа.
+ *
+ * @param isBottomKeyboardVisible При видимой встроенной клавиатуре сохраняет
+ *   фокус поля, когда системная клавиатура скрывается.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -124,7 +129,8 @@ internal fun AppFormSheetWindowEffects(
     sheetState: SheetState,
     tracker: AppFormSheetDismissTracker,
     clearAllFocus: () -> Unit,
-    onSheetOpened: (() -> Unit)?
+    onSheetOpened: (() -> Unit)?,
+    isBottomKeyboardVisible: Boolean,
 ) {
     val focusManager = LocalFocusManager.current
     val view = LocalView.current
@@ -226,16 +232,14 @@ internal fun AppFormSheetWindowEffects(
         onSheetOpened?.invoke()
     }
 
-    // Снятие фокуса при системном закрытии клавиатуры (кнопка Назад)
+    // Сохраняем фокус при переходе с системной клавиатуры на встроенную.
     val isImeVisible = WindowInsets.isImeVisible
     var wasImeOpened by remember { mutableStateOf(false) }
-    LaunchedEffect(isImeVisible) {
-        if (isImeVisible) {
-            wasImeOpened = true
-        } else if (wasImeOpened) {
+    LaunchedEffect(isImeVisible, isBottomKeyboardVisible) {
+        if (wasImeOpened && !isImeVisible && !isBottomKeyboardVisible) {
             focusManager.clearFocus(force = true)
-            wasImeOpened = false
         }
+        wasImeOpened = isImeVisible
     }
 
     // Скрываем клавиатуру сразу при переходе шторки в закрытие
@@ -345,7 +349,10 @@ internal fun AppFormSheetFooter(
 }
 
 /**
- * Заглушка для окна Preview Android Studio, повторяющая разметку реальной шторки.
+ * Повторяет разметку шторки в окне Preview Android Studio.
+ *
+ * @param bottomKeyboardContent Слот под кнопками формы. В превью переданная
+ *   функция снятия фокуса оставляет состояние формы без изменений.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -358,6 +365,7 @@ internal fun AppFormSheetPreview(
     cancelButtonText: String?,
     primaryButtonText: String?,
     isPrimaryEnabled: Boolean,
+    bottomKeyboardContent: (@Composable (clearFocus: () -> Unit) -> Unit)? = null,
     content: @Composable ColumnScope.(clearFocus: () -> Unit) -> Unit
 ) {
     Surface(
@@ -401,6 +409,8 @@ internal fun AppFormSheetPreview(
                     onPrimaryClick = {}
                 )
             }
+
+            bottomKeyboardContent?.invoke {}
         }
     }
 }

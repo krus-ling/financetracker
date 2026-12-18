@@ -27,11 +27,12 @@ import com.example.financetracker.core.uikit.components.account.AccountStyleRegi
 import com.example.financetracker.core.uikit.components.account.AccountTypeSelector
 import com.example.financetracker.core.uikit.components.account.DefaultAccountSwitchRow
 import com.example.financetracker.core.uikit.components.input.AmountInputField
+import com.example.financetracker.core.uikit.components.input.AnimatedAmountCalculatorKeyboard
 import com.example.financetracker.core.uikit.components.input.AppTextField
 import com.example.financetracker.core.uikit.components.sheet.AppFormBottomSheet
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.util.AmountFormatter
-import com.example.financetracker.core.uikit.util.toMoneyOrNull
+import com.example.financetracker.core.uikit.util.evaluateToMoneyOrNull
 
 /** Отображаемые названия поддерживаемых валют */
 private val CurrencyDisplayTitles = mapOf(
@@ -88,6 +89,7 @@ private fun EditAccountBottomSheetContent(
     var isSubmitting by remember { mutableStateOf(false) }
     var iconRes by rememberSaveable(account.id) { mutableStateOf(account.iconRes) }
     var isStylePanelVisible by remember { mutableStateOf(false) }
+    var isCalculatorVisible by remember { mutableStateOf(false) }
     val currentStyle = remember(iconRes, type) {
         AccountStyleRegistry.getStyle(iconRes, type)
     }
@@ -101,7 +103,7 @@ private fun EditAccountBottomSheetContent(
         if (balance.isBlank()) {
             Money.ZERO
         } else {
-            balance.toMoneyOrNull()?.takeIf { it.isPositive || it.isZero }
+            balance.evaluateToMoneyOrNull()?.takeIf { it.isPositive || it.isZero }
         }
     }
     val trimmedName = name.trim()
@@ -140,6 +142,15 @@ private fun EditAccountBottomSheetContent(
                 )
                 true
             }
+        },
+        isBottomKeyboardVisible = isCalculatorVisible,
+        bottomKeyboardContent = { clearFocus ->
+            AnimatedAmountCalculatorKeyboard(
+                visible = isCalculatorVisible,
+                expression = balance,
+                onExpressionChange = { balance = it },
+                onDone = clearFocus,
+            )
         },
         onDismiss = onDismiss,
     ) { clearFocus ->
@@ -211,6 +222,8 @@ private fun EditAccountBottomSheetContent(
             label = "Текущий баланс",
             isError = !isBalanceValid,
             errorMessage = "Укажите баланс, например 0",
+            enableCalculator = true,
+            onCalculatorFocusChanged = { isCalculatorVisible = it },
             onDone = clearFocus,
             modifier = Modifier.fillMaxWidth()
         )
@@ -243,6 +256,7 @@ private val previewEditAccount = Account(
     type = AccountType.CARD,
     isDefault = true
 )
+/** Редактирование счёта без внесённых изменений в светлой теме. */
 @Preview(name = "1. Без изменений - Светлая", showBackground = true)
 @Composable
 private fun EditAccountBottomSheetPreview() {
@@ -254,6 +268,7 @@ private fun EditAccountBottomSheetPreview() {
         )
     }
 }
+/** Редактирование счёта без внесённых изменений в тёмной теме. */
 @Preview(name = "2. Без изменений - Тёмная", showBackground = true)
 @Composable
 private fun EditAccountBottomSheetDarkPreview() {
@@ -265,6 +280,7 @@ private fun EditAccountBottomSheetDarkPreview() {
         )
     }
 }
+/** Ошибки валидации имени и баланса в форме счёта. */
 @Preview(name = "3. Ошибки валидации", showBackground = true)
 @Composable
 private fun EditAccountValidationErrorsPreview() {
@@ -278,6 +294,7 @@ private fun EditAccountValidationErrorsPreview() {
         )
     }
 }
+/** Редактирование счёта с исходной валютой USD и изменёнными полями. */
 @Preview(name = "4. Изменён счёт (USD) - Светлая", showBackground = true)
 @Composable
 private fun EditAccountModifiedUsdPreview() {

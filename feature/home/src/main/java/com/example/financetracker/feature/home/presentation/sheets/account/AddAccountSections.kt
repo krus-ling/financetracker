@@ -343,6 +343,8 @@ internal fun DeletedAccountRestoreSection(
  * @param onTypeSelected Выбор типа счёта.
  * @param onBalanceChange Изменение текста баланса.
  * @param onDefaultChange Переключение флага «по умолчанию».
+ * @param onBalanceCalculatorFocusChanged Уведомляет об изменении
+ *   фокуса поля начального баланса для управления видимостью калькулятора.
  * @param onDone Действие по кнопке «Готово» на клавиатуре.
  */
 @Composable
@@ -361,6 +363,7 @@ internal fun NewAccountFormSection(
     onTypeSelected: (AccountType) -> Unit,
     onBalanceChange: (String) -> Unit,
     onDefaultChange: (Boolean) -> Unit,
+    onBalanceCalculatorFocusChanged: ((Boolean) -> Unit)? = null,
     onDone: () -> Unit
 ) {
     val currentStyle = remember(selectedIconRes, selectedType) {
@@ -422,6 +425,8 @@ internal fun NewAccountFormSection(
         label = "Начальный баланс",
         isError = isBalanceError,
         errorMessage = "Укажите баланс, например 0",
+        enableCalculator = true,
+        onCalculatorFocusChanged = onBalanceCalculatorFocusChanged,
         onDone = onDone
     )
     DefaultAccountSwitchRow(
@@ -433,6 +438,10 @@ internal fun NewAccountFormSection(
     }
 }
 
+/**
+ * Передаёт выбранную иконку и цвета в форму счёта в формате [AccountStyleRegistry].
+ * При выборе банковского логотипа закрывает панель настройки цветов.
+ */
 @Composable
 internal fun AccountFormIconPicker(
     selectedIconKey: String,
@@ -482,6 +491,7 @@ internal fun AccountFormIconPicker(
     )
 }
 
+/** Показывает иконку счёта. Для обычной иконки бейдж палитры открывает настройки цвета. */
 @Composable
 internal fun AccountIconPreviewBadge(
     style: AccountStyle,
