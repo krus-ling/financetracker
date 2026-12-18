@@ -33,4 +33,16 @@
     <string name="account_icon_tab_general">Иконки</string>
     <string name="account_icon_show_colors">Настроить цвет</string>
     <string name="account_icon_hide_colors">Скрыть цвета</string>
+
+    <!-- Клавиатура-калькулятор поля суммы -->
+    <string name="calculator_clear_cd">Очистить сумму</string>
+    <string name="calculator_backspace_cd">Удалить последний символ</string>
+    <string name="calculator_equals_cd">Вычислить результат</string>
+    <string name="calculator_done_cd">Скрыть клавиатуру</string>
+    <string name="calculator_preview_result">= %1$s ₽</string>
+    <string name="calculator_error_div_zero">На ноль нельзя</string>
+    <string name="calculator_error_negative">Меньше нуля</string>
+    <string name="calculator_error_overflow">Слишком много</string>
+    <string name="calculator_error_invalid">Ошибка</string>
+    <string name="calculator_error_must_be_positive">Больше нуля</string>
 </resources>

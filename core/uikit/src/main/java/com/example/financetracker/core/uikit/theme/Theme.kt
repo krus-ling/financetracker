@@ -64,7 +64,7 @@ private val DarkColorScheme = darkColorScheme(
     error = Expense,
     onError = OnPrimary,
     errorContainer = Expense.copy(alpha = 0.16f),
-    onErrorContainer = Expense,
+    onErrorContainer = ExpenseDark,
 
     /* Other default colors to override
     background = Color(0xFFFFFBFE),
@@ -77,6 +77,7 @@ private val DarkColorScheme = darkColorScheme(
     */
 )
 
+/** Применяет цветовую схему, типографику и дополнительные цвета приложения. */
 @Composable
 fun FinancetrackerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -105,6 +106,14 @@ fun FinancetrackerTheme(
     }
 }
 
+/**
+ * Семантические цвета компонентов приложения.
+ *
+ * @property brand Фирменный цвет акцентных элементов в обеих темах.
+ * @property onBrand Цвет содержимого на фоне [brand].
+ * @property keyboardBackground Фон встроенной клавиатуры.
+ * @property keyboardKey Фон обычных клавиш ввода.
+ */
 @Immutable
 data class AppExtendedColors(
     val income: Color,
@@ -118,6 +127,8 @@ data class AppExtendedColors(
     val star: Color,
     val brand: Color,
     val onBrand: Color,
+    val keyboardBackground: Color,
+    val keyboardKey: Color,
 )
 
 private val LightExtendedColors = AppExtendedColors(
@@ -131,7 +142,9 @@ private val LightExtendedColors = AppExtendedColors(
     primaryTint = PrimaryTint,
     star = StarGold,
     brand = Primary,
-    onBrand = OnPrimary
+    onBrand = OnPrimary,
+    keyboardBackground = Surface2Light,
+    keyboardKey = SurfaceLight,
 )
 
 private val DarkExtendedColors = AppExtendedColors(
@@ -146,10 +159,13 @@ private val DarkExtendedColors = AppExtendedColors(
     star = StarGold,
     brand = Primary,
     onBrand = OnPrimary,
+    keyboardBackground = SurfaceDark,
+    keyboardKey = Surface2Dark,
 )
 
 private val LocalAppExtendedColors = staticCompositionLocalOf { LightExtendedColors }
 
+/** Дополнительные цвета текущей темы. */
 val MaterialTheme.appColors: AppExtendedColors
     @Composable
     @ReadOnlyComposable

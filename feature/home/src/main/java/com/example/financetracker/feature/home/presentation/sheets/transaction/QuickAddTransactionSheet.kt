@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalFocusManager
@@ -16,8 +19,8 @@ import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.TransactionType
+import com.example.financetracker.core.uikit.components.input.AnimatedAmountCalculatorKeyboard
 import com.example.financetracker.core.uikit.components.sheet.AppFormBottomSheet
-import com.example.financetracker.core.uikit.components.sheet.LocalAppFormSheetDismiss
 import com.example.financetracker.core.uikit.components.selector.TransactionTypeSelector
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.home.domain.model.ParsedTransactionDraft
@@ -31,12 +34,12 @@ import com.example.financetracker.feature.home.domain.model.ParsedTransactionDra
  *
  * Включает:
  * - Панель текстового/голосового быстрого ввода с AI/NLP-разбором ([FastInputSection]) с приоритетом
- *   ручных правок пользователя над автозаполнением;
- * - Селектор типа операции и поле суммы с быстрым сохранением через мини-кнопку;
+ *   ручных правок пользователя над автозаполнением.
+ * - Селектор типа операции и поле суммы со встроенным калькулятором.
  * - Сетку категорий с постраничной прокруткой
  * ([CategoryGridSection])
  * или выбор счёта списания
- *   («Откуда» для перевода);
+ *   («Откуда» для перевода).
  * - Карусель выбора счёта ([AccountSelectorSection]) и строку даты/заметки ([TransactionDateAndNoteRow]).
  *
  * @param categories Список всех категорий пользователя (фильтруется по выбранному типу операции).
@@ -48,6 +51,8 @@ import com.example.financetracker.feature.home.domain.model.ParsedTransactionDra
  * @param onAddClick Колбэк сохранения новой операции с валидированными полями.
  * @param onLearnFromFastInput Обратная связь обучения после сохранения операции, заполненной через быстрый ввод.
  * @param onParseFastInput Асинхронный парсер фразы быстрого ввода (NLP + локальный BERT-эмбеддер).
+ * @param recentFastInputPhrases Недавние фразы, доступные в панели быстрого ввода.
+ * @param onClearFastInputHistory Очищает список недавних фраз.
  */
 @Composable
 fun QuickAddTransactionSheet(
@@ -93,6 +98,10 @@ fun QuickAddTransactionSheet(
     )
 }
 
+/**
+ * Собирает форму создания операции и управляет калькулятором по фокусу поля суммы.
+ * При открытии панели быстрого ввода калькулятор скрывается.
+ */
 @Composable
 private fun QuickAddTransactionContent(
     categories: List<Category>,
@@ -147,6 +156,9 @@ private fun QuickAddTransactionContent(
         label = "fastInputChipAlpha"
     )
 
+    var isCalculatorVisible by remember { mutableStateOf(false) }
+    val showCalculator = isCalculatorVisible && !state.isFastInputExpanded
+
     AppFormBottomSheet(
         title = "Новая операция",
         hasUnsavedChanges = state.hasUnsavedChanges,
@@ -180,9 +192,16 @@ private fun QuickAddTransactionContent(
                 state.amountFocusRequester.requestFocus()
             }
         },
+        bottomKeyboardContent = { clearFocus ->
+            AnimatedAmountCalculatorKeyboard(
+                visible = showCalculator,
+                expression = state.amountText,
+                onExpressionChange = { state.amountText = it },
+                onDone = clearFocus,
+            )
+        },
+        isBottomKeyboardVisible = showCalculator,
     ) { clearFocus ->
-        val dismissSheet = LocalAppFormSheetDismiss.current
-
         // 1. Быстрый ввод и селектор типа в одном контейнере
         Column(
             modifier = Modifier.fillMaxWidth()
@@ -205,20 +224,20 @@ private fun QuickAddTransactionContent(
             )
         }
 
-        // 2. Поле ввода суммы и кнопка быстрого сохранения
+        // 2. Поле ввода суммы
         TransactionAmountField(
             amountText = state.amountText,
             isAmountError = state.amountError,
-            isAmountValid = state.isAmountValid,
             focusRequester = state.amountFocusRequester,
             onAmountChange = { state.amountText = it },
             onDone = clearFocus,
-            onQuickSubmit = {
-                if (state.submit()) {
-                    clearFocus()
-                    dismissSheet()
+            enableCalculator = true,
+            onCalculatorFocusChanged = { focused ->
+                isCalculatorVisible = focused
+                if (focused) {
+                    state.isFastInputExpanded = false
                 }
-            }
+            },
         )
 
         // 3. Сетка категорий (Расход/Доход) или счёт списания («Откуда»)
@@ -300,7 +319,7 @@ private val previewCategories = listOf(
     Category(id = "cat7", name = "Здоровье", type = CategoryType.EXPENSE, iconRes = "ic_category_health")
 )
 
-// 1. Режим «Расход» (Светлая тема)
+/** Форма расхода в светлой теме. */
 @Preview(name = "1. Расход - Светлая", showBackground = true)
 @Composable
 private fun QuickAddExpenseLightPreview() {
@@ -316,7 +335,7 @@ private fun QuickAddExpenseLightPreview() {
     }
 }
 
-// 2. Режим «Расход» (Тёмная тема)
+/** Форма расхода в тёмной теме. */
 @Preview(name = "2. Расход - Тёмная", showBackground = true)
 @Composable
 private fun QuickAddExpenseDarkPreview() {
@@ -332,7 +351,7 @@ private fun QuickAddExpenseDarkPreview() {
     }
 }
 
-// 3. Режим «Доход» с введённой суммой и мини-кнопкой быстрого сохранения
+/** Форма дохода с заполненной суммой и выбранной категорией. */
 @Preview(name = "3. Доход - Заполнен", showBackground = true)
 @Composable
 private fun QuickAddIncomeLightPreview() {
@@ -350,7 +369,7 @@ private fun QuickAddIncomeLightPreview() {
     }
 }
 
-// 4. Режим «Перевод между счетами» (Светлая тема)
+/** Форма перевода с полями выбора счёта списания и счёта зачисления. */
 @Preview(name = "4. Перевод - Светлая", showBackground = true)
 @Composable
 private fun QuickAddTransferLightPreview() {
@@ -367,7 +386,7 @@ private fun QuickAddTransferLightPreview() {
     }
 }
 
-// 5. Раскрытый быстрый ввод с подсказками и заполненной формой
+/** Раскрытая панель быстрого ввода над заполненной формой. */
 @Preview(name = "5. Быстрый ввод - Светлая", showBackground = true)
 @Composable
 private fun QuickAddFastInputExpandedPreview() {
@@ -387,7 +406,7 @@ private fun QuickAddFastInputExpandedPreview() {
     }
 }
 
-// 6. Ошибки валидации: пустая сумма и отсутствие счетов
+/** Ошибки при пустой сумме и отсутствии счетов. */
 @Preview(name = "6. Ошибки: сумма и нет счетов", showBackground = true)
 @Composable
 private fun QuickAddErrorsNoAccountsPreview() {
@@ -405,7 +424,7 @@ private fun QuickAddErrorsNoAccountsPreview() {
     }
 }
 
-// 7. Ошибка перевода при одном счёте (меньше 2 счетов)
+/** Ошибка перевода, когда доступен один счёт. */
 @Preview(name = "7. Ошибка: перевод с 1 счётом", showBackground = true)
 @Composable
 private fun QuickAddTransferSingleAccountErrorPreview() {
@@ -423,7 +442,7 @@ private fun QuickAddTransferSingleAccountErrorPreview() {
     }
 }
 
-// 8. Несколько страниц категорий (проверка индикатора страниц)
+/** Сетка категорий с несколькими страницами. */
 @Preview(name = "8. Много категорий (2 стр.)", showBackground = true)
 @Composable
 private fun QuickAddMultiPageCategoriesPreview() {
@@ -446,7 +465,7 @@ private fun QuickAddMultiPageCategoriesPreview() {
     }
 }
 
-// 9. Быстрый ввод и ошибки в тёмной теме
+/** Раскрытый быстрый ввод с ошибками формы в тёмной теме. */
 @Preview(name = "9. Быстрый ввод и ошибки - Тёмная", showBackground = true)
 @Composable
 private fun QuickAddFastInputErrorsDarkPreview() {

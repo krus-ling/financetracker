@@ -3,12 +3,13 @@ package com.example.financetracker.core.uikit.util
 import com.example.financetracker.core.model.Money
 import kotlin.math.abs
 
+/** Преобразует денежные суммы между представлением для экрана и строкой ввода. */
 object AmountFormatter {
 
     /**
      * Форматирует [com.example.financetracker.core.model.Money] для отображения:
      * пробелы между тысячами, запятая для копеек, нулевые копейки скрываются
-     * (150_000L -> "1 500", 150_050L -> "1500,50", -50L -> "-0,50")
+     * (150_000L -> "1 500", 150_050L -> "1 500,50", -50L -> "-0,50")
      */
     fun format(amount: Money): String {
         val minor = amount.minorUnits
@@ -16,7 +17,7 @@ object AmountFormatter {
         val absMajor = abs(minor / Money.MINOR_FACTOR)
         val absMinor = abs(minor % Money.MINOR_FACTOR)
 
-        val majorGrouped = formatGroupedMajor(absMajor)
+        val majorGrouped = formatGroupedMajor(absMajor.toString())
         val sign = if (isNegative) "-" else ""
 
         return  if (absMinor == 0L) {
@@ -50,8 +51,8 @@ object AmountFormatter {
      */
     fun parseToMoneyOrNull(input: String): Money? = Money.parseOrNull(input)
 
-    private fun formatGroupedMajor(absMajor: Long): String {
-        val digits = absMajor.toString()
+    /** Группирует цифры целой части справа налево, сохраняя исходные разряды. */
+    internal fun formatGroupedMajor(digits: String): String {
         if (digits.length <= 3) return digits
         val sb = StringBuilder(digits.length + digits.length / 3)
         val firstGroupLen = digits.length % 3

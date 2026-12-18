@@ -21,8 +21,8 @@ import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.util.AmountFormatter
+import com.example.financetracker.core.uikit.util.evaluateToMoneyOrNull
 import com.example.financetracker.core.uikit.util.rememberHalfWidth
-import com.example.financetracker.core.uikit.util.toMoneyOrNull
 import com.example.financetracker.feature.home.domain.model.ParsedTransactionDraft
 
 // =========================================================================
@@ -194,7 +194,8 @@ internal class QuickAddTransactionState(
         }
     }
 
-    private val parsedAmount: Money? by derivedStateOf { amountText.toMoneyOrNull() }
+    /** Сумма из поля ввода, вычисленная независимо от нажатия «=». */
+    private val parsedAmount: Money? by derivedStateOf { amountText.evaluateToMoneyOrNull() }
 
     /** Признак корректно введённой положительной суммы. */
     val isAmountValid: Boolean by derivedStateOf {
@@ -296,6 +297,7 @@ internal class QuickAddTransactionState(
         }
     }
 
+    /** Устанавливает счёт зачисления и учитывает ручной выбор при быстром вводе. */
     fun selectTargetAccount(accountId: String) {
         if (isFastInputExpanded || lastFastInputText.isNotBlank()) {
             userChangedTargetAccount = true
@@ -303,6 +305,7 @@ internal class QuickAddTransactionState(
         selectedTargetAccountId = accountId
     }
 
+    /** Устанавливает выбранную дату и защищает её от замены при разборе быстрого ввода. */
     fun selectDateFromPicker(newDateTime: Long) {
         selectedDateTime = newDateTime
         userChangedDate = true

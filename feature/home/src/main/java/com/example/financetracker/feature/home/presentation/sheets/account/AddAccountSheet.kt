@@ -10,7 +10,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -21,6 +24,7 @@ import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
+import com.example.financetracker.core.uikit.components.input.AnimatedAmountCalculatorKeyboard
 import com.example.financetracker.core.uikit.components.sheet.AppFormBottomSheet
 import com.example.financetracker.core.uikit.components.sheet.LocalAppFormSheetDismiss
 import com.example.financetracker.core.uikit.components.selector.AppSegmentedControl
@@ -120,6 +124,11 @@ private fun AddAccountBottomSheetContent(
 
     val currentDeleted = state.currentDeleted
 
+    var isCalculatorVisible by remember { mutableStateOf(false) }
+    val showCalculator = isCalculatorVisible &&
+            !state.isViewingAllTransactions &&
+            !(currentDeleted != null && state.isRestoreSelected)
+
     AppFormBottomSheet(
         title = when {
             state.isViewingAllTransactions && currentDeleted != null -> currentDeleted.name
@@ -166,7 +175,16 @@ private fun AddAccountBottomSheetContent(
                 state.nameFocusRequester.requestFocus()
             }
         },
-        fillMaxHeight = currentDeleted != null
+        fillMaxHeight = currentDeleted != null,
+        isBottomKeyboardVisible = showCalculator,
+        bottomKeyboardContent = { clearFocus ->
+            AnimatedAmountCalculatorKeyboard(
+                visible = showCalculator,
+                expression = state.balanceText,
+                onExpressionChange = { state.balanceText = it },
+                onDone = clearFocus,
+            )
+        },
     ) { clearFocus ->
         val dismissSheet = LocalAppFormSheetDismiss.current
 
@@ -230,6 +248,7 @@ private fun AddAccountBottomSheetContent(
                     onTypeSelected = { state.selectedType = it },
                     onBalanceChange = { state.balanceText = it },
                     onDefaultChange = { state.isDefault = it },
+                    onBalanceCalculatorFocusChanged = { isCalculatorVisible = it },
                     onDone = clearFocus
                 )
             }
@@ -293,7 +312,7 @@ private val previewTransactions = listOf(
     )
 )
 
-// 1. Обычное создание нового счёта (Светлая тема)
+/** Создание нового счёта в светлой теме. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Preview(name = "1. Новый счёт - Светлая", showBackground = true)
 @Composable
@@ -306,7 +325,7 @@ private fun AddAccountBottomSheetNewPreview() {
     }
 }
 
-// 2. Обычное создание нового счёта (Тёмная тема)
+/** Создание нового счёта в тёмной теме. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Preview(name = "2. Новый счёт - Тёмная", showBackground = true)
 @Composable
@@ -319,7 +338,7 @@ private fun AddAccountBottomSheetNewDarkPreview() {
     }
 }
 
-// 3. Ошибки валидации названия и баланса (Светлая тема)
+/** Ошибки пустого имени и некорректного баланса. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Preview(name = "3. Ошибки валидации", showBackground = true)
 @Composable
@@ -335,7 +354,7 @@ private fun AddAccountBottomSheetValidationErrorsPreview() {
     }
 }
 
-// 4. Режим Дежавю: восстановление с историей операций и переводом
+/** Предложение восстановить счёт с расходами и переводами. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Preview(name = "4. Дежавю: Восстановить (с операциями)", showBackground = true)
 @Composable
@@ -353,7 +372,7 @@ private fun AddAccountBottomSheetDejaVuPreview() {
     }
 }
 
-// 5. Режим Дежавю: восстановление без операций
+/** Предложение восстановить счёт без истории операций. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Preview(name = "5. Дежавю: Восстановить (пусто)", showBackground = true)
 @Composable
@@ -370,7 +389,7 @@ private fun AddAccountBottomSheetDejaVuEmptyPreview() {
     }
 }
 
-// 6. Режим Дежавю: перезапись («Создать новый» с баннером удаления из корзины)
+/** Предупреждение при создании нового счёта с именем удалённого. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Preview(name = "6. Дежавю: Перезапись (баннер)", showBackground = true)
 @Composable
@@ -388,7 +407,7 @@ private fun AddAccountBottomSheetDejaVuOverwritePreview() {
     }
 }
 
-// 7. Режим «Все операции» (Светлая тема)
+/** История операций удалённого счёта в светлой теме. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Preview(name = "7. Все операции - Светлая", showBackground = true)
 @Composable
@@ -407,7 +426,7 @@ private fun AddAccountBottomSheetAllTransactionsPreview() {
     }
 }
 
-// 8. Режим «Все операции» (Тёмная тема)
+/** История операций удалённого счёта в тёмной теме. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Preview(name = "8. Все операции - Тёмная", showBackground = true)
 @Composable
@@ -426,7 +445,7 @@ private fun AddAccountBottomSheetAllTransactionsDarkPreview() {
     }
 }
 
-// 9. Режим «Все операции» без операций (пустое состояние)
+/** Пустая история операций удалённого счёта. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Preview(name = "9. Все операции - Пусто", showBackground = true)
 @Composable

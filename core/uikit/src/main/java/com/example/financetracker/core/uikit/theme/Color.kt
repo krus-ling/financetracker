@@ -64,6 +64,8 @@ val IncomeSoft = Color(0xFFE1F2E8)       // Светло-зеленый фон �
 // Расходы (Expense)
 val Expense = Color(0xFFCF4237)          // Красный цвет для кнопок удаления (--color-expense)
 val ExpenseSoft = Color(0xFFFBE8E6)      // Светло-красный фон бейджей и предупреждений (--color-expense-soft)
+/** Цвет текста ошибки в тёмной теме. */
+val ExpenseDark = Color(0xFFFF766B)
 
 // Переводы (Transfer)
 val TransferBlue = Color(0xFF2E6AD1)     // Синий цвет для операций перевода (TRANSFER) (--color-transfer)

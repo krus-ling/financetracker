@@ -17,7 +17,7 @@ import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
-import com.example.financetracker.core.uikit.util.toMoneyOrNull
+import com.example.financetracker.core.uikit.util.evaluateToMoneyOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.collections.orEmpty
@@ -222,11 +222,12 @@ internal class AddAccountState(
 
     val nameError: Boolean by derivedStateOf { submitted && !isNameValid }
 
+    /** Вычисленный начальный баланс. Пустое поле соответствует нулю. */
     private val parsedBalance: Money? by derivedStateOf {
         if (balanceText.isBlank()) {
             Money.ZERO
         } else {
-            balanceText.toMoneyOrNull()?.takeIf { it.isPositive || it.isZero }
+            balanceText.evaluateToMoneyOrNull()?.takeIf { it.isPositive || it.isZero }
         }
     }
 
@@ -263,6 +264,7 @@ internal class AddAccountState(
         deletedAccount = found
     }
 
+    /** Загружает операции, если история выбранного удалённого счёта ещё не загружена. */
     suspend fun loadDeletedTransactionsIfNeeded() {
         val id = currentDeleted?.id
         if (id == null) {

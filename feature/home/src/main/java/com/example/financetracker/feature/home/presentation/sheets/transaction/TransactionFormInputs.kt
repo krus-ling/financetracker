@@ -30,7 +30,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.financetracker.core.uikit.components.button.AppMiniActionButton
 import com.example.financetracker.core.uikit.components.input.AmountInputField
 import com.example.financetracker.core.uikit.components.input.AppTextField
 import com.example.financetracker.core.uikit.components.input.DateTimePickerRow
@@ -163,28 +162,29 @@ internal fun TransactionDateAndNoteRow(
 }
 
 /**
- * Поле ввода суммы операции с анимированной кнопкой быстрого сохранения справа.
+ * Поле суммы операции с поддержкой встроенного калькулятора.
  * Вынесено отдельно, чтобы ввод каждой цифры не рекомпозировал всю шторку целиком.
  *
  * @param amountText Текущая строка суммы.
  * @param isAmountError Флаг отображения ошибки валидации.
- * @param isAmountValid Валидна ли сумма для быстрого сохранения.
  * @param focusRequester Контроллер фокуса для автофокуса при открытии шторки.
  * @param onAmountChange Вызывается при изменении текста суммы.
  * @param onDone Действие по кнопке «Готово» на клавиатуре.
- * @param onQuickSubmit Мгновенное сохранение и закрытие шторки по мини-кнопке.
+ * @param enableCalculator Включает встроенную клавиатуру-калькулятор.
+ * @param onCalculatorFocusChanged Уведомляет об изменении фокуса поля суммы
+ *   для управления видимостью калькулятора.
  * @param modifier Модификатор контейнера поля.
  */
 @Composable
 internal fun TransactionAmountField(
     amountText: String,
     isAmountError: Boolean,
-    isAmountValid: Boolean,
     focusRequester: FocusRequester,
     onAmountChange: (String) -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
-    onQuickSubmit: (() -> Unit)? = null,
+    enableCalculator: Boolean = false,
+    onCalculatorFocusChanged: ((Boolean) -> Unit)? = null
 ) {
     AmountInputField(
         value = amountText,
@@ -194,19 +194,7 @@ internal fun TransactionAmountField(
         focusRequester = focusRequester,
         onDone = onDone,
         modifier = modifier,
-        trailingIcon = onQuickSubmit?.let { submit ->
-            {
-                AnimatedVisibility(
-                    visible = isAmountValid,
-                    enter = fadeIn() + expandHorizontally(expandFrom = Alignment.End),
-                    exit = fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.End)
-                ) {
-                    AppMiniActionButton(
-                        onClick = submit,
-                        modifier = Modifier.padding(horizontal = 6.dp)
-                    )
-                }
-            }
-        }
+        enableCalculator = enableCalculator,
+        onCalculatorFocusChanged = onCalculatorFocusChanged,
     )
 }
