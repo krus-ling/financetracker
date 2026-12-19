@@ -40,9 +40,19 @@
     <string name="calculator_equals_cd">Вычислить результат</string>
     <string name="calculator_done_cd">Скрыть клавиатуру</string>
     <string name="calculator_preview_result">= %1$s ₽</string>
-    <string name="calculator_error_div_zero">На ноль нельзя</string>
-    <string name="calculator_error_negative">Меньше нуля</string>
-    <string name="calculator_error_overflow">Слишком много</string>
-    <string name="calculator_error_invalid">Ошибка</string>
-    <string name="calculator_error_must_be_positive">Больше нуля</string>
+    <string name="calculator_error_div_zero">Деление на 0</string>
+    <string name="calculator_error_negative">Сумма &lt; 0</string>
+    <string name="calculator_error_overflow">Лимит суммы</string>
+    <string name="calculator_error_invalid">Неверный ввод</string>
+    <string name="calculator_error_empty">Введите сумму</string>
+    <string name="calculator_error_must_be_positive">Сумма &gt; 0</string>
+
+    <!-- Голосовой ввод -->
+    <string name="voice_input_cancel_cd">Отменить голосовой ввод</string>
+    <string name="voice_input_stop_cd">Завершить голосовой ввод</string>
+    <string name="voice_input_settings_cd">Открыть настройки приложения</string>
+    <string name="voice_input_permission_title">Нет доступа к микрофону</string>
+    <string name="voice_input_permission_subtitle">Разрешите в настройках</string>
+    <string name="voice_input_unavailable_title">Голосовой ввод недоступен</string>
+    <string name="voice_input_unavailable_subtitle">Проверьте сервис речи на устройстве</string>
 </resources>

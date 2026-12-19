@@ -165,6 +165,7 @@ internal class QuickAddTransactionState(
     private var isSubmitting by mutableStateOf(false)
 
     /** Состояние быстрого ввода и приоритета ручного выбора */
+    var fastInputText by mutableStateOf("")
     var isFastInputExpanded: Boolean
         get() = isFastInputExpandedState.value
         set(value) {
@@ -204,7 +205,8 @@ internal class QuickAddTransactionState(
 
     /** Признак наличия введённых пользователем данных в форме операции. */
     val hasUnsavedChanges: Boolean by derivedStateOf {
-        amountText.isNotBlank() ||
+        fastInputText.isNotBlank() ||
+                amountText.isNotBlank() ||
                 note.isNotBlank() ||
                 lastFastInputText.isNotBlank() ||
                 userChangedDate ||
@@ -320,12 +322,14 @@ internal class QuickAddTransactionState(
         if (draft.rawText.isBlank()) {
             // При закрытии быстрого ввода (X) или очистке строки сохраняем уже выбранные поля,
             // но сбрасываем контекст обучения для предыдущей фразы
+            fastInputText = ""
             lastFastInputText = ""
             userChangedCategory = false
             userChangedAccount = false
             userChangedTargetAccount = false
             return
         }
+        fastInputText = draft.rawText
         lastFastInputText = draft.rawText
         draft.amount?.let { amt ->
             amountText = AmountFormatter.formatForInput(amt)

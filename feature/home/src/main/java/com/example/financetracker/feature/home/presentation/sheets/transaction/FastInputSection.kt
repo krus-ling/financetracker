@@ -1,11 +1,5 @@
 package com.example.financetracker.feature.home.presentation.sheets.transaction
 
-import android.app.Activity
-import android.content.Intent
-import android.speech.RecognizerIntent
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -40,17 +34,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -75,6 +66,9 @@ import kotlin.time.Duration.Companion.milliseconds
 fun FastInputSection(
     isExpanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
+    inputText: String,
+    onInputTextChange: (String) -> Unit,
+    onVoiceClick: () -> Unit,
     categories: List<Category>,
     defaultAccountId: String?,
     onDraftParsed: (ParsedTransactionDraft) -> Unit,
@@ -84,9 +78,7 @@ fun FastInputSection(
     recentPhrases: List<String> = emptyList(),
     onClearHistory: () -> Unit = {},
 ) {
-    val context = LocalContext.current
 
-    var inputText by remember { mutableStateOf("") }
     val inputFocusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -105,22 +97,6 @@ fun FastInputSection(
         if (inputText.isNotBlank()) {
             delay(150L.milliseconds)
             parseAndApply(inputText)
-        }
-    }
-
-    val voiceLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val spokenText = result.data
-                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-                ?.firstOrNull()
-            if (!spokenText.isNullOrBlank()) {
-                inputText = spokenText
-                coroutineScope.launch {
-                    parseAndApply(spokenText)
-                }
-            }
         }
     }
 
@@ -168,7 +144,7 @@ fun FastInputSection(
                 IconButton(
                     onClick = {
                         onExpandedChange(false)
-                        inputText = ""
+                        onInputTextChange("")
                         onDraftParsed(ParsedTransactionDraft())
                         focusManager.clearFocus()
                     },
@@ -187,7 +163,7 @@ fun FastInputSection(
             OutlinedTextField(
                 value = inputText,
                 onValueChange = { text ->
-                    inputText = text
+                    onInputTextChange(text)
                     if (text.isBlank()) {
                         onDraftParsed(ParsedTransactionDraft())
                     }
@@ -200,27 +176,7 @@ fun FastInputSection(
                     )
                 },
                 trailingIcon = {
-                    IconButton(
-                        onClick = {
-                            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                                putExtra(
-                                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
-                                )
-                                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
-                                putExtra(RecognizerIntent.EXTRA_PROMPT, "Что запишем? (например, «Такси 450»)")
-                            }
-                            try {
-                                voiceLauncher.launch(intent)
-                            } catch (e: Exception) {
-                                Toast.makeText(
-                                    context,
-                                    "Голосовой ввод недоступен на устройстве",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        }
-                    ) {
+                    IconButton(onClick = onVoiceClick) {
                         Icon(
                             imageVector = Icons.Default.Mic,
                             contentDescription = "Голосовой ввод",
@@ -259,7 +215,7 @@ fun FastInputSection(
                 phrasesToDisplay.forEach { suggestion ->
                     Surface(
                         onClick = {
-                            inputText = suggestion
+                            onInputTextChange(suggestion)
                             coroutineScope.launch {
                                 parseAndApply(suggestion)
                             }
@@ -357,7 +313,10 @@ private fun FastInputSectionLightPreview() {
             onExpandedChange = {},
             categories = previewCategories,
             defaultAccountId = "1",
-            onDraftParsed = {}
+            onDraftParsed = {},
+            inputText = "",
+            onInputTextChange = {},
+            onVoiceClick = {},
         )
     }
 }
@@ -371,7 +330,10 @@ private fun FastInputSectionDarkPreview() {
             onExpandedChange = {},
             categories = previewCategories,
             defaultAccountId = "1",
-            onDraftParsed = {}
+            onDraftParsed = {},
+            inputText = "",
+            onInputTextChange = {},
+            onVoiceClick = {},
         )
     }
 }

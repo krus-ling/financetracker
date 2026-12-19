@@ -47,4 +47,11 @@
     <string name="history_filter_sort_amount_desc">Крупнее</string>
     <string name="history_filter_sort_amount_asc">Мельче</string>
     <string name="history_filter_remove_chip_cd">Убрать фильтр</string>
+
+    <!-- Подписи распознанных полей голосового ввода -->
+    <string name="voice_chip_transfer">Перевод</string>
+    <string name="voice_chip_income">Доход</string>
+    <string name="voice_chip_today">Сегодня</string>
+    <string name="voice_chip_yesterday">Вчера</string>
+    <string name="voice_chip_amount">%1$s ₽</string>
 </resources>
