@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -353,6 +354,7 @@ internal fun AppFormSheetFooter(
  *
  * @param bottomKeyboardContent Слот под кнопками формы. В превью переданная
  *   функция снятия фокуса оставляет состояние формы без изменений.
+ * @param overlayContent Оверлей поверх содержимого шторки (например, окно голосового ввода).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -366,6 +368,7 @@ internal fun AppFormSheetPreview(
     primaryButtonText: String?,
     isPrimaryEnabled: Boolean,
     bottomKeyboardContent: (@Composable (clearFocus: () -> Unit) -> Unit)? = null,
+    overlayContent: (@Composable BoxScope.() -> Unit)? = null,
     content: @Composable ColumnScope.(clearFocus: () -> Unit) -> Unit
 ) {
     Surface(
@@ -373,44 +376,52 @@ internal fun AppFormSheetPreview(
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         color = containerColor
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 8.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 4.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                BottomSheetDefaults.DragHandle()
-            }
-
-            AppFormSheetHeader(
-                title = title,
-                titleLeadingContent = titleLeadingContent,
-                titleTrailingContent = titleTrailingContent
-            )
-
+        Box(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(bottom = 8.dp)
             ) {
-                content {}
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp, bottom = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    BottomSheetDefaults.DragHandle()
+                }
 
-                AppFormSheetFooter(
-                    cancelButtonText = cancelButtonText,
-                    primaryButtonText = primaryButtonText,
-                    isPrimaryEnabled = isPrimaryEnabled,
-                    onCancelClick = {},
-                    onPrimaryClick = {}
+                AppFormSheetHeader(
+                    title = title,
+                    titleLeadingContent = titleLeadingContent,
+                    titleTrailingContent = titleTrailingContent
                 )
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    content {}
+
+                    AppFormSheetFooter(
+                        cancelButtonText = cancelButtonText,
+                        primaryButtonText = primaryButtonText,
+                        isPrimaryEnabled = isPrimaryEnabled,
+                        onCancelClick = {},
+                        onPrimaryClick = {}
+                    )
+                }
+
+                bottomKeyboardContent?.invoke {}
             }
 
-            bottomKeyboardContent?.invoke {}
+            if (overlayContent != null) {
+                Box(modifier = Modifier.matchParentSize()) {
+                    overlayContent()
+                }
+            }
         }
     }
 }

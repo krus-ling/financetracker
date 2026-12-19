@@ -1,19 +1,33 @@
 package com.example.financetracker.feature.home.presentation.sheets.transaction
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
@@ -22,8 +36,17 @@ import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.input.AnimatedAmountCalculatorKeyboard
 import com.example.financetracker.core.uikit.components.sheet.AppFormBottomSheet
 import com.example.financetracker.core.uikit.components.selector.TransactionTypeSelector
+import com.example.financetracker.core.uikit.components.voice.VoiceInputOverlay
+import com.example.financetracker.core.uikit.components.voice.VoiceInputUiState
+import com.example.financetracker.core.uikit.components.voice.VoiceParsedChip
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.home.domain.model.ParsedTransactionDraft
+import com.example.financetracker.feature.home.presentation.sheets.transaction.voice.VoiceSpeechController
+import com.example.financetracker.feature.home.presentation.sheets.transaction.voice.VoiceSpeechSessionState
+import com.example.financetracker.feature.home.presentation.sheets.transaction.voice.buildVoiceParsedChips
+import com.example.financetracker.feature.home.presentation.sheets.transaction.voice.rememberTransactionVoiceInputState
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 // =========================================================================
 // ОСНОВНЫЕ КОМПОНЕНТЫ ЭКРАНА (ENTRY POINTS)
@@ -151,13 +174,21 @@ private fun QuickAddTransactionContent(
         onLearnFromFastInput = onLearnFromFastInput
     )
 
+    val voiceState = rememberTransactionVoiceInputState(
+        categories = categories,
+        accounts = accounts,
+        defaultAccountId = state.effectiveDefaultAccountId,
+        onParseFastInput = onParseFastInput,
+        onFinalResult = { spokenText -> state.fastInputText = spokenText }
+    )
+
     val chipAlpha by animateFloatAsState(
         targetValue = if (state.isFastInputExpanded) 0f else 1f,
         label = "fastInputChipAlpha"
     )
 
     var isCalculatorVisible by remember { mutableStateOf(false) }
-    val showCalculator = isCalculatorVisible && !state.isFastInputExpanded
+    val showCalculator = isCalculatorVisible && !state.isFastInputExpanded && !voiceState.isActive
 
     AppFormBottomSheet(
         title = "Новая операция",
@@ -200,15 +231,35 @@ private fun QuickAddTransactionContent(
                 onDone = clearFocus,
             )
         },
+        overlayContent = {
+            VoiceInputOverlay(
+                state = voiceState.uiState,
+                onCancel = voiceState::cancel,
+                onStop = voiceState::stop,
+                onOpenSettings = voiceState::openSettings,
+            )
+        },
+        isOverlayActive = voiceState.isActive,
         isBottomKeyboardVisible = showCalculator,
     ) { clearFocus ->
+
+        BackHandler(enabled = voiceState.isActive) {
+            voiceState.cancel()
+        }
+
         // 1. Быстрый ввод и селектор типа в одном контейнере
         Column(
             modifier = Modifier.fillMaxWidth()
         ) {
             FastInputSection(
                 isExpanded = state.isFastInputExpanded,
-                onExpandedChange = { state.isFastInputExpanded = it },
+                onExpandedChange = { expanded ->
+                    if (!expanded) voiceState.cancel()
+                    state.isFastInputExpanded = expanded
+                },
+                inputText = state.fastInputText,
+                onInputTextChange = { state.fastInputText = it },
+                onVoiceClick = { voiceState.start(clearFocus) },
                 categories = categories,
                 defaultAccountId = state.effectiveDefaultAccountId,
                 onDraftParsed = state::applyFastInputDraft,
@@ -235,6 +286,7 @@ private fun QuickAddTransactionContent(
             onCalculatorFocusChanged = { focused ->
                 isCalculatorVisible = focused
                 if (focused) {
+                    voiceState.cancel()
                     state.isFastInputExpanded = false
                 }
             },

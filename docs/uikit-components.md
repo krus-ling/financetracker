@@ -67,7 +67,8 @@
   - свайп вниз переведён на `Modifier.draggable(Orientation.Vertical)` (`allowContentSheetDrag = false`) с синхронизацией затемнения окна (`FLAG_DIM_BEHIND` / `setDimAmount`) и высоты клавиатуры (`imeBottomPx`);
   - поддержка флага `hasUnsavedChanges` с диалогом подтверждения закрытия;
   - безопасный автофокус после завершения анимации открытия шторки;
-  - поддержка слота встроенной клавиатуры (`bottomKeyboardContent`, `isBottomKeyboardVisible`) с перехватом кнопки «Назад» и сохранением фокуса при переключении с системного IME.
+  - поддержка слота встроенной клавиатуры (`bottomKeyboardContent`, `isBottomKeyboardVisible`) с перехватом кнопки «Назад» и сохранением фокуса при переключении с системного IME;
+  - поддержка слота оверлея (`overlayContent`) поверх содержимого шторки без прокрутки с формой (используется для `VoiceInputOverlay`).
 
 ---
 
@@ -93,3 +94,9 @@
 ### 8. `state/` и `topbar/` — Пустые состояния и верхние панели
 - **`AppEmptyStateCard.kt`** (`state/`): универсальная карточка пустого состояния поверх `AppCircleIcon` (настраиваемый `iconSize`, опциональная обводка `showBorder` и опциональная кнопка действия `AppSecondaryButton`).
 - **`CollapsibleTopBar.kt`**, **`CollapsibleTopBarState.kt`**, **`CollapsibleTopBarScrollConnection.kt`** (`topbar/`): 3-состоящая верхняя панель в стиле Samsung One UI (компактная → раскрытая → плавающая кнопка «Назад») с дефёррингом анимации в Layout/Draw-фазы (`Modifier.layout`, `Modifier.graphicsLayer`, `Modifier.drawBehind`) и неблокирующей пружиной прокрутки.
+
+---
+
+### 9. `voice/` — Минималистичный голосовой ввод
+- **`VoiceInputModels.kt`**: иммутабельные модели `VoiceInputUiState`, `VoiceParsedChip` и `VoiceChipKind` без привязки к Android-сервисам.
+- **`VoiceInputOverlay.kt`**, **`VoiceControlPill.kt`**, **`VoiceTranscriptBubble.kt`**: парящая панель голосового ввода с градиентным затемнением фона (тап отменяет запись), 11-полосным симметричным `Canvas`-эквалайзером и двойным ореолом микрофона в Draw-фазе, всплывающим облачком расшифровки (подсветка последнего слова, курсор в `drawBehind`, многострочный `FlowRow` живых чипов) и спокойным состоянием отсутствия доступа к микрофону.

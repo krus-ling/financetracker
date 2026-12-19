@@ -158,7 +158,13 @@ fun AmountInputField(
                 isError = true
             )
         isError -> CalculatorInlineBadge(
-            text = stringResource(R.string.calculator_error_must_be_positive),
+            text = stringResource(
+                if (value.isBlank()) {
+                    R.string.calculator_error_empty
+                } else {
+                    R.string.calculator_error_must_be_positive
+                }
+            ),
             isError = true,
         )
         expressionResult is AmountExpressionResult.Success && expressionResult.hasOperator ->
