@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -63,8 +64,11 @@ fun AnalyticsPeriodCard(
     modifier: Modifier = Modifier,
     canNavigateForward: Boolean = true,
     onCustomRangeClick: (() -> Unit)? = null,
+    temporaryFocusTitle: String? = null,
+    onClearTemporaryFocus: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
+    val hasTemporaryFocus = temporaryFocusTitle != null
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -123,9 +127,30 @@ fun AnalyticsPeriodCard(
                     icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                     description = stringResource(R.string.analytics_period_prev_cd),
                     onClick = onPreviousClick,
+                    enabled = !hasTemporaryFocus,
                 )
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    if (selectedPeriod == AnalyticsPeriodType.CUSTOM && onCustomRangeClick != null) {
+                    if (temporaryFocusTitle != null) {
+                        Surface(
+                            onClick = { onClearTemporaryFocus?.invoke() },
+                            shape = CircleShape,
+                            color = colors.primaryContainer,
+                            contentColor = colors.onPrimaryContainer,
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                PeriodTitle(temporaryFocusTitle)
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = stringResource(R.string.analytics_dynamics_clear_focus_cd),
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
+                    } else if (selectedPeriod == AnalyticsPeriodType.CUSTOM && onCustomRangeClick != null) {
                         Surface(
                             onClick = onCustomRangeClick,
                             shape = CircleShape,
@@ -153,7 +178,7 @@ fun AnalyticsPeriodCard(
                     icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     description = stringResource(R.string.analytics_period_next_cd),
                     onClick = onNextClick,
-                    enabled = canNavigateForward,
+                    enabled = canNavigateForward && !hasTemporaryFocus,
                 )
             }
         }
@@ -211,6 +236,26 @@ private fun AnalyticsPeriodMonthDarkPreview() {
 @Composable
 private fun AnalyticsPeriodCustomPreview() {
     AnalyticsPeriodPreview(darkTheme = false, period = AnalyticsPeriodType.CUSTOM)
+}
+
+@Preview(name = "Временный фокус — светлая", widthDp = 360)
+@Composable
+private fun AnalyticsPeriodTempFocusPreview() {
+    FinancetrackerTheme(darkTheme = false) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            AnalyticsPeriodCard(
+                selectedPeriod = AnalyticsPeriodType.MONTH,
+                periodTitle = "Декабрь 2026",
+                onPeriodSelected = {},
+                onPreviousClick = {},
+                onNextClick = {},
+                modifier = Modifier.padding(16.dp),
+                canNavigateForward = false,
+                temporaryFocusTitle = "21 декабря",
+                onClearTemporaryFocus = {},
+            )
+        }
+    }
 }
 
 @Composable

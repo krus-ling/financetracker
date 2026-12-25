@@ -504,7 +504,7 @@ fun CategoryChartHelpSheet(onDismiss: () -> Unit) {
 
 /** Сгруппированная карточка строк внутри шторки деталей. */
 @Composable
-private fun SheetGroupCard(
+internal fun SheetGroupCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -521,7 +521,7 @@ private fun SheetGroupCard(
 
 /** Тонкий разделитель между строками внутри [SheetGroupCard]. */
 @Composable
-private fun SheetRowDivider() {
+internal fun SheetRowDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(horizontal = 16.dp),
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
@@ -584,7 +584,7 @@ private fun PeriodOptionRow(
 
 /** Строка данных с подписью под заголовком и правым выравниванием значения. */
 @Composable
-private fun SheetMetricRow(
+internal fun SheetMetricRow(
     title: String,
     value: String,
     subtitle: String? = null,
@@ -616,7 +616,7 @@ private fun SheetMetricRow(
 
 /** Заголовок раздела внутри шторки деталей. */
 @Composable
-private fun SheetSectionLabel(title: String) {
+internal fun SheetSectionLabel(title: String) {
     Text(
         text = title,
         modifier = Modifier.padding(horizontal = 4.dp),

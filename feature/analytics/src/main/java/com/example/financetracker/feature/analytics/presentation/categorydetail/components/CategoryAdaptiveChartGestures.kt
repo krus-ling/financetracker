@@ -19,7 +19,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.example.financetracker.feature.analytics.domain.CategoryChartScale
-import com.example.financetracker.feature.analytics.domain.ChartWindowData
+import com.example.financetracker.feature.analytics.domain.ChartWindowBounds
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -39,7 +39,7 @@ internal class ChartDragMotion {
     var frame by mutableStateOf<ChartDragFrame?>(null)
 
     /** Компенсирует сдвиг ключей при обновлении окна, чтобы столбцы продолжали движение плавно. */
-    fun slotsFor(window: ChartWindowData): Float {
+    fun slotsFor(window: ChartWindowBounds): Float {
         val active = frame ?: return 0f
         if (window.scale != active.scale ||
             (window.windowEndKey != active.startEndKey && window.windowEndKey != active.targetEndKey)
@@ -49,7 +49,7 @@ internal class ChartDragMotion {
     }
 
     /** Убирает завершённое смещение, когда получено новое окно или изменился масштаб. */
-    fun clearIfArrived(window: ChartWindowData) {
+    fun clearIfArrived(window: ChartWindowBounds) {
         val active = frame ?: return
         if (window.scale != active.scale ||
             (window.windowEndKey != active.startEndKey && window.windowEndKey != active.targetEndKey) ||
@@ -60,7 +60,7 @@ internal class ChartDragMotion {
     }
 
     /** Проверяет, ожидается ли окно, запрошенное предыдущим свайпом. */
-    fun isWaitingForWindow(window: ChartWindowData): Boolean {
+    fun isWaitingForWindow(window: ChartWindowBounds): Boolean {
         val active = frame ?: return false
         return active.scale == window.scale && window.windowEndKey == active.startEndKey &&
             active.targetEndKey != active.startEndKey
@@ -69,7 +69,7 @@ internal class ChartDragMotion {
 
 /** Сохраняет движение между обновлениями окна и сбрасывает смещение при смене масштаба. */
 @Composable
-internal fun rememberChartDragMotion(window: ChartWindowData): ChartDragMotion {
+internal fun rememberChartDragMotion(window: ChartWindowBounds): ChartDragMotion {
     val motion = remember { ChartDragMotion() }
     SideEffect { motion.clearIfArrived(window) }
     return motion
@@ -81,7 +81,7 @@ internal fun rememberChartDragMotion(window: ChartWindowData): ChartDragMotion {
  */
 @Composable
 internal fun Modifier.chartGestures(
-    window: ChartWindowData,
+    window: ChartWindowBounds,
     motion: ChartDragMotion,
     onPan: (Int) -> Unit,
     onZoom: (CategoryChartScale, Float) -> Unit,
@@ -97,7 +97,7 @@ internal fun Modifier.chartGestures(
         try {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                var origin: ChartWindowData? = null
+                var origin: ChartWindowBounds? = null
                 var offsetSlots = 0f
                 var pinchStartDistance: Float? = null
                 var pinchAnchor = 0.5f

@@ -409,4 +409,91 @@ class AnalyticsViewModelTest {
                 cancelAndIgnoreRemainingEvents()
             }
         }
+
+    /**
+     * Проверяет синхронизацию вкладки «Динамика» (Вариант A):
+     * - тап в «родном» масштабе (`MONTH/MONTHS`) меняет период `AnalyticsPeriodCard` без сдвига окна;
+     * - тап в «неродном» масштабе (`DAYS` внутри `MONTH`) включает временный фокус и пересчитывает `AnalyticsSummaryCard`;
+     * - `clearDynamicsFocus()` возвращает базовый период;
+     * - `jumpToDynamicsPeak()` и `clearDynamicsFocus()` выполняют точный round-trip.
+     */
+    @Test
+    fun dynamics_optionASyncNativeTapTempFocusAndPeakRoundTrip() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            categoryRepository.setCategories(
+                listOf(Category("food", "Продукты", CategoryType.EXPENSE, "ic_food")),
+            )
+            transactionRepository.setTransactions(
+                listOf(
+                    Transaction("1", Money.ofMajor(10_000), TransactionType.INCOME, "salary", dateTime = millisAt(LocalDate.of(2026, 4, 5))),
+                    Transaction("2", Money.ofMajor(4_000), TransactionType.EXPENSE, "food", dateTime = millisAt(LocalDate.of(2026, 4, 12))),
+                    Transaction("3", Money.ofMajor(20_000), TransactionType.INCOME, "salary", dateTime = millisAt(LocalDate.of(2026, 5, 2))),
+                    Transaction("4", Money.ofMajor(7_500), TransactionType.EXPENSE, "food", dateTime = millisAt(LocalDate.of(2026, 5, 10))),
+                    Transaction("5", Money.ofMajor(1_500), TransactionType.EXPENSE, "food", dateTime = millisAt(LocalDate.of(2026, 5, 11))),
+                ),
+            )
+
+            val viewModel = createViewModel()
+            viewModel.uiState.test {
+                awaitItem()
+                advanceUntilIdle()
+
+                viewModel.selectTab(AnalyticsTab.DYNAMICS)
+                advanceUntilIdle()
+
+                val initialDyn = expectMostRecentItem()
+                assertEquals(1, transactionRepository.rangeRequestCount)
+                val initialWindowEnd = initialDyn.dynamics!!.window.windowEndKey
+                assertFalse(initialDyn.dynamics.hasTemporaryFocus)
+                assertEquals(Money.ofMajor(20_000), initialDyn.incomeTotal)
+                assertEquals(Money.ofMajor(9_000), initialDyn.expenseTotal)
+
+                // Родной тап по апрелю (initialWindowEnd - 1) меняет период, не сдвигая окно
+                viewModel.toggleDynamicsBucket(initialWindowEnd - 1)
+                advanceUntilIdle()
+                val aprilDyn = expectMostRecentItem()
+                assertEquals(LocalDate.of(2026, 4, 1), aprilDyn.periodStartDate)
+                assertEquals(LocalDate.of(2026, 4, 30), aprilDyn.periodEndDate)
+                assertEquals(initialWindowEnd, aprilDyn.dynamics!!.window.windowEndKey)
+                assertFalse(aprilDyn.dynamics.hasTemporaryFocus)
+                assertEquals(Money.ofMajor(10_000), aprilDyn.incomeTotal)
+
+                // Переключаемся на май и переходим к пику расходов (10 мая)
+                viewModel.toggleDynamicsBucket(initialWindowEnd)
+                advanceUntilIdle()
+                viewModel.jumpToDynamicsPeak()
+                advanceUntilIdle()
+
+                val peakDyn = expectMostRecentItem()
+                assertTrue(peakDyn.dynamics!!.hasTemporaryFocus)
+                assertEquals(LocalDate.of(2026, 5, 10), peakDyn.dynamics.activeScopeStart)
+                assertEquals(Money.ZERO, peakDyn.incomeTotal)
+                assertEquals(Money.ofMajor(7_500), peakDyn.expenseTotal)
+                assertEquals(Money.ofMajor(-7_500), peakDyn.balanceTotal)
+                assertEquals(BalanceTone.NEGATIVE, peakDyn.balanceTone)
+
+                // Сброс фокуса возвращает масштаб месяцев и май
+                viewModel.clearDynamicsFocus()
+                advanceUntilIdle()
+
+                val restoredDyn = expectMostRecentItem()
+                assertFalse(restoredDyn.dynamics!!.hasTemporaryFocus)
+                assertEquals(LocalDate.of(2026, 5, 1), restoredDyn.periodStartDate)
+                assertEquals(Money.ofMajor(20_000), restoredDyn.incomeTotal)
+                assertEquals(Money.ofMajor(9_000), restoredDyn.expenseTotal)
+
+                // Смена типа периода на WEEK возвращает к родному масштабу WEEKS
+                viewModel.selectPeriodType(AnalyticsPeriodType.WEEK)
+                advanceUntilIdle()
+                val weekDyn = expectMostRecentItem()
+                assertFalse(weekDyn.dynamics!!.hasTemporaryFocus)
+                assertEquals(
+                    com.example.financetracker.feature.analytics.domain.CategoryChartScale.WEEKS,
+                    weekDyn.dynamics.window.scale,
+                )
+                assertEquals(1, transactionRepository.rangeRequestCount)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
 }
