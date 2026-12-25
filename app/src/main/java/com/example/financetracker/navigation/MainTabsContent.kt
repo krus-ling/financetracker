@@ -98,6 +98,7 @@ internal fun MainTabsContent(
     analyticsContent: @Composable (
         contentPadding: PaddingValues,
         isBalanceHidden: Boolean,
+        isAnalyticsBackEnabled: Boolean,
         onOpenMonthlyLimits: () -> Unit,
         onOpenCategoryDetail: OnOpenCategoryDetail,
     ) -> Unit,
@@ -182,6 +183,7 @@ internal fun MainTabsContent(
                     1 -> analyticsContent(
                         innerPadding,
                         homeUiState.isBalanceHidden,
+                        isBackHandlerEnabled && currentTab == NavTab.ANALYTICS,
                         onOpenMonthlyLimits,
                         onOpenCategoryDetail,
                     )

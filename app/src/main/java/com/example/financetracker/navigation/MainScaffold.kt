@@ -110,10 +110,11 @@ fun MainScaffold(
         onClearError = {
             homeViewModel.clearError()
         },
-        analyticsContent = { padding, isBalanceHidden, onOpenMonthlyLimits, onOpenCategoryDetail ->
+        analyticsContent = { padding, isBalanceHidden, isAnalyticsBackEnabled, onOpenMonthlyLimits, onOpenCategoryDetail ->
             AnalyticsScreen(
                 contentPadding = padding,
                 isBalanceHidden = isBalanceHidden,
+                isBackHandlerEnabled = isAnalyticsBackEnabled,
                 listState = analyticsListState,
                 onOpenMonthlyLimits = onOpenMonthlyLimits,
                 onOpenCategoryDetail = onOpenCategoryDetail
@@ -150,9 +151,10 @@ internal fun MainScaffoldContent(
     analyticsContent: @Composable (
         contentPadding: PaddingValues,
         isBalanceHidden: Boolean,
+        isAnalyticsBackEnabled: Boolean,
         onOpenMonthlyLimits: () -> Unit,
         onOpenCategoryDetail: OnOpenCategoryDetail,
-    ) -> Unit = { padding, isBalanceHidden, _, _ ->
+    ) -> Unit = { padding, isBalanceHidden, _, _, _ ->
         AnalyticsScreenContent(
             uiState = AnalyticsUiState(
                 periodStartDate = LocalDate.of(2026, 5, 1),

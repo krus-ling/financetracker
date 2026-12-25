@@ -51,9 +51,7 @@
     <string name="analytics_limits_alert_single">%1$s: лимит превышен на %2$s</string>
     <string name="analytics_limits_alert_multiple">%1$s: лимит превышен на %2$s (+ ещё %3$d)</string>
 
-    <!-- Динамика и пустые состояния -->
-    <string name="analytics_dynamics_title">Раздел «Динамика» в разработке</string>
-    <string name="analytics_dynamics_description">Скоро здесь появится интерактивный график расходов и доходов по дням и месяцам с масштабированием.</string>
+    <!-- Пустые состояния -->
     <string name="analytics_empty_expense_title">За этот период нет расходов</string>
     <string name="analytics_empty_expense_description">Выберите другой период, чтобы посмотреть расходы.</string>
     <string name="analytics_empty_income_title">За этот период нет доходов</string>
@@ -232,4 +230,50 @@
         <item quantity="many">%d выплат</item>
         <item quantity="other">%d выплат</item>
     </plurals>
+
+    <!-- Вкладка «Динамика» -->
+    <string name="analytics_dynamics_mode_paired">Доходы / Расходы</string>
+    <string name="analytics_dynamics_mode_net">Разница</string>
+    <string name="analytics_dynamics_scale_days">По дням</string>
+    <string name="analytics_dynamics_scale_weeks">По неделям</string>
+    <string name="analytics_dynamics_scale_months">По месяцам</string>
+    <string name="analytics_dynamics_scale_years">По годам</string>
+    <string name="analytics_dynamics_scale_select_cd">Выбрать масштаб графика</string>
+    <string name="analytics_dynamics_legend_income">Доходы</string>
+    <string name="analytics_dynamics_legend_expense">Расходы</string>
+    <string name="analytics_dynamics_legend_surplus">В плюсе</string>
+    <string name="analytics_dynamics_legend_deficit">В минусе</string>
+    <string name="analytics_dynamics_clear_focus_cd">Сбросить выбор периода</string>
+    <string name="analytics_dynamics_bucket_cd">%1$s: доходы %2$s, расходы %3$s, разница %4$s</string>
+
+    <string name="analytics_dynamics_summary_title">Итоги</string>
+    <string name="analytics_dynamics_savings_pill">%1$d%% от дохода</string>
+    <string name="analytics_dynamics_deficit_pill">Дефицит</string>
+    <string name="analytics_dynamics_saved_subtitle">Сэкономлено %1$s</string>
+    <string name="analytics_dynamics_deficit_subtitle">Расходы превысили доходы %1$s</string>
+    <string name="analytics_dynamics_empty_subtitle">Нет операций %1$s</string>
+    <string name="analytics_dynamics_spent_percent">Потрачено %1$d%%</string>
+    <string name="analytics_dynamics_saved_percent">Осталось %1$d%%</string>
+    <string name="analytics_dynamics_spent_amount">Потрачено %1$s</string>
+    <string name="analytics_dynamics_saved_amount">Осталось %1$s</string>
+    <string name="analytics_dynamics_income_caption">Доход %1$s</string>
+    <string name="analytics_dynamics_expense_caption">Расход %1$s</string>
+    <string name="analytics_dynamics_avg_daily">В среднем в день</string>
+    <string name="analytics_dynamics_for_this_day">За этот день</string>
+    <string name="analytics_dynamics_peak_expense">Пик расходов</string>
+    <string name="analytics_dynamics_no_expenses">Нет расходов</string>
+
+    <string name="analytics_dynamics_comparison_title">Сравнение</string>
+    <string name="analytics_dynamics_movers_title">Главные изменения</string>
+    <string name="analytics_dynamics_mover_subtitle">%1$s · было %2$s</string>
+    <string name="analytics_dynamics_mover_new">новая</string>
+    <string name="analytics_dynamics_movers_empty">За этот период изменений нет</string>
+
+    <string name="analytics_dynamics_sheet_summary_title">Итоги · %1$s</string>
+    <string name="analytics_dynamics_sheet_saved">Сэкономлено</string>
+    <string name="analytics_dynamics_sheet_deficit">Дефицит</string>
+    <string name="analytics_dynamics_sheet_savings_share">Остаток от доходов</string>
+    <string name="analytics_dynamics_sheet_summary_note">Показывает, какая часть доходов осталась после всех расходов. Переводы между счетами не учитываются.</string>
+    <string name="analytics_dynamics_sheet_comparison_title">Сравнение %1$s</string>
+    <string name="analytics_dynamics_sheet_balance_label">Остаток · %1$s</string>
 </resources>

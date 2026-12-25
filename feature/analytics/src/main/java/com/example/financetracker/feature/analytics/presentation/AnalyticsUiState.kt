@@ -2,6 +2,12 @@ package com.example.financetracker.feature.analytics.presentation
 
 import androidx.compose.runtime.Immutable
 import com.example.financetracker.core.model.Money
+import com.example.financetracker.feature.analytics.domain.CategoryMover
+import com.example.financetracker.feature.analytics.domain.DynamicsChartMode
+import com.example.financetracker.feature.analytics.domain.DynamicsChartWindow
+import com.example.financetracker.feature.analytics.domain.DynamicsComparisonInsight
+import com.example.financetracker.feature.analytics.domain.DynamicsSummaryInsight
+import com.example.financetracker.feature.analytics.domain.InsightScopeKind
 import com.example.financetracker.feature.analytics.presentation.model.AnalyticsPeriodType
 import com.example.financetracker.feature.analytics.presentation.model.AnalyticsTab
 import com.example.financetracker.feature.analytics.presentation.model.BalanceTone
@@ -55,6 +61,36 @@ data class BudgetLimitProgress(
 )
 
 /**
+ * Полное состояние вкладки «Динамика» на экране аналитики.
+ *
+ * @property window Окно графика вместе с буфером прокрутки и осями Y.
+ * @property chartMode Активный режим графика (`PAIRED` или `NET`).
+ * @property highlightedBucketKey Ключ подсвеченного столбца: в «родном» масштабе соответствует активному периоду, в «неродном» — временному фокусу.
+ * @property hasTemporaryFocus `true`, когда выбран столбец в «неродном» масштабе (или в произвольном периоде), временно переопределяющий карточку периода и сводку.
+ * @property activeScopeStart Начало активного интервала для блоков «Итоги», «Сравнение» и «Главные изменения».
+ * @property activeScopeEnd Конец активного интервала включительно.
+ * @property activeScopeKind Календарный тип активного интервала.
+ * @property summary Сводка блока «Итоги».
+ * @property comparison Сравнение активного интервала с предыдущим сопоставимым периодом.
+ * @property topMovers Топ расходных категорий по абсолютному изменению суммы.
+ * @property today Текущая локальная дата (используется для относительных формулировок и ограничения будущего).
+ */
+@Immutable
+data class AnalyticsDynamicsUiState(
+    val window: DynamicsChartWindow,
+    val chartMode: DynamicsChartMode,
+    val highlightedBucketKey: Long?,
+    val hasTemporaryFocus: Boolean,
+    val activeScopeStart: LocalDate,
+    val activeScopeEnd: LocalDate,
+    val activeScopeKind: InsightScopeKind,
+    val summary: DynamicsSummaryInsight,
+    val comparison: DynamicsComparisonInsight,
+    val topMovers: List<CategoryMover>,
+    val today: LocalDate,
+)
+
+/**
  * Полное состояние экрана аналитики (без привязки к Android-ресурсам и `Context`).
  *
  * @property periodType Выбранный тип периода (Неделя, Месяц, Год, Произвольный).
@@ -62,14 +98,15 @@ data class BudgetLimitProgress(
  * @property periodEndDate Последний день периода (включительно).
  * @property selectedTab Активная вкладка (`Расходы` / `Доходы` / `Динамика`).
  * @property selectedSegmentId Выделенный сектор кольца (`categoryId`) или `null`, если ничего не выделено.
- * @property incomeTotal Сумма доходов за период (переводы исключены).
- * @property expenseTotal Сумма расходов за период (переводы исключены).
+ * @property incomeTotal Сумма доходов за период (или за временный фокус на вкладке «Динамика»). Переводы исключены.
+ * @property expenseTotal Сумма расходов за период (или за временный фокус на вкладке «Динамика»). Переводы исключены.
  * @property balanceTotal Разница `incomeTotal - expenseTotal`.
  * @property balanceTone Визуальный тон разницы (положительный, отрицательный или нейтральный ноль).
  * @property activeTabTotal Общая сумма по активной вкладке (`Расходы` или `Доходы`).
  * @property categorySlices Разбивка активной вкладки по категориям, отсортированная по убыванию суммы.
  * @property budgetLimits Прогресс по месячным лимитам расходов, отсортированный по убыванию [BudgetLimitProgress.progress].
  * @property showBudgetLimitsSection `true`, если текущие фильтры допускают показ секции лимитов (`Расходы` + `Месяц`).
+ * @property dynamics Состояние вкладки «Динамика» (`null`, когда активна другая вкладка).
  * @property isLoading `true` до первого прихода данных из репозиториев.
  * @property canNavigateForward `true`, если разрешён сдвиг периода вперёд (период заканчивается строго до сегодня).
  */
@@ -88,6 +125,7 @@ data class AnalyticsUiState(
     val categorySlices: List<CategoryAnalyticsSlice> = emptyList(),
     val budgetLimits: List<BudgetLimitProgress> = emptyList(),
     val showBudgetLimitsSection: Boolean = true,
+    val dynamics: AnalyticsDynamicsUiState? = null,
     val isLoading: Boolean = true,
     val canNavigateForward: Boolean = false
 )

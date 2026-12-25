@@ -81,16 +81,24 @@ data class ChartBucket(
  * @property yAxisTop Потолок вертикальной оси Y (всегда делится на 4 для 5 ровных сетчатых линий).
  * @property showLimitLine Флаг отображения горизонтальной линии месячного лимита бюджета.
  */
+/** Общие границы видимого и исторического окна для жестов прокрутки и масштабирования графиков. */
+interface ChartWindowBounds {
+    val scale: CategoryChartScale
+    val windowEndKey: Long
+    val oldestEndKey: Long
+    val newestEndKey: Long
+}
+
 data class ChartWindowData(
-    val scale: CategoryChartScale,
+    override val scale: CategoryChartScale,
     val windowStartKey: Long,
-    val windowEndKey: Long,
-    val oldestEndKey: Long,
-    val newestEndKey: Long,
+    override val windowEndKey: Long,
+    override val oldestEndKey: Long,
+    override val newestEndKey: Long,
     val buckets: List<ChartBucket>,
     val yAxisTop: Money,
     val showLimitLine: Boolean
-) {
+) : ChartWindowBounds {
     /** Можно ли скроллить график назад в прошлое. */
     val canPanPrev: Boolean get() = windowEndKey > oldestEndKey
 
@@ -486,7 +494,7 @@ internal object CategoryChartEngine {
     }
 
     /** Возвращает допустимые правые границы, включая случай истории короче окна. */
-    private fun windowEndBounds(
+    internal fun windowEndBounds(
         scale: CategoryChartScale,
         earliestDate: LocalDate,
         periodEnd: LocalDate,
@@ -497,7 +505,7 @@ internal object CategoryChartEngine {
     }
 
     /** Добавляет запас в копейках, округляя вверх и не выходя за диапазон Long. */
-    private fun withAxisHeadroom(amount: Money, extraPercent: Long): Long {
+    internal fun withAxisHeadroom(amount: Money, extraPercent: Long): Long {
         val minor = amount.minorUnits.coerceAtLeast(0)
         val extra = minor / 100 * extraPercent + (minor % 100 * extraPercent + 99) / 100
         return minor.coerceAtMost(Long.MAX_VALUE - extra) + extra
@@ -707,7 +715,7 @@ internal object CategoryChartEngine {
     }
 
     /** Округляет изменение до целого процента с насыщением при выходе за диапазон Int. */
-    private fun relativeChangePercent(diff: Money, previous: Money): Int =
+    internal fun relativeChangePercent(diff: Money, previous: Money): Int =
         diff.minorUnits.toBigDecimal()
             .movePointRight(2)
             .divide(previous.minorUnits.toBigDecimal(), 0, RoundingMode.HALF_UP)

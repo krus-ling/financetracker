@@ -1,5 +1,6 @@
 package com.example.financetracker.feature.analytics.presentation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,18 +41,35 @@ import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.components.state.AppEmptyStateCard
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.analytics.R
+import com.example.financetracker.feature.analytics.domain.CategoryChartEngine
+import com.example.financetracker.feature.analytics.domain.CategoryChartScale
+import com.example.financetracker.feature.analytics.domain.CategoryMover
+import com.example.financetracker.feature.analytics.domain.DynamicsChartBucket
+import com.example.financetracker.feature.analytics.domain.DynamicsChartMode
+import com.example.financetracker.feature.analytics.domain.DynamicsChartWindow
+import com.example.financetracker.feature.analytics.domain.DynamicsComparisonInsight
+import com.example.financetracker.feature.analytics.domain.DynamicsPeakMetric
+import com.example.financetracker.feature.analytics.domain.DynamicsSummaryInsight
+import com.example.financetracker.feature.analytics.domain.InsightScopeKind
 import com.example.financetracker.feature.analytics.presentation.components.AnalyticsBudgetLimitsSection
 import com.example.financetracker.feature.analytics.presentation.components.AnalyticsCategoryBreakdownCard
 import com.example.financetracker.feature.analytics.presentation.components.AnalyticsDonutChartCard
-import com.example.financetracker.feature.analytics.presentation.components.AnalyticsDynamicsPlaceholderCard
 import com.example.financetracker.feature.analytics.presentation.components.AnalyticsEmptyPeriodCard
 import com.example.financetracker.feature.analytics.presentation.components.AnalyticsPeriodCard
 import com.example.financetracker.feature.analytics.presentation.components.AnalyticsSummaryCard
 import com.example.financetracker.feature.analytics.presentation.components.AnalyticsTabSelector
+import com.example.financetracker.feature.analytics.presentation.dynamics.AnalyticsDynamicsChartCard
+import com.example.financetracker.feature.analytics.presentation.dynamics.AnalyticsDynamicsComparisonCard
+import com.example.financetracker.feature.analytics.presentation.dynamics.AnalyticsDynamicsMoversCard
+import com.example.financetracker.feature.analytics.presentation.dynamics.AnalyticsDynamicsSummaryCard
+import com.example.financetracker.feature.analytics.presentation.dynamics.DynamicsComparisonSheet
+import com.example.financetracker.feature.analytics.presentation.dynamics.DynamicsSummarySheet
+import com.example.financetracker.feature.analytics.presentation.dynamics.formatDynamicsScopeTitle
 import com.example.financetracker.feature.analytics.presentation.model.AnalyticsPeriodType
 import com.example.financetracker.feature.analytics.presentation.model.AnalyticsTab
 import com.example.financetracker.feature.analytics.presentation.model.BalanceTone
 import com.example.financetracker.feature.analytics.presentation.model.BudgetLimitStatus
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import java.time.Instant
 import java.time.LocalDate
@@ -75,6 +94,7 @@ fun AnalyticsScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     isBalanceHidden: Boolean = false,
+    isBackHandlerEnabled: Boolean = true,
     listState: LazyListState = rememberLazyListState(),
     onOpenMonthlyLimits: () -> Unit = {},
     onOpenCategoryDetail: (
@@ -86,6 +106,14 @@ fun AnalyticsScreen(
     viewModel: AnalyticsViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    BackHandler(
+        enabled = isBackHandlerEnabled &&
+            uiState.selectedTab == AnalyticsTab.DYNAMICS &&
+            uiState.dynamics?.hasTemporaryFocus == true,
+    ) {
+        viewModel.clearDynamicsFocus()
+    }
 
     AnalyticsScreenContent(
         uiState = uiState,
@@ -101,8 +129,17 @@ fun AnalyticsScreen(
         onSegmentClick = viewModel::selectSegment,
         onOpenMonthlyLimits = onOpenMonthlyLimits,
         onOpenCategoryDetail = onOpenCategoryDetail,
+        onDynamicsModeSelected = viewModel::selectDynamicsChartMode,
+        onDynamicsScaleSelected = viewModel::selectDynamicsScale,
+        onDynamicsZoom = viewModel::zoomDynamicsChart,
+        onDynamicsPan = viewModel::panDynamicsChart,
+        onDynamicsBucketToggle = viewModel::toggleDynamicsBucket,
+        onDynamicsClearFocus = viewModel::clearDynamicsFocus,
+        onDynamicsPeakClick = viewModel::jumpToDynamicsPeak,
     )
 }
+
+private enum class DynamicsSheetKind { SUMMARY, COMPARISON }
 
 /**
  * Stateless-контент экрана аналитики.
@@ -144,10 +181,20 @@ fun AnalyticsScreenContent(
         startDate: LocalDate,
         endDate: LocalDate,
     ) -> Unit = { _, _, _, _ -> },
+    onDynamicsModeSelected: (DynamicsChartMode) -> Unit = {},
+    onDynamicsScaleSelected: (CategoryChartScale) -> Unit = {},
+    onDynamicsZoom: (CategoryChartScale, Float) -> Unit = { _, _ -> },
+    onDynamicsPan: (Int) -> Unit = {},
+    onDynamicsBucketToggle: (Long) -> Unit = {},
+    onDynamicsClearFocus: () -> Unit = {},
+    onDynamicsPeakClick: () -> Unit = {},
 ) {
     var showDateRangePicker by rememberSaveable { mutableStateOf(false) }
+    var activeDynamicsSheet by rememberSaveable { mutableStateOf<DynamicsSheetKind?>(null) }
+    val coroutineScope = rememberCoroutineScope()
 
     val yearText = stringResource(R.string.analytics_period_year_format, uiState.periodStartDate.year)
+    val detailYearFormat = stringResource(R.string.analytics_detail_year_format)
     val periodTitle = remember(uiState.periodType, uiState.periodStartDate, uiState.periodEndDate, yearText) {
         formatPeriodTitle(
             type = uiState.periodType,
@@ -155,6 +202,26 @@ fun AnalyticsScreenContent(
             endDate = uiState.periodEndDate,
             yearText = yearText,
         )
+    }
+    val dynamics = uiState.dynamics
+    val temporaryFocusTitle = if (uiState.selectedTab == AnalyticsTab.DYNAMICS && dynamics?.hasTemporaryFocus == true) {
+        remember(
+            dynamics.activeScopeStart,
+            dynamics.activeScopeEnd,
+            dynamics.activeScopeKind,
+            dynamics.today,
+            detailYearFormat,
+        ) {
+            formatDynamicsScopeTitle(
+                start = dynamics.activeScopeStart,
+                end = dynamics.activeScopeEnd,
+                kind = dynamics.activeScopeKind,
+                maxDate = dynamics.today,
+                yearFormat = detailYearFormat,
+            )
+        }
+    } else {
+        null
     }
     val summaryUi = uiState.toSummaryUi(isBalanceHidden)
     val donutSegments = uiState.toDonutSegments(isBalanceHidden)
@@ -223,6 +290,8 @@ fun AnalyticsScreenContent(
                 onNextClick = onNextPeriod,
                 canNavigateForward = uiState.canNavigateForward,
                 onCustomRangeClick = { showDateRangePicker = true },
+                temporaryFocusTitle = temporaryFocusTitle,
+                onClearTemporaryFocus = onDynamicsClearFocus,
             )
         }
 
@@ -236,8 +305,74 @@ fun AnalyticsScreenContent(
         when (uiState.selectedTab) {
 
             AnalyticsTab.DYNAMICS -> {
-                item(key = "dynamics", contentType = "dynamics") {
-                    AnalyticsDynamicsPlaceholderCard()
+                item(key = "summary", contentType = "summary") {
+                    AnalyticsSummaryCard(summary = summaryUi)
+                }
+
+                if (dynamics != null) {
+                    item(key = "dynamics_chart", contentType = "dynamics_chart") {
+                        AnalyticsDynamicsChartCard(
+                            window = dynamics.window,
+                            highlightedBucketKey = dynamics.highlightedBucketKey,
+                            hasTemporaryFocus = dynamics.hasTemporaryFocus,
+                            maxDate = dynamics.today,
+                            isBalanceHidden = isBalanceHidden,
+                            onModeSelected = onDynamicsModeSelected,
+                            onScaleSelected = onDynamicsScaleSelected,
+                            onZoom = onDynamicsZoom,
+                            onPan = onDynamicsPan,
+                            onBucketClick = onDynamicsBucketToggle,
+                            onClearFocus = onDynamicsClearFocus,
+                            onWindowTitleClick = { activeDynamicsSheet = DynamicsSheetKind.COMPARISON },
+                        )
+                    }
+
+                    item(key = "dynamics_summary", contentType = "dynamics_summary") {
+                        AnalyticsDynamicsSummaryCard(
+                            summary = dynamics.summary,
+                            hasTemporaryFocus = dynamics.hasTemporaryFocus,
+                            today = dynamics.today,
+                            isBalanceHidden = isBalanceHidden,
+                            onOpenSummarySheet = { activeDynamicsSheet = DynamicsSheetKind.SUMMARY },
+                            onPeakClick = {
+                                onDynamicsPeakClick()
+                                coroutineScope.launch { listState.animateScrollToItem(index = 1) }
+                            },
+                            onClearTemporaryFocus = onDynamicsClearFocus,
+                        )
+                    }
+
+                    item(key = "dynamics_comparison", contentType = "dynamics_comparison") {
+                        AnalyticsDynamicsComparisonCard(
+                            comparison = dynamics.comparison,
+                            today = dynamics.today,
+                            isBalanceHidden = isBalanceHidden,
+                            onClick = { activeDynamicsSheet = DynamicsSheetKind.COMPARISON },
+                        )
+                    }
+
+                    item(key = "dynamics_movers", contentType = "dynamics_movers") {
+                        val scopePeriodType = when (dynamics.activeScopeKind) {
+                            InsightScopeKind.WEEK -> AnalyticsPeriodType.WEEK
+                            InsightScopeKind.MONTH -> AnalyticsPeriodType.MONTH
+                            InsightScopeKind.YEAR -> AnalyticsPeriodType.YEAR
+                            InsightScopeKind.DAY, InsightScopeKind.CUSTOM -> AnalyticsPeriodType.CUSTOM
+                        }
+                        AnalyticsDynamicsMoversCard(
+                            movers = dynamics.topMovers,
+                            comparison = dynamics.comparison,
+                            today = dynamics.today,
+                            isBalanceHidden = isBalanceHidden,
+                            onMoverClick = { categoryId ->
+                                onOpenCategoryDetail(
+                                    categoryId,
+                                    scopePeriodType,
+                                    dynamics.activeScopeStart,
+                                    dynamics.activeScopeEnd,
+                                )
+                            },
+                        )
+                    }
                 }
             }
 
@@ -327,6 +462,23 @@ fun AnalyticsScreenContent(
             },
             onDismiss = { showDateRangePicker = false },
         )
+    }
+
+    if (uiState.selectedTab == AnalyticsTab.DYNAMICS && dynamics != null) {
+        when (activeDynamicsSheet) {
+            DynamicsSheetKind.SUMMARY -> DynamicsSummarySheet(
+                summary = dynamics.summary,
+                isBalanceHidden = isBalanceHidden,
+                onDismiss = { activeDynamicsSheet = null },
+            )
+            DynamicsSheetKind.COMPARISON -> DynamicsComparisonSheet(
+                comparison = dynamics.comparison,
+                today = dynamics.today,
+                isBalanceHidden = isBalanceHidden,
+                onDismiss = { activeDynamicsSheet = null },
+            )
+            null -> Unit
+        }
     }
 }
 
@@ -504,6 +656,119 @@ private fun AnalyticsScreenPreview(darkTheme: Boolean) {
             AnalyticsScreenContent(
                 uiState = sampleState,
                 contentPadding = PaddingValues(0.dp),
+            )
+        }
+    }
+}
+
+@Preview(name = "Динамика — светлая", widthDp = 360, heightDp = 1280, locale = "ru")
+@Composable
+private fun AnalyticsScreenDynamicsLightPreview() {
+    AnalyticsDynamicsScreenPreview(darkTheme = false)
+}
+
+@Preview(name = "Динамика — тёмная", widthDp = 360, heightDp = 1280, locale = "ru")
+@Composable
+private fun AnalyticsScreenDynamicsDarkPreview() {
+    AnalyticsDynamicsScreenPreview(darkTheme = true)
+}
+
+@Composable
+private fun AnalyticsDynamicsScreenPreview(darkTheme: Boolean) {
+    val today = LocalDate.of(2026, 12, 25)
+    val scale = CategoryChartScale.MONTHS
+    val newest = CategoryChartEngine.bucketKey(today, scale)
+    val first = newest - scale.visibleCount + 1
+    val pairs = listOf(
+        180_000L to 120_000L,
+        195_000L to 145_000L,
+        160_000L to 185_000L,
+        210_000L to 110_000L,
+        202_000L to 112_400L,
+        249_262L to 86_997L,
+    )
+    val window = DynamicsChartWindow(
+        scale = scale,
+        mode = DynamicsChartMode.PAIRED,
+        windowStartKey = first,
+        windowEndKey = newest,
+        oldestEndKey = newest - 2,
+        newestEndKey = newest,
+        buckets = (first..newest).mapIndexed { idx, key ->
+            val (inc, exp) = pairs[idx]
+            DynamicsChartBucket(
+                key = key,
+                startDate = CategoryChartEngine.bucketStart(key, scale),
+                endDate = CategoryChartEngine.bucketEnd(key, scale, today),
+                income = Money.ofMajor(inc),
+                expense = Money.ofMajor(exp),
+                isInVisibleWindow = true,
+            )
+        },
+        yAxisTop = Money.ofMajor(280_000L),
+        yAxisHalfRange = Money.ofMajor(180_000L),
+    )
+    val sampleDynamics = AnalyticsDynamicsUiState(
+        window = window,
+        chartMode = DynamicsChartMode.PAIRED,
+        highlightedBucketKey = newest,
+        hasTemporaryFocus = false,
+        activeScopeStart = LocalDate.of(2026, 12, 1),
+        activeScopeEnd = today,
+        activeScopeKind = InsightScopeKind.MONTH,
+        summary = DynamicsSummaryInsight(
+            scopeStart = LocalDate.of(2026, 12, 1),
+            scopeEnd = today,
+            scopeKind = InsightScopeKind.MONTH,
+            income = Money.ofMajor(249_262),
+            expense = Money.ofMajor(86_997),
+            net = Money.ofMajor(162_265),
+            savingsPercent = 65,
+            spentPercent = 35,
+            daysCount = 25,
+            averageDailyExpense = Money.ofMajor(3_480),
+            peakExpense = DynamicsPeakMetric.PeakDay(LocalDate.of(2026, 12, 5), Money.ofMajor(31_450)),
+        ),
+        comparison = DynamicsComparisonInsight(
+            currentStart = LocalDate.of(2026, 12, 1),
+            currentEnd = today,
+            prevStart = LocalDate.of(2026, 11, 1),
+            prevEnd = LocalDate.of(2026, 11, 30),
+            scopeKind = InsightScopeKind.MONTH,
+            currentIncome = Money.ofMajor(249_262),
+            previousIncome = Money.ofMajor(202_000),
+            incomeDiff = Money.ofMajor(47_262),
+            incomeDiffPercent = 23,
+            currentExpense = Money.ofMajor(86_997),
+            previousExpense = Money.ofMajor(112_400),
+            expenseDiff = Money.ofMajor(-25_403),
+            expenseDiffPercent = -23,
+            currentNet = Money.ofMajor(162_265),
+            previousNet = Money.ofMajor(89_600),
+            netDiff = Money.ofMajor(72_665),
+        ),
+        topMovers = listOf(
+            CategoryMover("groceries", "Продукты", "ic_category_groceries", Money.ofMajor(42_800), Money.ofMajor(28_300), Money.ofMajor(14_500), 51),
+            CategoryMover("cafe", "Кафе", "ic_category_cafe", Money.ofMajor(8_400), Money.ofMajor(19_600), Money.ofMajor(-11_200), -57),
+            CategoryMover("gifts", "Подарки", "ic_category_entertainment", Money.ofMajor(9_500), Money.ZERO, Money.ofMajor(9_500), null),
+        ),
+        today = today,
+    )
+    FinancetrackerTheme(darkTheme = darkTheme) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            AnalyticsScreenContent(
+                uiState = AnalyticsUiState(
+                    periodType = AnalyticsPeriodType.MONTH,
+                    periodStartDate = LocalDate.of(2026, 12, 1),
+                    periodEndDate = LocalDate.of(2026, 12, 31),
+                    selectedTab = AnalyticsTab.DYNAMICS,
+                    incomeTotal = Money.ofMajor(249_262),
+                    expenseTotal = Money.ofMajor(86_997),
+                    balanceTotal = Money.ofMajor(162_265),
+                    balanceTone = BalanceTone.POSITIVE,
+                    dynamics = sampleDynamics,
+                    isLoading = false,
+                ),
             )
         }
     }
