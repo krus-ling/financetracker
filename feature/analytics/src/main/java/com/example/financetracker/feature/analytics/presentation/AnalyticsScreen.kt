@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Savings
@@ -73,6 +75,7 @@ fun AnalyticsScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     isBalanceHidden: Boolean = false,
+    listState: LazyListState = rememberLazyListState(),
     onOpenMonthlyLimits: () -> Unit = {},
     onOpenCategoryDetail: (
         categoryId: String,
@@ -89,6 +92,7 @@ fun AnalyticsScreen(
         modifier = modifier,
         isBalanceHidden = isBalanceHidden,
         contentPadding = contentPadding,
+        listState = listState,
         onPeriodSelected = viewModel::selectPeriodType,
         onPreviousPeriod = viewModel::navigatePreviousPeriod,
         onNextPeriod = viewModel::navigateNextPeriod,
@@ -126,6 +130,7 @@ fun AnalyticsScreenContent(
     modifier: Modifier = Modifier,
     isBalanceHidden: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    listState: LazyListState = rememberLazyListState(),
     onPeriodSelected: (AnalyticsPeriodType) -> Unit = {},
     onPreviousPeriod: () -> Unit = {},
     onNextPeriod: () -> Unit = {},
@@ -168,6 +173,7 @@ fun AnalyticsScreenContent(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
+        state = listState,
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
@@ -334,22 +340,25 @@ fun AnalyticsScreenContent(
  * @param initialEndDate Конечная дата периода по умолчанию.
  * @param onConfirm Вызывается при нажатии кнопки применения с выбранными датами `[start, end]`.
  * @param onDismiss Вызывается при закрытии или отмене диалога.
+ * @param today Последняя доступная дата.
  */
 @Composable
-private fun AnalyticsDateRangeDialog(
+internal fun AnalyticsDateRangeDialog(
     initialStartDate: LocalDate,
     initialEndDate: LocalDate,
     onConfirm: (LocalDate, LocalDate) -> Unit,
     onDismiss: () -> Unit,
+    today: LocalDate = LocalDate.now(),
 ) {
-    val today = remember { LocalDate.now() }
+    val startDate = minOf(initialStartDate, initialEndDate, today)
+    val endDate = minOf(maxOf(initialStartDate, initialEndDate), today)
     val maxUtcMillis = remember(today) {
         today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     }
     val pickerState = rememberDateRangePickerState(
-        initialSelectedStartDateMillis = initialStartDate
+        initialSelectedStartDateMillis = startDate
             .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-        initialSelectedEndDateMillis = initialEndDate
+        initialSelectedEndDateMillis = endDate
             .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
         selectableDates = remember(maxUtcMillis, today) {
             object : SelectableDates {

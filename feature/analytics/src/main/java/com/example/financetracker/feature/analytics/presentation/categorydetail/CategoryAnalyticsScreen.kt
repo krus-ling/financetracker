@@ -2,6 +2,7 @@ package com.example.financetracker.feature.analytics.presentation.categorydetail
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,14 +11,15 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -27,53 +29,71 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Category
-import com.example.financetracker.core.uikit.components.state.AppEmptyStateCard
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
+import com.example.financetracker.core.uikit.components.category.EditCategoryLimitSheet
+import com.example.financetracker.core.uikit.components.state.AppEmptyStateCard
 import com.example.financetracker.core.uikit.components.text.DateHeader
+import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBar
+import com.example.financetracker.core.uikit.components.topbar.CompactTopBarCollapseDistance
+import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeight
+import com.example.financetracker.core.uikit.components.topbar.rememberTopBarCollapseFraction
 import com.example.financetracker.core.uikit.components.transaction.TransactionListRow
 import com.example.financetracker.core.uikit.components.transaction.TransactionTrailingMode
 import com.example.financetracker.core.uikit.error.toMessage
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.analytics.R
+import com.example.financetracker.feature.analytics.domain.CategoryBottomInsight
+import com.example.financetracker.feature.analytics.domain.CategoryChartEngine
+import com.example.financetracker.feature.analytics.domain.CategoryChartScale
+import com.example.financetracker.feature.analytics.domain.InsightScopeKind
 import com.example.financetracker.feature.analytics.presentation.BudgetLimitProgress
+import com.example.financetracker.feature.analytics.presentation.categorydetail.components.CategoryAdaptiveChartCard
 import com.example.financetracker.feature.analytics.presentation.categorydetail.components.CategoryAnalyticsHeroCard
-import com.example.financetracker.feature.analytics.presentation.categorydetail.components.CategoryMonthlyLimitCard
-import com.example.financetracker.feature.analytics.presentation.categorydetail.components.CategorySixMonthsBarChartCard
-import com.example.financetracker.core.uikit.components.category.EditCategoryLimitSheet
+import com.example.financetracker.feature.analytics.presentation.categorydetail.components.CategoryAverageDetailsSheet
+import com.example.financetracker.feature.analytics.presentation.categorydetail.components.CategoryBudgetDetailsSheet
+import com.example.financetracker.feature.analytics.presentation.categorydetail.components.CategoryChartHelpSheet
+import com.example.financetracker.feature.analytics.presentation.categorydetail.components.CategoryChartWindowSheet
+import com.example.financetracker.feature.analytics.presentation.categorydetail.components.CategoryComparisonDetailsSheet
+import com.example.financetracker.feature.analytics.presentation.categorydetail.components.CategoryInsightsSection
+import com.example.financetracker.feature.analytics.presentation.categorydetail.components.CategoryPeriodPickerSheet
 import com.example.financetracker.feature.analytics.presentation.formatMoneyText
-import com.example.financetracker.feature.analytics.presentation.formatPeriodTitle
 import com.example.financetracker.feature.analytics.presentation.model.AnalyticsPeriodType
 import com.example.financetracker.feature.analytics.presentation.model.BudgetLimitStatus
 import com.example.financetracker.feature.analytics.presentation.toBudgetLimitItemUi
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
+import java.time.ZoneOffset
+
+/** Активная шторка детального экрана категории. */
+private enum class ActiveDetailSheet { PERIOD, BUDGET, EDIT_LIMIT, COMPARISON, AVERAGE, CHART_WINDOW, HELP }
 
 /**
  * Stateful-экран детальной аналитики категории, подключающий [CategoryAnalyticsViewModel] из Koin.
@@ -98,6 +118,7 @@ fun CategoryAnalyticsScreen(
     modifier: Modifier = Modifier,
     isBalanceHidden: Boolean = false,
     onTransactionClick: (Transaction) -> Unit = {},
+    onRegisterBackHandler: ((() -> Unit)?) -> Unit = {},
     viewModel: CategoryAnalyticsViewModel = koinViewModel(
         key = "$categoryId:$periodType:$periodStartDate:$periodEndDate",
         parameters = { parametersOf(categoryId, periodType, periodStartDate, periodEndDate) },
@@ -110,10 +131,19 @@ fun CategoryAnalyticsScreen(
         onBack = onBack,
         modifier = modifier,
         isBalanceHidden = isBalanceHidden,
-        onBarClick = viewModel::selectBar,
+        onSelectPeriodPreset = viewModel::selectPeriodPreset,
+        onSelectCustomPeriod = viewModel::selectCustomPeriod,
+        onSelectScale = viewModel::selectChartScale,
+        onZoom = viewModel::zoomChart,
+        onPan = viewModel::panChart,
+        onToggleBarFocus = viewModel::toggleBarFocus,
+        onClearFocus = viewModel::clearBarFocus,
+        onJumpToPeak = viewModel::jumpToPeak,
+        onJumpToPeriodEnd = viewModel::jumpToPeriodEnd,
         onUpdateBudgetLimit = viewModel::updateBudgetLimit,
         onClearError = viewModel::clearError,
         onTransactionClick = onTransactionClick,
+        onRegisterBackHandler = onRegisterBackHandler,
     )
 }
 
@@ -124,29 +154,69 @@ fun CategoryAnalyticsScreen(
  * @param onBack Колбэк возврата назад.
  * @param modifier Внешний [Modifier] для [Scaffold].
  * @param isBalanceHidden Признак скрытия денежных сумм.
- * @param onBarClick Колбэк выбора столбца 6-месячного графика.
+ * @param onSelectPeriodPreset Выбирает базовый период через пресет.
+ * @param onSelectCustomPeriod Выбирает диапазон дат из календаря.
+ * @param onSelectScale Переключает масштаб графика.
+ * @param onZoom Переключает масштаб щипком с горизонтальным якорем.
+ * @param onPan Сдвигает окно на указанное число столбцов.
+ * @param onToggleBarFocus Выбирает столбец или снимает фокус при повторном нажатии.
+ * @param onClearFocus Возвращает сводку к базовому периоду.
+ * @param onJumpToPeak Переводит график к дате или месяцу максимума.
+ * @param onJumpToPeriodEnd Возвращает окно к концу базового периода.
+ * @param today Текущая локальная дата для выбора и подписей периодов.
  * @param onUpdateBudgetLimit Колбэк сохранения или удаления (`null`) месячного лимита.
  * @param onClearError Колбэк сброса показанной ошибки.
  * @param onTransactionClick Колбэк нажатия на операцию.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoryAnalyticsScreenContent(
     uiState: CategoryAnalyticsUiState,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     isBalanceHidden: Boolean = false,
-    onBarClick: (Int) -> Unit = {},
+    onSelectPeriodPreset: (CategoryPeriodPreset) -> Unit = {},
+    onSelectCustomPeriod: (LocalDate, LocalDate) -> Unit = { _, _ -> },
+    onSelectScale: (CategoryChartScale) -> Unit = {},
+    onZoom: (CategoryChartScale, Float) -> Unit = { _, _ -> },
+    onPan: (Int) -> Unit = {},
+    onToggleBarFocus: (Long) -> Unit = {},
+    onClearFocus: () -> Unit = {},
+    onJumpToPeak: () -> Unit = {},
+    onJumpToPeriodEnd: () -> Unit = {},
+    today: LocalDate = LocalDate.now(),
     onUpdateBudgetLimit: (Money?) -> Unit = {},
     onClearError: () -> Unit = {},
     onTransactionClick: (Transaction) -> Unit = {},
+    onRegisterBackHandler: ((() -> Unit)?) -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val layoutDirection = LocalLayoutDirection.current
     val snackbarHostState = remember { SnackbarHostState() }
-    var showLimitSheet by rememberSaveable { mutableStateOf(false) }
+    var activeSheet by rememberSaveable { mutableStateOf<ActiveDetailSheet?>(null) }
+    val density = LocalDensity.current
+    val collapseDistancePx = with(density) { CompactTopBarCollapseDistance.toPx() }
+
+    val listState = rememberLazyListState()
+    val collapseFractionState = rememberTopBarCollapseFraction(listState)
+    val coroutineScope = rememberCoroutineScope()
+
+    LaunchedEffect(listState.isScrollInProgress, collapseDistancePx) {
+        if (!listState.isScrollInProgress) {
+            val offset = listState.firstVisibleItemScrollOffset
+            if (listState.firstVisibleItemIndex == 0 && offset in 1 until collapseDistancePx.toInt()) {
+                listState.animateScrollToItem(0)
+            }
+        }
+    }
 
     val currentOnClearError by rememberUpdatedState(onClearError)
+    val currentOnClearFocus by rememberUpdatedState(onClearFocus)
+    val currentOnRegisterBackHandler by rememberUpdatedState(onRegisterBackHandler)
+    val hasChartFocus = uiState.activeScope.isFromChartFocus
+    DisposableEffect(hasChartFocus) {
+        currentOnRegisterBackHandler(if (hasChartFocus) ({ currentOnClearFocus() }) else null)
+        onDispose { currentOnRegisterBackHandler(null) }
+    }
     val errorMessage = uiState.error?.let { stringResource(it.toMessage()) }
     LaunchedEffect(uiState.error, errorMessage) {
         if (uiState.error != null && errorMessage != null) {
@@ -156,29 +226,19 @@ fun CategoryAnalyticsScreenContent(
     }
 
     val hiddenPlaceholder = stringResource(R.string.analytics_hidden_amount)
-    val yearText = stringResource(R.string.analytics_period_year_format, uiState.periodStartDate.year)
-    val periodTitle = remember(uiState.periodType, uiState.periodStartDate, uiState.periodEndDate, yearText) {
-        formatPeriodTitle(
-            type = uiState.periodType,
-            startDate = uiState.periodStartDate,
-            endDate = uiState.periodEndDate,
-            yearText = yearText,
-        )
-    }
-    val limitMonthLabel = remember(uiState.limitMonth) { formatMonthLabel(uiState.limitMonth) }
-    val today = remember { LocalDate.now() }
+    val yearFormat = stringResource(R.string.analytics_detail_year_format)
+    val chartPeriodEnd = minOf(uiState.basePeriodEndDate, today)
+        .coerceAtLeast(uiState.basePeriodStartDate)
+    val periodTitle = formatScopeChipLabel(uiState.activeScope, chartPeriodEnd, yearFormat)
+    val limitMonthName = formatMonthNameLowercase(uiState.limitMonth)
     val todayLabel = stringResource(R.string.analytics_detail_today)
     val yesterdayLabel = stringResource(R.string.analytics_detail_yesterday)
-
+    val isIncome = uiState.category?.type == CategoryType.INCOME
     val limitProgress = uiState.limitProgress
     val limitItem = limitProgress?.toBudgetLimitItemUi(isBalanceHidden)
-    val sixMonthBars = uiState.toSixMonthBarsUi(isBalanceHidden)
-    val chartLimitMinorUnits = if (uiState.canManageLimit && limitProgress != null) {
-        limitProgress.limit.minorUnits
-    } else null
-    val chartLimitText = if (uiState.canManageLimit && limitProgress != null) {
-        formatMoneyText(limitProgress.limit, isBalanceHidden, hiddenPlaceholder)
-    } else null
+    val chartLimitText = limitProgress?.let {
+        formatMoneyText(it.limit, isBalanceHidden, hiddenPlaceholder)
+    }
 
     val topBarTitle = when {
         uiState.category != null -> uiState.category.name
@@ -190,111 +250,205 @@ fun CategoryAnalyticsScreenContent(
         modifier = modifier,
         containerColor = colors.background,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = topBarTitle,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = innerPadding.calculateTopPadding())
+        ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                state = listState,
+                contentPadding = PaddingValues(
+                    start = innerPadding.calculateStartPadding(layoutDirection) + 16.dp,
+                    end = innerPadding.calculateEndPadding(layoutDirection) + 16.dp,
+                    top = CompactTopBarHeight + 4.dp,
+                    bottom = innerPadding.calculateBottomPadding() + 16.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                item(key = "hero") {
+                    CategoryAnalyticsHeroCard(
+                        iconRes = uiState.category?.iconRes,
+                        periodTitle = periodTitle,
+                        totalAmountText = formatMoneyText(
+                            uiState.periodTotal,
+                            isBalanceHidden,
+                            hiddenPlaceholder
+                        ),
+                        sharePercent = uiState.sharePercent,
+                        transactionCount = uiState.transactionCount,
+                        averageCheckText = formatMoneyText(
+                            uiState.averageCheck,
+                            isBalanceHidden,
+                            hiddenPlaceholder
+                        ),
+                        isIncome = isIncome,
+                        isPeriodFocused = uiState.activeScope.isFromChartFocus,
+                        onPeriodClick = { activeSheet = ActiveDetailSheet.PERIOD },
+                        onClearFocus = onClearFocus,
+                        canManageLimit = uiState.canManageLimit,
+                        limitMonthName = limitMonthName,
+                        limitItem = limitItem,
+                        onLimitClick = {
+                            activeSheet =
+                                if (limitItem != null) ActiveDetailSheet.BUDGET else ActiveDetailSheet.EDIT_LIMIT
+                        },
                     )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.analytics_detail_back_cd),
+                }
+
+                uiState.chartWindow?.let { window ->
+                    item(key = "chart") {
+                        CategoryAdaptiveChartCard(
+                            window = window,
+                            focusedBucketKey = uiState.focusedBucketKey,
+                            periodEnd = chartPeriodEnd,
+                            isBalanceHidden = isBalanceHidden,
+                            onSelectScale = onSelectScale,
+                            onZoom = onZoom,
+                            onPan = onPan,
+                            onToggleBarFocus = onToggleBarFocus,
+                            onClearFocus = onClearFocus,
+                            onWindowTitleClick = { activeSheet = ActiveDetailSheet.CHART_WINDOW },
+                            limitMinorUnits = limitProgress?.limit?.minorUnits,
+                            limitText = chartLimitText,
                         )
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.background,
-                    scrolledContainerColor = colors.background,
-                ),
+                }
+
+                uiState.insights?.let { insights ->
+                    item(key = "insights") {
+                        CategoryInsightsSection(
+                            insights = insights,
+                            scopeLabel = periodTitle,
+                            limitMonthName = limitMonthName,
+                            today = today,
+                            isIncome = isIncome,
+                            isBalanceHidden = isBalanceHidden,
+                            onClearFocus = onClearFocus,
+                            onAverageClick = { activeSheet = ActiveDetailSheet.AVERAGE },
+                            onPeakClick = {
+                                onJumpToPeak()
+                                if (uiState.chartWindow != null) {
+                                    coroutineScope.launch { listState.animateScrollToItem(index = 1) }
+                                }
+                            },
+                            onBudgetClick = { activeSheet = ActiveDetailSheet.BUDGET },
+                            onComparisonClick = { activeSheet = ActiveDetailSheet.COMPARISON },
+                        )
+                    }
+                }
+
+                item(key = "ops_header") {
+                    OperationsSectionHeader(transactionCount = uiState.transactionCount)
+                }
+
+                if (!uiState.isLoading && uiState.dayGroups.isEmpty()) {
+                    item(key = "ops_empty") {
+                        AppEmptyStateCard(
+                            icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                            title = stringResource(R.string.analytics_detail_operations_empty_title),
+                            description = stringResource(R.string.analytics_detail_operations_empty_desc),
+                        )
+                    }
+                } else {
+                    items(
+                        items = uiState.dayGroups,
+                        key = { it.date.toEpochDay() },
+                    ) { group ->
+                        CategoryDayGroupSection(
+                            group = group,
+                            title = formatDayGroupTitle(
+                                group.date,
+                                today,
+                                todayLabel,
+                                yesterdayLabel
+                            ),
+                            category = uiState.category,
+                            accountsById = uiState.accountsById,
+                            isBalanceHidden = isBalanceHidden,
+                            onTransactionClick = onTransactionClick,
+                        )
+                    }
+                }
+            }
+
+            CollapsibleTopBar(
+                title = topBarTitle,
+                backContentDescription = stringResource(R.string.analytics_detail_back_cd),
+                onBack = onBack,
+                collapseFraction = { collapseFractionState.value },
+                actions = {
+                    IconButton(
+                        onClick = { activeSheet = ActiveDetailSheet.HELP },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+                            contentDescription = stringResource(R.string.analytics_detail_help_title),
+                            tint = colors.onBackground,
+                        )
+                    }
+                }
             )
-        },
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = innerPadding.calculateStartPadding(layoutDirection) + 16.dp,
-                end = innerPadding.calculateEndPadding(layoutDirection) + 16.dp,
-                top = innerPadding.calculateTopPadding() + 4.dp,
-                bottom = innerPadding.calculateBottomPadding() + 16.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            item(key = "hero") {
-                CategoryAnalyticsHeroCard(
-                    iconRes = uiState.category?.iconRes,
-                    periodTitle = periodTitle,
-                    totalAmountText = formatMoneyText(uiState.periodTotal, isBalanceHidden, hiddenPlaceholder),
-                    sharePercent = uiState.sharePercent,
-                    transactionCount = uiState.transactionCount,
-                    averageCheckText = formatMoneyText(uiState.averageCheck, isBalanceHidden, hiddenPlaceholder),
-                    isIncome = uiState.category?.type == CategoryType.INCOME,
-                )
-            }
-
-            if (uiState.canManageLimit) {
-                item(key = "limit") {
-                    CategoryMonthlyLimitCard(
-                        monthLabel = limitMonthLabel,
-                        limitItem = limitItem,
-                        onEditLimitClick = { showLimitSheet = true },
-                    )
-                }
-            }
-
-            item(key = "six_months") {
-                CategorySixMonthsBarChartCard(
-                    bars = sixMonthBars,
-                    selectedIndex = uiState.selectedBarIndex,
-                    onBarClick = onBarClick,
-                    limitMinorUnits = chartLimitMinorUnits,
-                    limitText = chartLimitText,
-                )
-            }
-
-            item(key = "ops_header") {
-                OperationsSectionHeader(transactionCount = uiState.transactionCount)
-            }
-
-            if (!uiState.isLoading && uiState.dayGroups.isEmpty()) {
-                item(key = "ops_empty") {
-                    AppEmptyStateCard(
-                        icon = Icons.AutoMirrored.Outlined.ReceiptLong,
-                        title = stringResource(R.string.analytics_detail_operations_empty_title),
-                        description = stringResource(R.string.analytics_detail_operations_empty_desc),
-                    )
-                }
-            } else {
-                items(
-                    items = uiState.dayGroups,
-                    key = { it.date.toEpochDay() },
-                ) { group ->
-                    CategoryDayGroupSection(
-                        group = group,
-                        title = formatDayGroupTitle(group.date, today, todayLabel, yesterdayLabel),
-                        category = uiState.category,
-                        accountsById = uiState.accountsById,
-                        isBalanceHidden = isBalanceHidden,
-                        onTransactionClick = onTransactionClick,
-                    )
-                }
-            }
         }
     }
 
-    val category = uiState.category
-    if (showLimitSheet && category != null) {
-        EditCategoryLimitSheet(
-            categoryName = category.name,
-            currentLimit = category.budgetLimit,
-            onSave = onUpdateBudgetLimit,
-            onRemove = { onUpdateBudgetLimit(null) },
-            onDismiss = { showLimitSheet = false },
+    val onDismiss = { activeSheet = null }
+    when (activeSheet) {
+        ActiveDetailSheet.PERIOD -> CategoryPeriodPickerSheet(
+            basePeriodType = uiState.basePeriodType,
+            basePeriodStartDate = uiState.basePeriodStartDate,
+            basePeriodEndDate = uiState.basePeriodEndDate,
+            today = today,
+            onPresetSelected = onSelectPeriodPreset,
+            onCustomPeriodSelected = onSelectCustomPeriod,
+            onDismiss = onDismiss,
         )
+        ActiveDetailSheet.BUDGET -> if (limitProgress != null) {
+            CategoryBudgetDetailsSheet(
+                monthName = limitMonthName,
+                limitProgress = limitProgress,
+                paceForecast = uiState.insights?.bottomInsight as? CategoryBottomInsight.PaceForecast,
+                isBalanceHidden = isBalanceHidden,
+                onEditLimitClick = { activeSheet = ActiveDetailSheet.EDIT_LIMIT },
+                onDismiss = onDismiss,
+            )
+        } else Unit
+        ActiveDetailSheet.EDIT_LIMIT -> uiState.category?.let { category ->
+            EditCategoryLimitSheet(
+                categoryName = category.name,
+                currentLimit = category.budgetLimit,
+                onSave = onUpdateBudgetLimit,
+                onRemove = { onUpdateBudgetLimit(null) },
+                onDismiss = onDismiss,
+            )
+        }
+        ActiveDetailSheet.COMPARISON ->
+            (uiState.insights?.bottomInsight as? CategoryBottomInsight.PeriodComparison)?.let { comparison ->
+                CategoryComparisonDetailsSheet(
+                    scope = uiState.activeScope,
+                    comparison = comparison,
+                    today = today,
+                    isBalanceHidden = isBalanceHidden,
+                    onDismiss = onDismiss,
+                )
+            }
+        ActiveDetailSheet.AVERAGE -> uiState.insights?.let { insights ->
+            CategoryAverageDetailsSheet(insights, isIncome, isBalanceHidden, onDismiss)
+        }
+        ActiveDetailSheet.CHART_WINDOW -> uiState.chartWindow?.let { window ->
+            CategoryChartWindowSheet(
+                windowTitle = formatChartWindowRange(window, chartPeriodEnd),
+                visibleWindowTotal = uiState.visibleWindowTotal,
+                basePeriodTotal = uiState.periodTotal,
+                isBalanceHidden = isBalanceHidden,
+                onJumpToEnd = onJumpToPeriodEnd,
+                onDismiss = onDismiss,
+            )
+        }
+        ActiveDetailSheet.HELP -> CategoryChartHelpSheet(onDismiss)
+        null -> Unit
     }
 }
 
@@ -329,7 +483,11 @@ private fun OperationsSectionHeader(
             color = colors.surfaceVariant,
         ) {
             Text(
-                text = stringResource(R.string.analytics_detail_operations_badge, transactionCount),
+                text = pluralStringResource(
+                    R.plurals.analytics_detail_operations_plural,
+                    transactionCount,
+                    transactionCount,
+                ),
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -413,73 +571,106 @@ private fun CategoryAnalyticsScreenDarkPreview() {
 
 @Composable
 private fun CategoryAnalyticsScreenPreview(darkTheme: Boolean) {
-    val zone = ZoneId.systemDefault()
-    val day = LocalDate.of(2026, 5, 15)
-    val account = Account(id = "acc_1", name = "Тинькофф Black", balance = Money.ofMajor(45_000L))
+    val today = LocalDate.of(2026, 12, 21)
+    val start = today.withDayOfMonth(1)
+    val month = if (darkTheme) YearMonth.from(start).minusMonths(1) else YearMonth.from(start)
+    val day = month.atDay(15)
+    val account = Account(id = "acc_1", name = "Тинькофф Black", balance = Money.ofMajor(45_000))
+    val limit = Money.ofMajor(20_000)
     val category = Category(
         id = "groceries",
         name = "Продукты",
         type = CategoryType.EXPENSE,
         iconRes = "ic_category_groceries",
-        budgetLimit = Money.ofMajor(20_000L),
+        budgetLimit = limit,
     )
-    val txs = listOf(
+    val transactions = listOf(
         Transaction(
             id = "tx_1",
-            amount = Money.ofMajor(2_450L),
+            amount = Money.ofMajor(12_450),
             type = TransactionType.EXPENSE,
-            categoryId = "groceries",
-            accountId = "acc_1",
-            dateTime = day.atTime(18, 30).atZone(zone).toInstant().toEpochMilli(),
+            categoryId = category.id,
+            accountId = account.id,
+            dateTime = day.atTime(18, 30).toInstant(ZoneOffset.UTC).toEpochMilli(),
             note = "Перекрёсток на Ленина",
         ),
         Transaction(
             id = "tx_2",
-            amount = Money.ofMajor(890L),
+            amount = Money.ofMajor(5_890),
             type = TransactionType.EXPENSE,
-            categoryId = "groceries",
-            accountId = "acc_1",
-            dateTime = day.atTime(12, 15).atZone(zone).toInstant().toEpochMilli(),
+            categoryId = category.id,
+            accountId = account.id,
+            dateTime = day.atTime(12, 15).toInstant(ZoneOffset.UTC).toEpochMilli(),
             note = "ВкусВилл",
         ),
     )
+    val chartHistory = transactions + listOf(5 to 14_200L, 3 to 23_500L, 2 to 16_800L).map { (offset, amount) ->
+        Transaction(
+            id = "history-$offset",
+            amount = Money.ofMajor(amount),
+            type = TransactionType.EXPENSE,
+            categoryId = category.id,
+            dateTime = start.minusMonths(offset.toLong()).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        )
+    }
+    val scale = CategoryChartScale.MONTHS
+    val focusKey = if (darkTheme) CategoryChartEngine.bucketKey(day, scale) else null
+    val chart = CategoryChartEngine.buildChartWindow(
+        categoryTransactions = chartHistory,
+        scale = scale,
+        requestedEndKey = CategoryChartEngine.bucketKey(today, scale),
+        earliestDate = start.minusMonths(5),
+        periodEnd = today,
+        zoneId = ZoneOffset.UTC,
+        isIncome = false,
+        limit = limit,
+    )
+    val insights = CategoryChartEngine.buildInsights(
+        categoryTransactions = chartHistory,
+        period = start..today,
+        periodKind = InsightScopeKind.MONTH,
+        earliestDate = start.minusMonths(5),
+        scale = scale,
+        today = today,
+        zoneId = ZoneOffset.UTC,
+        isIncome = false,
+        focusedBucketKey = focusKey,
+        limit = limit,
+    )
+    val total = insights.total
     val state = CategoryAnalyticsUiState(
         category = category,
         periodType = AnalyticsPeriodType.MONTH,
-        periodStartDate = LocalDate.of(2026, 5, 1),
-        periodEndDate = LocalDate.of(2026, 5, 31),
-        limitMonth = YearMonth.of(2026, 5),
-        periodTotal = Money.ofMajor(20_900L),
+        periodStartDate = insights.scope.startDate,
+        periodEndDate = insights.scope.endDate,
+        basePeriodStartDate = start,
+        basePeriodEndDate = today,
+        activeScope = insights.scope,
+        periodTotal = total,
         sharePercent = 42,
-        transactionCount = 14,
-        averageCheck = Money.ofMajor(1_492L),
+        transactionCount = insights.transactionCount,
+        averageCheck = Money(total.minorUnits / insights.transactionCount.coerceAtLeast(1)),
         limitProgress = BudgetLimitProgress(
-            categoryId = "groceries",
-            name = "Продукты",
-            iconRes = "ic_category_groceries",
-            spent = Money.ofMajor(20_900L),
-            limit = Money.ofMajor(20_000L),
-            remaining = Money.ofMajor(-900L),
-            percent = 105,
-            progress = 1.045f,
-            status = BudgetLimitStatus.EXCEEDED,
+            categoryId = category.id,
+            name = category.name,
+            iconRes = category.iconRes,
+            spent = total,
+            limit = limit,
+            remaining = limit - total,
+            percent = 92,
+            progress = 0.917f,
+            status = BudgetLimitStatus.WARNING,
         ),
         canManageLimit = true,
-        monthlyBars = listOf(
-            CategoryMonthBar(YearMonth.of(2025, 12), Money.ofMajor(14_200L), false, null),
-            CategoryMonthBar(YearMonth.of(2026, 1), Money.ZERO, false, null),
-            CategoryMonthBar(YearMonth.of(2026, 2), Money.ofMajor(11_500L), false, null),
-            CategoryMonthBar(YearMonth.of(2026, 3), Money.ofMajor(16_800L), false, 46),
-            CategoryMonthBar(YearMonth.of(2026, 4), Money.ofMajor(15_400L), false, -8),
-            CategoryMonthBar(YearMonth.of(2026, 5), Money.ofMajor(20_900L), true, 36),
-        ),
-        selectedBarIndex = 5,
-        dayGroups = listOf(CategoryDayGroup(day, Money.ofMajor(-3_340L), txs)),
+        chartWindow = chart,
+        focusedBucketKey = focusKey,
+        insights = insights,
+        dayGroups = listOf(CategoryDayGroup(day, -total, transactions)),
         accountsById = mapOf(account.id to account),
         isLoading = false,
     )
 
     FinancetrackerTheme(darkTheme = darkTheme) {
-        CategoryAnalyticsScreenContent(uiState = state, onBack = {})
+        CategoryAnalyticsScreenContent(uiState = state, onBack = {}, today = today)
     }
 }

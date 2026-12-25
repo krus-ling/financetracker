@@ -16,7 +16,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,16 +41,15 @@ import com.example.financetracker.feature.profile.R
 import com.example.financetracker.feature.profile.presentation.monthlylimits.components.MonthlyLimitsList
 import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBar
 import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBarScrollConnection
+import com.example.financetracker.core.uikit.components.topbar.CompactTopBarCollapseDistance
 import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeight
 import com.example.financetracker.core.uikit.components.topbar.rememberCollapsibleTopBarState
+import com.example.financetracker.core.uikit.components.topbar.rememberTopBarCollapseFraction
 import org.koin.androidx.compose.koinViewModel
 import java.time.YearMonth
 
 /** Доля доступной высоты экрана, занимаемая раскрытым заголовком. */
 private const val HEADER_EXPANSION_RATIO = 0.215f
-
-/** Расстояние прокрутки до полного перехода в плавающую кнопку. */
-private val HeaderCollapseDistance = 18.dp
 
 /**
  * Экран месячных лимитов по категориям расходов.
@@ -114,19 +112,10 @@ internal fun MonthlyLimitsScreenContent(
     val density = LocalDensity.current
 
     val collapseDistancePx = with(density) {
-        HeaderCollapseDistance.toPx()
+        CompactTopBarCollapseDistance.toPx()
     }
 
-    val collapseFractionState = remember(listState, collapseDistancePx) {
-        derivedStateOf {
-            if (listState.firstVisibleItemIndex > 0) {
-                1f
-            } else {
-                (listState.firstVisibleItemScrollOffset / collapseDistancePx)
-                    .coerceIn(0f, 1f)
-            }
-        }
-    }
+    val collapseFractionState = rememberTopBarCollapseFraction(listState)
 
     var selectedCategoryId by rememberSaveable {
         mutableStateOf<String?>(null)
