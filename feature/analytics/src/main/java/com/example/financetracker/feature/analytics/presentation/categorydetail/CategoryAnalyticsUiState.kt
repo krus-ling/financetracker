@@ -6,26 +6,53 @@ import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.uikit.error.UiError
+import com.example.financetracker.feature.analytics.domain.ActiveInsightScope
+import com.example.financetracker.feature.analytics.domain.CategoryInsightSummary
+import com.example.financetracker.feature.analytics.domain.ChartWindowData
+import com.example.financetracker.feature.analytics.domain.InsightScopeKind
 import com.example.financetracker.feature.analytics.presentation.BudgetLimitProgress
 import com.example.financetracker.feature.analytics.presentation.model.AnalyticsPeriodType
 import java.time.LocalDate
 import java.time.YearMonth
 
-/**
- * Модель столбца 6-месячного гистограммного графика расходов/доходов категории.
- *
- * @property yearMonth Месяц и год, соответствующий столбцу графика.
- * @property amount Сумма трат или поступлений за этот месяц.
- * @property isOverLimit Признак превышения установленного лимита в этом месяце (только для расходных категорий).
- * @property deltaPercent Относительное изменение суммы к предыдущему месяцу в процентах (`null` для первого столбца или при 0 в прошлом месяце).
- */
-@Immutable
-data class CategoryMonthBar(
-    val yearMonth: YearMonth,
-    val amount: Money,
-    val isOverLimit: Boolean,
-    val deltaPercent: Int?,
-)
+/** Пресеты быстрого выбора периода в шторке экрана категории. */
+enum class CategoryPeriodPreset {
+    /** Текущий календарный месяц. */
+    THIS_MONTH,
+
+    /** Последние 15 дней, включая сегодня. */
+    LAST_15_DAYS,
+
+    /** Последние 7 дней, включая сегодня. */
+    LAST_7_DAYS,
+
+    /** Предыдущий календарный месяц. */
+    PREVIOUS_MONTH,
+
+    /** Текущий календарный год. */
+    THIS_YEAR;
+
+    /** Тип периода, соответствующий пресету. */
+    internal val periodType: AnalyticsPeriodType
+        get() = when (this) {
+            THIS_MONTH, PREVIOUS_MONTH -> AnalyticsPeriodType.MONTH
+            LAST_15_DAYS -> AnalyticsPeriodType.CUSTOM
+            LAST_7_DAYS -> AnalyticsPeriodType.WEEK
+            THIS_YEAR -> AnalyticsPeriodType.YEAR
+        }
+
+    /** Возвращает календарные границы пресета включительно на дату [today]. */
+    internal fun rangeAt(today: LocalDate): ClosedRange<LocalDate> = when (this) {
+        THIS_MONTH -> today.withDayOfMonth(1)..today
+        LAST_15_DAYS -> today.minusDays(14)..today
+        LAST_7_DAYS -> today.minusDays(6)..today
+        PREVIOUS_MONTH -> {
+            val end = today.withDayOfMonth(1).minusDays(1)
+            end.withDayOfMonth(1)..end
+        }
+        THIS_YEAR -> today.withDayOfYear(1)..today
+    }
+}
 
 /**
  * Группа операций за один конкретный день в детальном списке категории.
@@ -45,19 +72,29 @@ data class CategoryDayGroup(
  * Полное UI-состояние детального экрана аналитики конкретной категории.
  *
  * @property category Данные категории (имя, иконка, цвет, тип, текущий лимит); `null`, пока категория загружается или если не найдена.
- * @property periodType Тип отображаемого периода (передаётся с главного экрана аналитики).
- * @property periodStartDate Начальная дата анализируемого интервала (включительно).
- * @property periodEndDate Конечная дата анализируемого интервала (включительно).
- * @property limitMonth Месяц, к которому привязан текущий лимит (соответствует месяцу [periodEndDate]).
- * @property periodTotal Итоговая сумма операций категории за период.
- * @property sharePercent Доля этой категории от общего объёма доходов или расходов за период (в процентах `0..100`).
- * @property transactionCount Количество операций категории за выбранный период.
- * @property averageCheck Средний чек операции (`periodTotal / transactionCount`).
- * @property limitProgress Прогресс исполнения месячного лимита по категории (`null`, если категория доходная или лимит не задан).
- * @property canManageLimit `true`, если категория расходная и для неё доступна установка/редактирование лимита бюджета.
- * @property monthlyBars Список из 6 столбцов для гистограммы трат по месяцам (от `limitMonth.minusMonths(5)` до `limitMonth`).
- * @property selectedBarIndex Индекс текущего выбранного столбца графика (по умолчанию `5` — текущий месяц).
- * @property dayGroups Сгруппированный по дням список операций категории за выбранный период.
+ * @property periodType Тип периода для существующих компонентов экрана.
+ * @property periodStartDate Начальная дата отображаемого интервала (включительно).
+ * @property periodEndDate Конечная дата отображаемого интервала (включительно).
+ * @property basePeriodType Тип периода, выбранного при открытии экрана или в шторке периода.
+ * @property basePeriodStartDate Начало базового периода, к которому возвращается экран при сбросе фокуса.
+ * @property basePeriodEndDate Конец базового периода (включительно).
+ * @property activeScope Активный интервал для сводки, инсайтов и списка операций. Соответствует
+ *   выбранному столбцу графика или базовому периоду при снятом фокусе.
+ * @property limitMonth Месяц лимита, определяемый по конечной дате [activeScope].
+ * @property periodTotal Итоговая сумма операций категории за [activeScope].
+ * @property sharePercent Доля категории в доходах или расходах за [activeScope] (от 0 до 100).
+ * @property transactionCount Количество операций категории за [activeScope].
+ * @property averageCheck Средний чек операции за [activeScope].
+ * @property limitProgress Прогресс исполнения лимита для [limitMonth]. Равен `null` для
+ *   доходной категории или при отсутствии лимита.
+ * @property chartWindow Текущее окно графика со столбцами, буфером для прокрутки, осью Y и
+ *   признаками доступности прокрутки в обе стороны.
+ * @property focusedBucketKey Ключ выбранного столбца. Равен `null`, когда фокус снят.
+ * @property visibleWindowTotal Сумма видимых столбцов графика для шторки «На графике».
+ * @property insights Расчётная сводка за [activeScope].
+ * @property canManageLimit Доступность редактирования месячного лимита для категории.
+
+ * @property dayGroups Операции категории за [activeScope], сгруппированные по дням.
  * @property accountsById Словарь счетов для подстановки имён и иконок счетов в операциях (включая удалённые счета).
  * @property isLoading `true` до получения первых данных из репозиториев.
  * @property error Ошибка последней одиночной асинхронной операции (например, при сбое обновления лимита).
@@ -68,15 +105,31 @@ data class CategoryAnalyticsUiState(
     val periodType: AnalyticsPeriodType = AnalyticsPeriodType.MONTH,
     val periodStartDate: LocalDate,
     val periodEndDate: LocalDate,
-    val limitMonth: YearMonth = YearMonth.from(periodEndDate),
+    val basePeriodType: AnalyticsPeriodType = periodType,
+    val basePeriodStartDate: LocalDate = periodStartDate,
+    val basePeriodEndDate: LocalDate = periodEndDate,
+    val activeScope: ActiveInsightScope = ActiveInsightScope(
+        startDate = basePeriodStartDate,
+        endDate = basePeriodEndDate,
+        kind = when (basePeriodType) {
+            AnalyticsPeriodType.WEEK -> InsightScopeKind.WEEK
+            AnalyticsPeriodType.MONTH -> InsightScopeKind.MONTH
+            AnalyticsPeriodType.YEAR -> InsightScopeKind.YEAR
+            AnalyticsPeriodType.CUSTOM -> InsightScopeKind.CUSTOM
+        },
+        isFromChartFocus = false,
+    ),
+    val limitMonth: YearMonth = YearMonth.from(activeScope.endDate),
     val periodTotal: Money = Money.ZERO,
     val sharePercent: Int = 0,
     val transactionCount: Int = 0,
     val averageCheck: Money = Money.ZERO,
     val limitProgress: BudgetLimitProgress? = null,
+    val chartWindow: ChartWindowData? = null,
+    val focusedBucketKey: Long? = null,
+    val visibleWindowTotal: Money = Money.ZERO,
+    val insights: CategoryInsightSummary? = null,
     val canManageLimit: Boolean = false,
-    val monthlyBars: List<CategoryMonthBar> = emptyList(),
-    val selectedBarIndex: Int = 5,
     val dayGroups: List<CategoryDayGroup> = emptyList(),
     val accountsById: Map<String, Account> = emptyMap(),
     val isLoading: Boolean = true,

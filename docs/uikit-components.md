@@ -93,7 +93,11 @@
 
 ### 8. `state/` и `topbar/` — Пустые состояния и верхние панели
 - **`AppEmptyStateCard.kt`** (`state/`): универсальная карточка пустого состояния поверх `AppCircleIcon` (настраиваемый `iconSize`, опциональная обводка `showBorder` и опциональная кнопка действия `AppSecondaryButton`).
-- **`CollapsibleTopBar.kt`**, **`CollapsibleTopBarState.kt`**, **`CollapsibleTopBarScrollConnection.kt`** (`topbar/`): 3-состоящая верхняя панель в стиле Samsung One UI (компактная → раскрытая → плавающая кнопка «Назад») с дефёррингом анимации в Layout/Draw-фазы (`Modifier.layout`, `Modifier.graphicsLayer`, `Modifier.drawBehind`) и неблокирующей пружиной прокрутки.
+- **`CollapsibleTopBar.kt`**, **`CollapsibleTopBarState.kt`**, **`CollapsibleTopBarScrollConnection.kt`** (`topbar/`): верхняя панель в стиле Samsung One UI с дефёррингом анимации в Layout/Draw-фазы (`Modifier.layout`, `Modifier.graphicsLayer`, `Modifier.drawBehind`) и неблокирующей пружиной прокрутки. Поддерживает:
+  - 3-состоящий режим со `state` и `maxExpansionHeight` (компактная → раскрытая → плавающая кнопка «Назад», используется на `MonthlyLimitsScreen`);
+  - компактную перегрузку без большого раскрытого заголовка (компактная → плавающие круглые кнопки, используется на `CategoryAnalyticsScreen`);
+  - опциональный слот правых действий `actions` с плавающей круглой/капсульной подложкой (`drawRoundRect`);
+  - общий хелпер `rememberTopBarCollapseFraction(listState)` и константу `CompactTopBarCollapseDistance = 18.dp`.
 
 ---
 

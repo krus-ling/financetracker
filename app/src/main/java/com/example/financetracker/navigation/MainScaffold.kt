@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -59,6 +60,7 @@ fun MainScaffold(
 ) {
 
     val homeUiState by homeViewModel.uiState.collectAsStateWithLifecycle()
+    val analyticsListState = rememberLazyListState()
 
     MainScaffoldContent(
         homeUiState = homeUiState,
@@ -112,6 +114,7 @@ fun MainScaffold(
             AnalyticsScreen(
                 contentPadding = padding,
                 isBalanceHidden = isBalanceHidden,
+                listState = analyticsListState,
                 onOpenMonthlyLimits = onOpenMonthlyLimits,
                 onOpenCategoryDetail = onOpenCategoryDetail
             )
@@ -178,6 +181,7 @@ internal fun MainScaffoldContent(
     var quickAddAccountId by rememberSaveable { mutableStateOf<String?>(null) }
     var showAddAccountSheet by rememberSaveable { mutableStateOf(false) }
     var editingTransaction by remember { mutableStateOf<Transaction?>(null) }
+    var detailBackOverride by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     val scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f)
 
@@ -281,7 +285,8 @@ internal fun MainScaffoldContent(
                     periodEndDate = LocalDate.ofEpochDay(key.endEpochDay),
                     isBalanceHidden = currentHomeUiState.isBalanceHidden,
                     onBack = { navigator.popScreen(key) },
-                    onTransactionClick = { editingTransaction = it }
+                    onTransactionClick = { editingTransaction = it },
+                    onRegisterBackHandler = { detailBackOverride = it },
                 )
             }
 
@@ -301,7 +306,7 @@ internal fun MainScaffoldContent(
     // чтобы системный жест/кнопка «Назад» запускал единый One UI-переход horizontalPop
     BackHandler(
         enabled = navigator.isDetailOpen,
-        onBack = navigator::navigateBack
+        onBack = { detailBackOverride?.invoke() ?: navigator.navigateBack() },
     )
 
     if (showQuickAdd) {

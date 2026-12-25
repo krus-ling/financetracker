@@ -7,8 +7,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -24,8 +28,12 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.example.financetracker.R
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
@@ -144,41 +152,62 @@ internal fun MainTabsContent(
         floatingActionButtonPosition = FabPosition.Center,
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize(),
-            // Предварительная загрузка соседних вкладок для 120 fps
-            beyondViewportPageCount = 1
-        ) { page ->
-            when (page) {
-                0 -> HomeScreenContent(
-                    uiState = homeUiState,
-                    contentPadding = innerPadding,
-                    onAddAccount = onCreateAccount,
-                    onAccountClick = onAccountClick,
-                    onCheckDeletedAccount = onCheckDeletedAccount,
-                    onRestoreDeletedAccount = onRestoreAccount,
-                    onPurgeDeletedAccount = onPurgeAccount,
-                    onGetAccountTransactions = { id -> onGetAccountTransactions(id, 100) },
-                    onLoadMore = onLoadMore,
-                    onClearError = onClearError,
-                    onTransactionsClick = onTransactionClick,
-                    onToggleBalanceVisibility = onToggleBalanceVisibility,
-                    historyFilterActions = historyFilterActions
-                )
+        val statusBarTop = innerPadding.calculateTopPadding()
+        val backgroundColor = MaterialTheme.colorScheme.background
 
-                1 -> analyticsContent(
-                    innerPadding,
-                    homeUiState.isBalanceHidden,
-                    onOpenMonthlyLimits,
-                    onOpenCategoryDetail,
-                )
+        Box(modifier = Modifier.fillMaxSize()) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                // Предварительная загрузка соседних вкладок для 120 fps
+                beyondViewportPageCount = 1
+            ) { page ->
+                when (page) {
+                    0 -> HomeScreenContent(
+                        uiState = homeUiState,
+                        contentPadding = innerPadding,
+                        onAddAccount = onCreateAccount,
+                        onAccountClick = onAccountClick,
+                        onCheckDeletedAccount = onCheckDeletedAccount,
+                        onRestoreDeletedAccount = onRestoreAccount,
+                        onPurgeDeletedAccount = onPurgeAccount,
+                        onGetAccountTransactions = { id -> onGetAccountTransactions(id, 100) },
+                        onLoadMore = onLoadMore,
+                        onClearError = onClearError,
+                        onTransactionsClick = onTransactionClick,
+                        onToggleBalanceVisibility = onToggleBalanceVisibility,
+                        historyFilterActions = historyFilterActions
+                    )
 
-                2 -> ProfileScreen(
-                    modifier = Modifier.padding(innerPadding),
-                    onOpenCategories = onOpenCategories,
-                    onOpenTrash = onOpenTrash,
-                    onOpenMonthlyLimits = onOpenMonthlyLimits
+                    1 -> analyticsContent(
+                        innerPadding,
+                        homeUiState.isBalanceHidden,
+                        onOpenMonthlyLimits,
+                        onOpenCategoryDetail,
+                    )
+
+                    2 -> ProfileScreen(
+                        modifier = Modifier.padding(innerPadding),
+                        onOpenCategories = onOpenCategories,
+                        onOpenTrash = onOpenTrash,
+                        onOpenMonthlyLimits = onOpenMonthlyLimits
+                    )
+                }
+            }
+
+            if (statusBarTop > 0.dp) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(statusBarTop + 8.dp)
+                        .align(Alignment.TopCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to backgroundColor,
+                                0.78f to backgroundColor.copy(alpha = 0.94f),
+                                1f to Color.Transparent,
+                            )
+                        )
                 )
             }
         }
