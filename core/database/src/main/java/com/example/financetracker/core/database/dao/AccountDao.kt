@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface AccountDao {
 
-    @Query("SELECT * FROM accounts WHERE isDeleted = 0")
+    @Query("SELECT * FROM accounts WHERE isDeleted = 0 ORDER BY isDefault DESC, id ASC")
     fun getAllAccounts(): Flow<List<AccountEntity>>
 
     @Query("SELECT COUNT(*) FROM accounts")

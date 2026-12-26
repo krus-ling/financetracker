@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -49,20 +50,16 @@ import com.example.financetracker.feature.home.presentation.accountdetail.compon
 import com.example.financetracker.feature.home.presentation.accountdetail.components.AccountTransactionsEmptyState
 import com.example.financetracker.feature.home.presentation.accountdetail.components.DeleteAccountConfirmDialog
 import com.example.financetracker.feature.home.presentation.sheets.account.EditAccountBottomSheet
+import com.example.financetracker.feature.home.presentation.components.TransactionHistoryPrefetchDistance
+import com.example.financetracker.feature.home.presentation.components.isNearTransactionHistoryEnd
 import com.example.financetracker.feature.home.presentation.components.transactionDayItems
 import com.example.financetracker.feature.home.util.groupTransactionByDay
-import kotlinx.coroutines.flow.distinctUntilChanged
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 
 /** Нижний отступ прокручиваемой ленты экрана деталей счёта */
 private val ContentBottomClearance = 24.dp
-
-
-/** За сколько элементов до конца списка срабатывает предзагрузка следующей страницы */
-private const val PaginationPrefetchThreshold = 2
-
 
 
 // =========================================================================
@@ -215,19 +212,13 @@ fun AccountDetailScreenContent(
         uiState.groupedDays.isNotEmpty()
     )
 
-    LaunchedEffect(listState, account.id) {
+    val prefetchDistancePx = with(LocalDensity.current) { TransactionHistoryPrefetchDistance.roundToPx() }
+    LaunchedEffect(listState, account.id, prefetchDistancePx) {
         snapshotFlow {
-            val layoutInfo = listState.layoutInfo
-            val totalItems = layoutInfo.totalItemsCount
-            val lastVisibleItemIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-            totalItems > 0 && lastVisibleItemIndex >= totalItems - PaginationPrefetchThreshold
+            canLoadMore && listState.layoutInfo.isNearTransactionHistoryEnd(prefetchDistancePx)
+        }.collect { ready ->
+            if (ready) onLoadMore()
         }
-            .distinctUntilChanged()
-            .collect { nearBottom ->
-                if (nearBottom && canLoadMore) {
-                    onLoadMore()
-                }
-            }
     }
 
     val accountsMap = remember(uiState.allAccounts) { uiState.allAccounts.associateBy { it.id } }

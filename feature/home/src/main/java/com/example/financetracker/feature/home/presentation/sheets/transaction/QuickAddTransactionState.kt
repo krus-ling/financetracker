@@ -106,11 +106,18 @@ internal fun rememberQuickAddTransactionState(
         state.syncCategories()
     }
 
+    LaunchedEffect(accounts, initialAccountId) {
+        state.applyPreferredAccountIfNew(initialAccountId)
+    }
+
     return state
 }
 
 /**
  * Держатель состояния и бизнес-логики формы быстрого добавления операции.
+ *
+ * @property lastAppliedPreferredAccountId Последний применённый внешний предвыбор.
+ *   Повторные обновления списка счетов с тем же ID сохраняют ручной выбор пользователя.
  */
 @Stable
 internal class QuickAddTransactionState(
@@ -241,6 +248,8 @@ internal class QuickAddTransactionState(
     val effectiveDefaultAccountId: String?
         get() = selectedAccountId ?: accounts.firstOrNull()?.id
 
+    private var lastAppliedPreferredAccountId: String? = initialAccountId.takeIf { id -> initialAccounts.any { it.id == id } }
+
     // --- Синхронизация и пользовательские действия ---
 
     /**
@@ -257,6 +266,22 @@ internal class QuickAddTransactionState(
         if (selectedTargetAccountId == null || !currentTargetStillValid) {
             selectedTargetAccountId = accounts.firstOrNull { it.id != selectedAccountId }?.id
         }
+    }
+
+    /**
+     * Применяет новый предвыбор, как только счёт появится в списке активных счетов.
+     * При необходимости выбирает другой счёт зачисления, чтобы источник и получатель различались.
+     *
+     * @param preferredAccountId Счёт, переданный при открытии или возврате в форму операции.
+     */
+    fun applyPreferredAccountIfNew(preferredAccountId: String?) {
+        if (preferredAccountId == null || preferredAccountId == lastAppliedPreferredAccountId) return
+        if (accounts.none { it.id == preferredAccountId }) return
+        selectedAccountId = preferredAccountId
+        if (selectedTargetAccountId == preferredAccountId) {
+            selectedTargetAccountId = accounts.firstOrNull { it.id != preferredAccountId }?.id
+        }
+        lastAppliedPreferredAccountId = preferredAccountId
     }
 
     /**

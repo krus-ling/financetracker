@@ -500,10 +500,11 @@ class HomeViewModel(
         currency: String = "RUB",
         isDefault: Boolean = false,
         type: AccountType = AccountType.CARD,
-        iconRes: String? = null
+        iconRes: String? = null,
+        onCreated: (String) -> Unit = {}
     ) {
         viewModelScope.launch(errorHandler) {
-            accountRepository.createAccount(
+            val newId = accountRepository.createAccount(
                 name = name,
                 initialBalance = initialBalance,
                 currency = currency,
@@ -511,6 +512,7 @@ class HomeViewModel(
                 type = type,
                 iconRes = iconRes,
             )
+            onCreated(newId.toString())
         }
     }
 

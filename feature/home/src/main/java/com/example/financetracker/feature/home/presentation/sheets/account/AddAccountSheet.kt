@@ -36,6 +36,7 @@ import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 
 /**
  * Модальная шторка создания нового счёта с проверкой совпадений в корзине.
+ * Занимает всю доступную высоту во всех режимах.
  *
  * Поддерживает три режима:
  * 1. **Создание счёта** — ввод названия (до 30 символов), выбор типа, начального баланса и флага
@@ -175,7 +176,7 @@ private fun AddAccountBottomSheetContent(
                 state.nameFocusRequester.requestFocus()
             }
         },
-        fillMaxHeight = currentDeleted != null,
+        fillMaxHeight = true,
         isBottomKeyboardVisible = showCalculator,
         bottomKeyboardContent = { clearFocus ->
             AnimatedAmountCalculatorKeyboard(

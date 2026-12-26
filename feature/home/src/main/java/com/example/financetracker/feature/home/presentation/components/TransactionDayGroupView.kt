@@ -1,23 +1,24 @@
 package com.example.financetracker.feature.home.presentation.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.tooling.preview.Preview
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
@@ -30,23 +31,6 @@ import com.example.financetracker.core.uikit.components.transaction.TransactionL
 import com.example.financetracker.core.uikit.components.transaction.TransactionTrailingMode
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import kotlin.collections.get
-
-/**
- * Вычисляет скругление углов для строки операции внутри группы дня:
- * - 1 операция: скруглены все углы (20.dp)
- * - Первая операция: скруглены верхние углы
- * - Последняя операция: скруглены нижние углы
- * - Промежуточные: прямоугольные
- */
-private val SingleItemShape = RoundedCornerShape(20.dp)
-private val TopItemShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
-private val BottomItemShape = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)
-private fun getTransactionCardShape(index: Int, totalCount: Int): Shape = when {
-    totalCount == 1 -> SingleItemShape
-    index == 0 -> TopItemShape
-    index == totalCount - 1 -> BottomItemShape
-    else -> RectangleShape
-}
 
 /**
  * Для отображения группы дня внутри обычного скроллируемого Column (например, в шторках).
@@ -75,30 +59,16 @@ fun TransactionDayGroupView(
             isAmountHidden = isAmountHidden,
         )
 
-        // Карточки операций
-        dayGroup.transactions.forEachIndexed { index, transaction ->
-            val shape = getTransactionCardShape(index, dayGroup.transactions.size)
-
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = shape,
-                color = MaterialTheme.colorScheme.surface
-            ) {
-                val txAccount = account ?: accountsMap?.get(transaction.accountId)
-                val txTargetAccount = targetAccount ?: accountsMap?.get(transaction.targetAccountId)
-                val category = categoriesMap[transaction.categoryId]
-
-                TransactionListRow(
-                    transaction = transaction,
-                    category = category,
-                    account = txAccount,
-                    targetAccount = txTargetAccount,
-                    trailingMode = trailingMode,
-                    onClick = onTransactionClick?.let { click -> { click(transaction) } },
-                    isAmountHidden = isAmountHidden,
-                )
-            }
-        }
+        TransactionDayCard(
+            transactions = dayGroup.transactions,
+            categoriesMap = categoriesMap,
+            account = account,
+            targetAccount = targetAccount,
+            accountsMap = accountsMap,
+            trailingMode = trailingMode,
+            onTransactionClick = onTransactionClick,
+            isAmountHidden = isAmountHidden,
+        )
     }
 }
 
@@ -126,36 +96,83 @@ fun LazyListScope.transactionDayItems(
         )
     }
 
-    itemsIndexed(
-        items = dayGroup.transactions,
-        key = { _, tx -> tx.id }
-    ) { index, transaction ->
-        val shape = getTransactionCardShape(index, dayGroup.transactions.size)
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = itemHorizontalPadding),
-            shape = shape,
-            color = MaterialTheme.colorScheme.surface
-        ) {
-            val txAccount = account ?: accountsMap[transaction.accountId]
-            val txTargetAccount = accountsMap[transaction.targetAccountId]
-            val category = categoriesMap[transaction.categoryId]
-
-            TransactionListRow(
-                transaction = transaction,
-                category = category,
-                account = txAccount,
-                targetAccount = txTargetAccount,
-                onClick = { onTransactionClick(transaction) },
+    if (dayGroup.transactions.isNotEmpty()) {
+        item(key = "day_card_${dayGroup.dateTitle}") {
+            TransactionDayCard(
+                transactions = dayGroup.transactions,
+                categoriesMap = categoriesMap,
+                account = account,
+                accountsMap = accountsMap,
                 trailingMode = trailingMode,
-                isAmountHidden = isAmountHidden
+                onTransactionClick = onTransactionClick,
+                isAmountHidden = isAmountHidden,
+                modifier = Modifier.padding(horizontal = itemHorizontalPadding),
             )
         }
     }
 
     item(key = "spacer_${dayGroup.dateTitle}") {
         Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+/** Расстояние до конца карточки дня, на котором подгружается следующая страница. */
+internal val TransactionHistoryPrefetchDistance = 152.dp
+
+/**
+ * Проверяет близость к концу истории с учётом высоты последней видимой карточки дня.
+ *
+ * @param prefetchDistancePx Расстояние от нижнего края окна, на котором начинается подгрузка.
+ */
+internal fun LazyListLayoutInfo.isNearTransactionHistoryEnd(prefetchDistancePx: Int): Boolean {
+    val lastVisible = visibleItemsInfo.lastOrNull() ?: return false
+    return lastVisible.index >= totalItemsCount - 2 &&
+        lastVisible.offset.toLong() + lastVisible.size <= viewportEndOffset.toLong() + prefetchDistancePx
+}
+
+/** Показывает операции одного дня в общей карточке с разделителями между строками. */
+@Composable
+private fun TransactionDayCard(
+    transactions: List<Transaction>,
+    categoriesMap: Map<String, Category>,
+    account: Account?,
+    accountsMap: Map<String, Account>?,
+    trailingMode: TransactionTrailingMode,
+    onTransactionClick: ((Transaction) -> Unit)?,
+    isAmountHidden: Boolean,
+    modifier: Modifier = Modifier,
+    targetAccount: Account? = null,
+) {
+    if (transactions.isEmpty()) return
+    val colors = MaterialTheme.colorScheme
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.5f)),
+    ) {
+        Column {
+            transactions.forEachIndexed { index, transaction ->
+                key(transaction.id) {
+                    TransactionListRow(
+                        transaction = transaction,
+                        category = categoriesMap[transaction.categoryId],
+                        account = account ?: accountsMap?.get(transaction.accountId),
+                        targetAccount = targetAccount ?: accountsMap?.get(transaction.targetAccountId),
+                        trailingMode = trailingMode,
+                        onClick = onTransactionClick?.let { click -> { click(transaction) } },
+                        isAmountHidden = isAmountHidden,
+                    )
+                    if (index < transactions.lastIndex) {
+                        HorizontalDivider(
+                            color = colors.outlineVariant.copy(alpha = 0.35f),
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -170,7 +187,7 @@ private val sampleCategories = mapOf(
 )
 
 private val sampleDays = listOf(
-    // День 1: несколько операций (скругления верх/низ)
+    // Несколько операций в одной карточке.
     TransactionDayGroup(
         dateTitle = "Сегодня",
         dailyTotal = Money(48_500_00L),
@@ -195,7 +212,7 @@ private val sampleDays = listOf(
             )
         )
     ),
-    // День 2: одиночная операция (скруглены все 4 угла)
+    // Одиночная операция без разделителя.
     TransactionDayGroup(
         dateTitle = "Вчера",
         dailyTotal = Money(-350_00L),

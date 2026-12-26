@@ -76,8 +76,15 @@ fun MainScaffold(
                 onSaved = onSaved
             )
         },
-        onCreateAccount = { name, initialBalance, isDefault, type, iconRes ->
-            homeViewModel.createAccount(name, initialBalance, isDefault = isDefault, type = type, iconRes = iconRes)
+        onCreateAccount = { name, initialBalance, isDefault, type, iconRes, onCreated ->
+            homeViewModel.createAccount(
+                name = name,
+                initialBalance = initialBalance,
+                isDefault = isDefault,
+                type = type,
+                iconRes = iconRes,
+                onCreated = onCreated,
+            )
         },
         onRestoreAccount = { accountId ->
             homeViewModel.restoreAccount(accountId)
@@ -137,7 +144,7 @@ fun MainScaffold(
 internal fun MainScaffoldContent(
     homeUiState: HomeUiState,
     onAddTransaction: (Money, String?, String, String?, TransactionType, String, Long, () -> Unit) -> Unit,
-    onCreateAccount: (String, Money, Boolean, AccountType, String?) -> Unit = { _, _, _, _, _ -> },
+    onCreateAccount: (String, Money, Boolean, AccountType, String?, (String) -> Unit) -> Unit = { _, _, _, _, _, _ -> },
     onCheckDeletedAccount: suspend (String) -> Account? = { null },
     onRestoreAccount: (String) -> Unit = {},
     onPurgeAccount: (String) -> Unit = {},
@@ -206,7 +213,9 @@ internal fun MainScaffoldContent(
                 MainTabsContent(
                     homeUiState = currentHomeUiState,
                     isBackHandlerEnabled = !currentIsDetailOpen,
-                    onCreateAccount = onCreateAccount,
+                    onCreateAccount = { name, initialBalance, isDefault, type, iconRes ->
+                        onCreateAccount(name, initialBalance, isDefault, type, iconRes) {}
+                    },
                     onAccountClick = { accountId ->
                         navigator.navigateTo(ScreenKey.AccountDetail(accountId))
                     },
@@ -349,14 +358,17 @@ internal fun MainScaffoldContent(
                 showQuickAdd = true
             },
             onAddClick = { name, initialBalance, isDefault, type, iconRes ->
-                onCreateAccount(name, initialBalance, isDefault, type, iconRes)
+                onCreateAccount(name, initialBalance, isDefault, type, iconRes) { newId ->
+                    quickAddAccountId = newId
+                }
                 showAddAccountSheet = false
-                // После успешного создания возвращаем шторку операции
+                // Форма операции откроется сразу, а ID счёта поступит после сохранения.
                 showQuickAdd = true
             },
             onCheckDeletedAccount = onCheckDeletedAccount,
             onRestoreDeletedAccount = { accountId ->
                 onRestoreAccount(accountId)
+                quickAddAccountId = accountId
                 showAddAccountSheet = false
                 showQuickAdd = true
             },
@@ -396,7 +408,7 @@ private fun MainScaffoldLightPreview() {
                 )
             ),
             onAddTransaction = { _, _, _, _, _, _, _, _ -> },
-            onCreateAccount = { _, _, _, _, _ -> },
+            onCreateAccount = { _, _, _, _, _, _ -> },
 
         )
     }
@@ -414,7 +426,7 @@ private fun MainScaffoldDarkPreview() {
                 )
             ),
             onAddTransaction = { _, _, _, _, _, _, _, _ -> },
-            onCreateAccount = { _, _, _, _, _ -> },
+            onCreateAccount = { _, _, _, _, _, _ -> },
 
         )
     }
