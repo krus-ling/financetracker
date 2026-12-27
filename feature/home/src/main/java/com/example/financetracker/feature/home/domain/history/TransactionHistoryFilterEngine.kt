@@ -14,6 +14,18 @@ import java.util.Locale
 /** Фильтрует историю операций, сортирует результат и рассчитывает сводку. */
 object TransactionHistoryFilterEngine {
 
+    private val NUMERIC_QUERY_REGEX = Regex("""^\d+([.,]\d{1,2})?$""")
+
+    /**
+     * Распознаёт положительную числовую сумму в строке поиска (например, `500`, `1 500`, `250,50`).
+     * Для текстовых запросов, нуля, отрицательных чисел и некорректного формата возвращает `null`.
+     */
+    fun parseNumericSearchQuery(query: String): Money? {
+        val compact = query.trim().filterNot { it.isWhitespace() }
+        if (!NUMERIC_QUERY_REGEX.matches(compact)) return null
+        return Money.parseOrNull(compact.replace(',', '.'))?.takeIf { it.isPositive }
+    }
+
     /**
      * Применяет фильтр к переданным операциям. Для переводов учитывает оба счёта,
      * а при поиске использует сохранённое имя счёта, если его нет в [accountsMap].

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -17,14 +16,11 @@ import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -32,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.MonthlySummary
@@ -41,6 +36,7 @@ import com.example.financetracker.core.uikit.R
 import com.example.financetracker.core.uikit.components.account.AccountActionButton
 import com.example.financetracker.core.uikit.components.account.AccountDetailBalanceCard
 import com.example.financetracker.core.uikit.components.account.AccountStyleRegistry
+import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBar
 import com.example.financetracker.core.uikit.theme.appColors
 import java.time.Instant
 import java.time.ZoneId
@@ -57,60 +53,52 @@ internal val AccountDetailHorizontalPadding = 20.dp
 // =========================================================================
 
 /**
- * Верхняя панель экрана деталей счёта.
+ * Верхняя панель экрана деталей счёта на базе [CollapsibleTopBar].
  *
  * @param accountName Отображаемое название счёта.
  * @param isDeleted Если `true`, действия редактирования и удаления скрываются.
  * @param onBack Вызывается при нажатии кнопки «Назад».
  * @param onEditClick Вызывается при нажатии кнопки редактирования счёта.
  * @param onDeleteClick Вызывается при нажатии кнопки перемещения счёта в корзину.
+ * @param modifier Модификатор контейнера панели.
+ * @param collapseFraction Лямбда степени перехода шапки в плавающие кнопки (0..1).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AccountDetailTopBar(
     accountName: String,
     isDeleted: Boolean,
     onBack: () -> Unit,
     onEditClick: () -> Unit,
-    onDeleteClick: () -> Unit
+    onDeleteClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    collapseFraction: () -> Float = { 0f },
 ) {
-    TopAppBar(
-        title = {
-            Text(
-                text = accountName,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        },
-        navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Назад"
-                )
-            }
-        },
-        actions = {
-            if (!isDeleted) {
-                IconButton(onClick = onEditClick) {
+    CollapsibleTopBar(
+        title = accountName,
+        backContentDescription = "Назад",
+        onBack = onBack,
+        modifier = modifier,
+        collapseFraction = collapseFraction,
+        actions = if (!isDeleted) {
+            {
+                IconButton(onClick = onEditClick, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = Icons.Default.Edit,
-                        contentDescription = "Редактировать"
+                        contentDescription = "Редактировать",
+                        tint = MaterialTheme.colorScheme.onBackground,
                     )
                 }
-                IconButton(onClick = onDeleteClick) {
+                IconButton(onClick = onDeleteClick, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = Icons.Default.DeleteOutline,
-                        contentDescription = "Удалить"
+                        contentDescription = "Удалить",
+                        tint = MaterialTheme.colorScheme.onBackground,
                     )
                 }
             }
+        } else {
+            null
         },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background
-        )
     )
 }
 

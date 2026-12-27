@@ -4,4 +4,6 @@
     <string name="nav_tab_home">Главная</string>
     <string name="nav_tab_analytics">Аналитика</string>
     <string name="nav_tab_profile">Профиль</string>
+    <string name="transaction_moved_to_trash">Операция перемещена в корзину</string>
+    <string name="action_undo">Отменить</string>
 </resources>

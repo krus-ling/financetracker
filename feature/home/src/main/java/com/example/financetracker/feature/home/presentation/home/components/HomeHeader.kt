@@ -1,6 +1,7 @@
 package com.example.financetracker.feature.home.presentation.home.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
@@ -24,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -31,24 +34,29 @@ import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 
 /**
- * Заглушка верхней панели профиля и уведомлений на главном экране.
+ * Верхняя панель профиля на главном экране.
+ * Колокольчик показывается только при переданном [onNotificationClick].
  */
 @Composable
 fun HomeHeader(
     modifier: Modifier = Modifier,
     userName: String = "Гость",
     syncStatus: String = "Только на устройстве",
-    notificationCount: Int = 2,
+    notificationCount: Int = 0,
     onProfileClick: () -> Unit = {},
-    onNotificationClick: () -> Unit = {}
+    onNotificationClick: (() -> Unit)? = null
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Левая часть: аватарка + имя + статус синхронизации
+        // Левая часть: аватарка + имя + статус синхронизации (переход в Профиль)
         Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(14.dp))
+                .clickable(role = Role.Button, onClick = onProfileClick)
+                .padding(end = 8.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -96,32 +104,34 @@ fun HomeHeader(
             }
         }
 
-        // Правая часть: колокольчик с бейджем уведомлений
-        IconButton(
-            onClick = onNotificationClick,
-            modifier = Modifier.size(40.dp)
-        ) {
-            BadgedBox(
-                badge = {
-                    if (notificationCount > 0) {
-                        Badge(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError
-                        ) {
-                            Text(
-                                text = notificationCount.toString(),
-                                style = MaterialTheme.typography.labelSmall
-                            )
+        // Правая часть: колокольчик с бейджем уведомлений (только при наличии обработчика)
+        if (onNotificationClick != null) {
+            IconButton(
+                onClick = onNotificationClick,
+                modifier = Modifier.size(40.dp)
+            ) {
+                BadgedBox(
+                    badge = {
+                        if (notificationCount > 0) {
+                            Badge(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError
+                            ) {
+                                Text(
+                                    text = notificationCount.toString(),
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
                         }
                     }
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Notifications,
+                        contentDescription = "Уведомления",
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Notifications,
-                    contentDescription = "Уведомления",
-                    tint = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.size(24.dp)
-                )
             }
         }
     }

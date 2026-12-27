@@ -33,9 +33,13 @@
     <string name="history_filter_period_year">Год</string>
     <string name="history_filter_accounts_label">Счета</string>
     <string name="history_filter_categories_label">Категории</string>
+    <string name="history_filter_categories_expense">Расходы</string>
+    <string name="history_filter_categories_income">Доходы</string>
     <string name="history_filter_amount_label">Сумма, ₽</string>
     <string name="history_filter_amount_from">От</string>
     <string name="history_filter_amount_to">До</string>
+    <string name="history_filter_amount_range_error">Минимальная сумма больше максимальной</string>
+    <string name="history_filter_amount_exact_chip">Ровно %1$s ₽</string>
     <string name="history_filter_amount_chip">Сумма: %1$s–%2$s ₽</string>
     <string name="history_filter_amount_min_chip">От %1$s ₽</string>
     <string name="history_filter_amount_max_chip">До %1$s ₽</string>

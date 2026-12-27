@@ -3,6 +3,9 @@ package com.example.financetracker.feature.home.presentation.accountdetail
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,6 +28,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -39,6 +43,8 @@ import com.example.financetracker.core.model.MonthlySummary
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.account.DeletedAccountBanner
+import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeight
+import com.example.financetracker.core.uikit.components.topbar.rememberTopBarCollapseFraction
 import com.example.financetracker.core.uikit.components.transaction.TransactionTrailingMode
 import com.example.financetracker.core.uikit.error.toMessage
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
@@ -190,6 +196,8 @@ fun AccountDetailScreenContent(
     var showDeleteDialog by remember { mutableStateOf(false) }
 
     val listState = rememberLazyListState()
+    val collapseFraction = rememberTopBarCollapseFraction(listState)
+    val layoutDirection = LocalLayoutDirection.current
 
     /** Хост для показа всплывающих уведомлений об ошибках */
     val snackbarHostState = remember { SnackbarHostState() }
@@ -228,107 +236,120 @@ fun AccountDetailScreenContent(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
+    ) { innerPadding ->
+        val topAndSideInsets = PaddingValues(
+            top = innerPadding.calculateTopPadding(),
+            start = innerPadding.calculateStartPadding(layoutDirection),
+            end = innerPadding.calculateEndPadding(layoutDirection),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(topAndSideInsets)
+                .consumeWindowInsets(topAndSideInsets),
+        ) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    top = CompactTopBarHeight + 8.dp,
+                    bottom = innerPadding.calculateBottomPadding() + ContentBottomClearance
+                )
+            ) {
+                // Карточка баланса и месячной сводки
+                item(key = "balance_card") {
+                    AccountBalanceSection(
+                        account = account,
+                        monthName = uiState.currentMonthName,
+                        monthlySummary = uiState.monthlySummary,
+                        onToggleDefault = {
+                            onToggleDefaultAccount(!account.isDefault)
+                        },
+                        isBalanceHidden = isBalanceHidden,
+                        onToggleBalanceVisibility = onToggleBalanceVisibility
+                    )
+                }
+
+                // Кнопки быстрых действий или баннер архивного счёта
+                if (!account.isDeleted) {
+                    item(key = "quick_actions") {
+                        AccountQuickActionsRow(
+                            onActionClick = onActionClick,
+                            modifier = Modifier
+                                .padding(horizontal = AccountDetailHorizontalPadding)
+                                .padding(top = 18.dp)
+                        )
+                    }
+                } else {
+                    item(key = "deleted_banner") {
+                        DeletedAccountBanner(
+                            modifier = Modifier
+                                .padding(horizontal = AccountDetailHorizontalPadding)
+                                .padding(top = 14.dp)
+                        )
+                    }
+                }
+
+                // Заголовок ленты операций
+                item(key = "transactions_header") {
+                    Text(
+                        text = "Операции",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .padding(horizontal = AccountDetailHorizontalPadding)
+                            .padding(top = 28.dp, bottom = 8.dp)
+                    )
+                }
+
+                // Первичная загрузка, пустое состояние или список операций по дням
+                when {
+                    uiState.isLoading -> {
+                        item(key = "initial_loader") {
+                            AccountPaginationLoader()
+                        }
+                    }
+
+                    uiState.groupedDays.isEmpty() -> {
+                        item(key = "empty_transactions") {
+                            AccountTransactionsEmptyState()
+                        }
+                    }
+
+                    else -> {
+                        uiState.groupedDays.forEach { dayGroup ->
+                            // Передаем account = null, чтобы оба участника перевода разрешались accountsMap
+                            transactionDayItems(
+                                dayGroup = dayGroup,
+                                categoriesMap = categoriesMap,
+                                accountsMap = accountsMap,
+                                account = null,
+                                itemHorizontalPadding = AccountDetailHorizontalPadding,
+                                onTransactionClick = onTransactionClick,
+                                trailingMode = TransactionTrailingMode.TIME,
+                                isAmountHidden = isBalanceHidden
+                            )
+                        }
+                    }
+                }
+
+                // Индикатор дозагрузки следующей страницы внизу списка
+                if (uiState.isLoadingMore) {
+                    item(key = "pagination_loader") {
+                        AccountPaginationLoader()
+                    }
+                }
+            }
+
             AccountDetailTopBar(
                 accountName = account.name,
                 isDeleted = account.isDeleted,
                 onBack = onBack,
                 onEditClick = { isEditing = true },
-                onDeleteClick = { showDeleteDialog = true }
+                onDeleteClick = { showDeleteDialog = true },
+                collapseFraction = { collapseFraction.value },
+                modifier = Modifier.align(Alignment.TopCenter),
             )
-        }
-    ) { innerPadding ->
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                top = innerPadding.calculateTopPadding(),
-                bottom = innerPadding.calculateBottomPadding() + ContentBottomClearance
-            )
-        ) {
-            // Карточка баланса и месячной сводки
-            item(key = "balance_card") {
-                AccountBalanceSection(
-                    account = account,
-                    monthName = uiState.currentMonthName,
-                    monthlySummary = uiState.monthlySummary,
-                    onToggleDefault = {
-                        onToggleDefaultAccount(!account.isDefault)
-                    },
-                    isBalanceHidden = isBalanceHidden,
-                    onToggleBalanceVisibility = onToggleBalanceVisibility
-                )
-            }
-
-            // Кнопки быстрых действий или баннер архивного счёта
-            if (!account.isDeleted) {
-                item(key = "quick_actions") {
-                    AccountQuickActionsRow(
-                        onActionClick = onActionClick,
-                        modifier = Modifier
-                            .padding(horizontal = AccountDetailHorizontalPadding)
-                            .padding(top = 18.dp)
-                    )
-                }
-            } else {
-                item(key = "deleted_banner") {
-                    DeletedAccountBanner(
-                        modifier = Modifier
-                            .padding(horizontal = AccountDetailHorizontalPadding)
-                            .padding(top = 14.dp)
-                    )
-                }
-            }
-
-            // Заголовок ленты операций
-            item(key = "transactions_header") {
-                Text(
-                    text = "Операции",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .padding(horizontal = AccountDetailHorizontalPadding)
-                        .padding(top = 28.dp, bottom = 8.dp)
-                )
-            }
-
-            // Первичная загрузка, пустое состояние или список операций по дням
-            when {
-                uiState.isLoading -> {
-                    item(key = "initial_loader") {
-                        AccountPaginationLoader()
-                    }
-                }
-
-                uiState.groupedDays.isEmpty() -> {
-                    item(key = "empty_transactions") {
-                        AccountTransactionsEmptyState()
-                    }
-                }
-
-                else -> {
-                    uiState.groupedDays.forEach { dayGroup ->
-                        // Передаем account = null, чтобы оба участника перевода разрешались accountsMap
-                        transactionDayItems(
-                            dayGroup = dayGroup,
-                            categoriesMap = categoriesMap,
-                            accountsMap = accountsMap,
-                            account = null,
-                            itemHorizontalPadding = AccountDetailHorizontalPadding,
-                            onTransactionClick = onTransactionClick,
-                            trailingMode = TransactionTrailingMode.TIME,
-                            isAmountHidden = isBalanceHidden
-                        )
-                    }
-                }
-            }
-
-            // Индикатор дозагрузки следующей страницы внизу списка
-            if (uiState.isLoadingMore) {
-                item(key = "pagination_loader") {
-                    AccountPaginationLoader()
-                }
-            }
         }
     }
     if (isEditing) {

@@ -179,6 +179,7 @@ internal fun MainTabsContent(
                         onClearError = onClearError,
                         onTransactionsClick = onTransactionClick,
                         onToggleBalanceVisibility = onToggleBalanceVisibility,
+                        onProfileClick = { selectTab(NavTab.PROFILE.ordinal) },
                         historyFilterActions = historyFilterActions
                     )
 

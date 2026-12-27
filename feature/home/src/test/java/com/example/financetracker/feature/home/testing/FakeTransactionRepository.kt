@@ -17,6 +17,8 @@ class FakeTransactionRepository: TransactionRepository {
     val requestedLimits = mutableListOf<Int>()
     val addedTransactions = mutableListOf<Transaction>()
     val requestedHistoryRanges = mutableListOf<Pair<Long, Long>>()
+    val deletedTransactionIds = mutableListOf<String>()
+    val restoredTransactionIds = mutableListOf<String>()
 
     var nextError: TransactionError? = null
     var exceptionToThrow: Throwable? = null
@@ -65,12 +67,14 @@ class FakeTransactionRepository: TransactionRepository {
     override suspend fun deleteTransaction(id: String): Outcome<TransactionError, Unit> {
         exceptionToThrow?.let { throw it }
         nextError?.let { return Outcome.Failure(it) }
+        deletedTransactionIds += id
         return Outcome.Success(Unit)
     }
 
     override suspend fun restoreTransaction(id: String): Outcome<TransactionError, Unit> {
         exceptionToThrow?.let { throw it }
         nextError?.let { return Outcome.Failure(it) }
+        restoredTransactionIds += id
         return Outcome.Success(Unit)
     }
 
