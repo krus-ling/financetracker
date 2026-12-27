@@ -2,25 +2,37 @@ package com.example.financetracker.navigation
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.example.financetracker.R
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Money
@@ -51,6 +63,7 @@ import com.example.financetracker.feature.profile.presentation.accounts.Accounts
 import com.example.financetracker.feature.profile.presentation.categories.CategoriesScreen
 import com.example.financetracker.feature.profile.presentation.monthlylimits.MonthlyLimitsScreen
 import com.example.financetracker.feature.profile.presentation.trash.TrashScreen
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import java.time.LocalDate
 
@@ -108,8 +121,11 @@ fun MainScaffold(
         onUpdateTransaction = { transaction ->
             homeViewModel.updateTransaction(transaction)
         },
-        onDeleteTransaction = { transactionId ->
-            homeViewModel.deleteTransaction(transactionId)
+        onDeleteTransaction = { transactionId, onDeleted ->
+            homeViewModel.deleteTransaction(transactionId, onDeleted)
+        },
+        onRestoreTransaction = { transactionId ->
+            homeViewModel.restoreTransaction(transactionId)
         },
         onLoadMore = {
             homeViewModel.loadMoreTransactions()
@@ -159,7 +175,8 @@ internal fun MainScaffoldContent(
     onPurgeAccount: (String) -> Unit = {},
     onGetAccountTransactions: suspend (String, Int) -> List<Transaction> = { _, _ -> emptyList() },
     onUpdateTransaction: (Transaction) -> Unit = {},
-    onDeleteTransaction: (String) -> Unit = {},
+    onDeleteTransaction: (String, () -> Unit) -> Unit = { _, _ -> },
+    onRestoreTransaction: (String) -> Unit = {},
     onLoadMore: () -> Unit = {},
     onLearnFromFastInput: (String, String?, String?, Boolean, Boolean) -> Unit = { _, _, _, _, _ -> },
     onParseFastInput: (suspend (text: String, defaultAccountId: String?) -> ParsedTransactionDraft)? = null,
@@ -208,9 +225,14 @@ internal fun MainScaffoldContent(
     var detailBackOverride by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     val scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f)
+    val undoSnackbarHostState = remember { SnackbarHostState() }
+    val snackbarScope = rememberCoroutineScope()
+    val transactionMovedToTrashMessage = stringResource(R.string.transaction_moved_to_trash)
+    val undoActionLabel = stringResource(R.string.action_undo)
 
-    // NavDisplay отрисовывает экраны, задаёт общие переходы и управляет системным "Назад"
-    NavDisplay(
+    Box(modifier = Modifier.fillMaxSize()) {
+        // NavDisplay отрисовывает экраны, задаёт общие переходы и управляет системным "Назад"
+        NavDisplay(
         backStack = backStack,
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
@@ -378,7 +400,16 @@ internal fun MainScaffoldContent(
                 )
             }
         }
-    )
+        )
+
+        SnackbarHost(
+            hostState = undoSnackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = if (navigator.isDetailOpen) 16.dp else 92.dp),
+        )
+    }
 
     // Перехватываем Back на внутренних экранах поверх predictive-обработчика NavDisplay,
     // чтобы системный жест/кнопка «Назад» запускал единый One UI-переход horizontalPop
@@ -468,7 +499,22 @@ internal fun MainScaffoldContent(
             accounts = homeUiState.accounts,
             onDismiss = { editingTransaction = null },
             onSave = onUpdateTransaction,
-            onDelete = onDeleteTransaction,
+            onDelete = { txId ->
+                onDeleteTransaction(txId) {
+                    snackbarScope.launch {
+                        undoSnackbarHostState.currentSnackbarData?.dismiss()
+                        val result = undoSnackbarHostState.showSnackbar(
+                            message = transactionMovedToTrashMessage,
+                            actionLabel = undoActionLabel,
+                            withDismissAction = true,
+                            duration = SnackbarDuration.Long,
+                        )
+                        if (result == SnackbarResult.ActionPerformed) {
+                            onRestoreTransaction(txId)
+                        }
+                    }
+                }
+            },
             isBalanceHidden = currentHomeUiState.isBalanceHidden,
         )
     }

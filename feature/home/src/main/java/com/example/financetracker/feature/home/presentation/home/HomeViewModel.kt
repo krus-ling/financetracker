@@ -425,9 +425,23 @@ class HomeViewModel(
     /**
      * Мягко удаляет финансовую операцию в корзину.
      */
-    fun deleteTransaction(transactionId: String) {
+    fun deleteTransaction(
+        transactionId: String,
+        onDeleted: () -> Unit = {},
+    ) {
         viewModelScope.launch(errorHandler) {
             transactionRepository.deleteTransaction(transactionId)
+                .onFailure { err -> _errorState.update { err.toUiError() } }
+                .onSuccess { onDeleted() }
+        }
+    }
+
+    /**
+     * Восстанавливает операцию из корзины и пересчитывает баланс счёта.
+     */
+    fun restoreTransaction(transactionId: String) {
+        viewModelScope.launch(errorHandler) {
+            transactionRepository.restoreTransaction(transactionId)
                 .onFailure { err -> _errorState.update { err.toUiError() } }
         }
     }

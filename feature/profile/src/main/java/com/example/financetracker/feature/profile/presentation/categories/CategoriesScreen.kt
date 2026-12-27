@@ -5,22 +5,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
@@ -30,8 +31,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -51,6 +51,9 @@ import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.components.category.CategoryIcon
+import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBar
+import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeight
+import com.example.financetracker.core.uikit.components.topbar.rememberTopBarCollapseFraction
 import com.example.financetracker.core.uikit.error.toMessage
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.util.AmountFormatter
@@ -107,7 +110,6 @@ fun CategoriesScreen(
  * @param modifier Модификатор контейнера.
  * @param onClearError Сброс текущей ошибки после показа в Snackbar.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoriesScreenContent(
     uiState: CategoriesUiState,
@@ -120,6 +122,9 @@ fun CategoriesScreenContent(
 ) {
     var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
     val currentType = if (selectedTabIndex == 0) CategoryType.EXPENSE else CategoryType.INCOME
+    val listState = rememberLazyListState()
+    val collapseFraction = rememberTopBarCollapseFraction(listState)
+    val layoutDirection = LocalLayoutDirection.current
 
     val filteredCategories = remember(uiState.categories, currentType) {
         uiState.categories.filter { it.type == currentType }
@@ -147,28 +152,6 @@ fun CategoriesScreenContent(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.profile_categories_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Назад"
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
-            )
-        },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddCategorySheet = true },
@@ -182,58 +165,77 @@ fun CategoriesScreenContent(
             }
         }
     ) { innerPadding ->
-        Column(
+        val topAndSideInsets = PaddingValues(
+            top = innerPadding.calculateTopPadding(),
+            start = innerPadding.calculateStartPadding(layoutDirection),
+            end = innerPadding.calculateEndPadding(layoutDirection),
+        )
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(topAndSideInsets)
+                .consumeWindowInsets(topAndSideInsets),
         ) {
-            PrimaryTabRow(
-                selectedTabIndex = selectedTabIndex,
-                containerColor = MaterialTheme.colorScheme.background
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    top = CompactTopBarHeight + 4.dp,
+                    bottom = 88.dp + innerPadding.calculateBottomPadding(),
+                ),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Tab(
-                    selected = selectedTabIndex == 0,
-                    onClick = { selectedTabIndex = 0 },
-                    text = { Text("Расходы") }
-                )
-                Tab(
-                    selected = selectedTabIndex == 1,
-                    onClick = { selectedTabIndex = 1 },
-                    text = { Text("Доходы") }
-                )
-            }
-
-            if (filteredCategories.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(32.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "В этом разделе пока нет категорий",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                item(key = "category_tabs") {
+                    PrimaryTabRow(
+                        selectedTabIndex = selectedTabIndex,
+                        containerColor = MaterialTheme.colorScheme.background,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    ) {
+                        Tab(
+                            selected = selectedTabIndex == 0,
+                            onClick = { selectedTabIndex = 0 },
+                            text = { Text("Расходы") }
+                        )
+                        Tab(
+                            selected = selectedTabIndex == 1,
+                            onClick = { selectedTabIndex = 1 },
+                            text = { Text("Доходы") }
+                        )
+                    }
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        top = 12.dp,
-                        end = 16.dp,
-                        bottom = 88.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+
+                if (filteredCategories.isEmpty()) {
+                    item(key = "empty_categories") {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 32.dp, vertical = 64.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "В этом разделе пока нет категорий",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                } else {
                     items(filteredCategories, key = { it.id }) { category ->
                         CategoryListItem(
                             category = category,
-                            onClick = { editingCategory = category }
+                            onClick = { editingCategory = category },
+                            modifier = Modifier.padding(horizontal = 16.dp),
                         )
                     }
                 }
             }
+
+            CollapsibleTopBar(
+                title = stringResource(R.string.profile_categories_title),
+                backContentDescription = "Назад",
+                onBack = onBack,
+                collapseFraction = { collapseFraction.value },
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         }
     }
 

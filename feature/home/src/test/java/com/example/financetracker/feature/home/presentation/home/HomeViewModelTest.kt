@@ -782,4 +782,39 @@ class HomeViewModelTest {
                 cancelAndIgnoreRemainingEvents()
             }
         }
+
+    /** Проверяет вызов `onDeleted` только при успешном удалении и откат через `restoreTransaction`. */
+    @Test
+    fun deleteAndRestoreTransaction_invokesCallbackOnSuccessAndPropagatesErrors() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = createViewModel()
+            var deletedCallbackCalls = 0
+
+            viewModel.uiState.test {
+                awaitItem()
+                advanceUntilIdle()
+
+                viewModel.deleteTransaction("tx1") { deletedCallbackCalls++ }
+                advanceUntilIdle()
+                assertEquals(listOf("tx1"), transactionRepository.deletedTransactionIds)
+                assertEquals(1, deletedCallbackCalls)
+
+                viewModel.restoreTransaction("tx1")
+                advanceUntilIdle()
+                assertEquals(listOf("tx1"), transactionRepository.restoredTransactionIds)
+
+                transactionRepository.nextError = TransactionError.NotFound
+                viewModel.deleteTransaction("tx2") { deletedCallbackCalls++ }
+                advanceUntilIdle()
+                assertEquals(1, deletedCallbackCalls)
+                assertEquals(UiError.TransactionNotFound, expectMostRecentItem().error)
+
+                viewModel.clearError()
+                viewModel.restoreTransaction("tx2")
+                advanceUntilIdle()
+                assertEquals(UiError.TransactionNotFound, expectMostRecentItem().error)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
 }

@@ -4,17 +4,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -22,8 +24,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -47,6 +48,9 @@ import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.selector.AppSegmentedControl
+import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBar
+import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeight
+import com.example.financetracker.core.uikit.components.topbar.rememberTopBarCollapseFraction
 import com.example.financetracker.core.uikit.error.toMessage
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.profile.presentation.trash.components.DeletedAccountCard
@@ -122,7 +126,6 @@ fun TrashScreen(
  * @param onClearError Сброс ошибки после её показа в Snackbar.
  * @param initialTab Выбранная вкладка по умолчанию (по умолчанию «Счета»).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TrashScreenContent(
     uiState: TrashUiState,
@@ -151,7 +154,13 @@ private fun TrashScreenContent(
     }
 
     var selectedTab by rememberSaveable { mutableStateOf(initialTab) }
+    var hasAutoSelectedTab by rememberSaveable { mutableStateOf(false) }
     var transactionToPurge by remember { mutableStateOf<Transaction?>(null) }
+    val accountsListState = rememberLazyListState()
+    val transactionsListState = rememberLazyListState()
+    val activeListState = if (selectedTab == TrashTab.ACCOUNTS) accountsListState else transactionsListState
+    val collapseFraction = rememberTopBarCollapseFraction(activeListState)
+    val layoutDirection = LocalLayoutDirection.current
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -162,6 +171,18 @@ private fun TrashScreenContent(
     }
 
     val errorText = uiState.error?.let { stringResource(it.toMessage()) }
+
+    LaunchedEffect(uiState.isLoading, uiState.deletedAccounts.isEmpty(), uiState.deletedTransactions.isEmpty()) {
+        if (!uiState.isLoading && !hasAutoSelectedTab) {
+            hasAutoSelectedTab = true
+            if (selectedTab == TrashTab.ACCOUNTS &&
+                uiState.deletedAccounts.isEmpty() &&
+                uiState.deletedTransactions.isNotEmpty()
+            ) {
+                selectedTab = TrashTab.TRANSACTIONS
+            }
+        }
+    }
 
     LaunchedEffect(uiState.error) {
         if (errorText != null) {
@@ -177,81 +198,61 @@ private fun TrashScreenContent(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Корзина",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Назад"
-                        )
-                    }
-                },
-                actions = {
-                    if (canClearCurrentTab) {
-                        TextButton(
-                            onClick = { showPurgeAllDialog = true }
-                        ) {
-                            Text(
-                                text = "Очистить",
-                                color = MaterialTheme.colorScheme.error,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
-            )
-        }
     ) { innerPadding ->
-        Column(
+        val topAndSideInsets = PaddingValues(
+            top = innerPadding.calculateTopPadding(),
+            start = innerPadding.calculateStartPadding(layoutDirection),
+            end = innerPadding.calculateEndPadding(layoutDirection),
+        )
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(topAndSideInsets)
+                .consumeWindowInsets(topAndSideInsets),
         ) {
-            AppSegmentedControl(
-                items = TrashTab.entries,
-                selectedItem = selectedTab,
-                onItemSelected = { selectedTab = it },
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                label = { tab ->
-                    when (tab) {
-                        TrashTab.ACCOUNTS -> if (uiState.deletedAccounts.isNotEmpty()) {
-                            "Счета (${uiState.deletedAccounts.size})"
-                        } else "Счета"
+            LazyColumn(
+                state = activeListState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    top = CompactTopBarHeight + 8.dp,
+                    end = 16.dp,
+                    bottom = 24.dp + innerPadding.calculateBottomPadding(),
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item(key = "trash_tabs") {
+                    AppSegmentedControl(
+                        items = TrashTab.entries,
+                        selectedItem = selectedTab,
+                        onItemSelected = {
+                            hasAutoSelectedTab = true
+                            selectedTab = it
+                        },
+                        modifier = Modifier.padding(bottom = 4.dp),
+                        label = { tab ->
+                            when (tab) {
+                                TrashTab.ACCOUNTS -> if (uiState.deletedAccounts.isNotEmpty()) {
+                                    "Счета (${uiState.deletedAccounts.size})"
+                                } else "Счета"
 
-                        TrashTab.TRANSACTIONS -> if (uiState.deletedTransactions.isNotEmpty()) {
-                            "Операции (${uiState.deletedTransactions.size})"
-                        } else "Операции"
-                    }
+                                TrashTab.TRANSACTIONS -> if (uiState.deletedTransactions.isNotEmpty()) {
+                                    "Операции (${uiState.deletedTransactions.size})"
+                                } else "Операции"
+                            }
+                        }
+                    )
                 }
-            )
 
-            when (selectedTab) {
-
-                TrashTab.ACCOUNTS -> {
-                    if (uiState.deletedAccounts.isEmpty()) {
-                        TrashEmptyState(
-                            subtitle = "Здесь появятся удалённые счета. Их можно восстановить со всей историей или удалить навсегда."
-                        )
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                horizontal = 16.dp,
-                                vertical = 12.dp
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
+                when (selectedTab) {
+                    TrashTab.ACCOUNTS -> {
+                        if (uiState.deletedAccounts.isEmpty()) {
+                            item(key = "empty_accounts") {
+                                TrashEmptyState(
+                                    subtitle = "Здесь появятся удалённые счета. Их можно восстановить со всей историей или удалить навсегда."
+                                )
+                            }
+                        } else {
                             items(uiState.deletedAccounts, key = { it.id }) { account ->
                                 val isExpanded = expandedAccountId == account.id
                                 val deletedDateText = account.deletedAt?.let { dateFormat.format(Date(it)) }
@@ -261,8 +262,8 @@ private fun TrashScreenContent(
                                     deletedDateText = deletedDateText,
                                     categoriesMap = categoriesMap,
                                     accountsMap = accountsMap,
-                                    onToggleExpand = { expandedAccountId =
-                                        if (isExpanded) null else account.id
+                                    onToggleExpand = {
+                                        expandedAccountId = if (isExpanded) null else account.id
                                     },
                                     onRestore = { onRestoreAccount(account.id) },
                                     onPurge = { accountToPurge = account },
@@ -273,22 +274,15 @@ private fun TrashScreenContent(
                             }
                         }
                     }
-                }
 
-                TrashTab.TRANSACTIONS -> {
-                    if (uiState.deletedTransactions.isEmpty()) {
-                        TrashEmptyState(
-                            subtitle = "Здесь появятся удалённые операции. Их можно восстановить или удалить навсегда."
-                        )
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                horizontal = 16.dp,
-                                vertical = 12.dp
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
+                    TrashTab.TRANSACTIONS -> {
+                        if (uiState.deletedTransactions.isEmpty()) {
+                            item(key = "empty_transactions") {
+                                TrashEmptyState(
+                                    subtitle = "Здесь появятся удалённые операции. Их можно восстановить или удалить навсегда."
+                                )
+                            }
+                        } else {
                             items(uiState.deletedTransactions, key = { it.id }) { transaction ->
                                 val isExpanded = expandedTransactionId == transaction.id
                                 val deletedDateText = transaction.deletedAt?.let { dateFormat.format(Date(it)) }
@@ -313,6 +307,30 @@ private fun TrashScreenContent(
                     }
                 }
             }
+
+            CollapsibleTopBar(
+                title = "Корзина",
+                backContentDescription = "Назад",
+                onBack = onBack,
+                collapseFraction = { collapseFraction.value },
+                actions = if (canClearCurrentTab) {
+                    {
+                        TextButton(
+                            onClick = { showPurgeAllDialog = true },
+                            contentPadding = PaddingValues(horizontal = 12.dp),
+                        ) {
+                            Text(
+                                text = "Очистить",
+                                color = MaterialTheme.colorScheme.error,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
+                } else {
+                    null
+                },
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         }
     }
 
@@ -379,8 +397,8 @@ private fun TrashScreenContent(
 private fun TrashEmptyState(subtitle: String) {
     Box(
         modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp),
+            .fillMaxWidth()
+            .padding(horizontal = 32.dp, vertical = 72.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(

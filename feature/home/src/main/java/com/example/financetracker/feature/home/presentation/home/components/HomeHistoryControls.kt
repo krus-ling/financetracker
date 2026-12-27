@@ -331,9 +331,60 @@ private fun historyFilterChips(
     }
 }
 
-/** Формирует подпись диапазона или одной заданной границы суммы. */
+/** Быстрый чип-переключатель точного совпадения суммы при числовом поисковом запросе. */
+@Composable
+internal fun HomeHistoryExactAmountQuickChip(
+    queryAmount: Money,
+    isExactActive: Boolean,
+    onToggle: () -> Unit,
+    horizontalPadding: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val appColors = MaterialTheme.appColors
+    val label = stringResource(
+        R.string.history_filter_amount_exact_chip,
+        AmountFormatter.format(queryAmount),
+    )
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = horizontalPadding, vertical = 2.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .height(32.dp)
+                .clip(CircleShape)
+                .background(if (isExactActive) appColors.primaryTint else colors.surface)
+                .border(
+                    width = 1.dp,
+                    color = if (isExactActive) appColors.primaryAccent else colors.outline.copy(alpha = 0.5f),
+                    shape = CircleShape,
+                )
+                .clickable(role = Role.Button, onClick = onToggle)
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (isExactActive) FontWeight.SemiBold else FontWeight.Medium,
+                color = if (isExactActive) appColors.primaryAccent else colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** Формирует подпись диапазона, точной суммы или одной заданной границы суммы. */
 @Composable
 private fun historyAmountLabel(min: Money?, max: Money?): String? = when {
+    min != null && max != null && min == max -> stringResource(
+        R.string.history_filter_amount_exact_chip,
+        AmountFormatter.format(min),
+    )
     min != null && max != null -> stringResource(
         R.string.history_filter_amount_chip,
         AmountFormatter.format(min),

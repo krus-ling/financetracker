@@ -7,6 +7,7 @@ import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -205,6 +206,49 @@ class TransactionHistoryFilterEngineTest {
         assertTrue(searchOnly.isActive)
         assertEquals(1, amountRange.activeFilterCount)
         assertTrue(amountRange.hasActiveFilters)
+    }
+
+    /** Проверяет разбор числового поискового запроса и отсечение нечисловых строк. */
+    @Test
+    fun parseNumericSearchQuery_acceptsPositiveAmountsAndRejectsInvalidText() {
+        assertEquals(Money.ofMajor(500), TransactionHistoryFilterEngine.parseNumericSearchQuery("500"))
+        assertEquals(Money.ofMajor(1_500), TransactionHistoryFilterEngine.parseNumericSearchQuery(" 1 500 "))
+        assertEquals(Money(250_50L), TransactionHistoryFilterEngine.parseNumericSearchQuery("250,50"))
+        assertEquals(Money(500_50L), TransactionHistoryFilterEngine.parseNumericSearchQuery("500.5"))
+
+        listOf("", "0", "500р", "-500", "abc", "12.345", "12,3,4").forEach { raw ->
+            assertNull("Expected null for '$raw'", TransactionHistoryFilterEngine.parseNumericSearchQuery(raw))
+        }
+    }
+
+    /** Проверяет, что точный фильтр `min == max` отсекает `50 000 ₽`, а подстрочный поиск находит обе суммы. */
+    @Test
+    fun apply_exactAmountFilterExcludesLargerSubstringMatches() {
+        val time = Instant.parse("2026-03-10T09:00:00Z")
+        val exact = transaction("exact", time).copy(amount = Money.ofMajor(500))
+        val larger = transaction("larger", time.plusSeconds(60)).copy(amount = Money.ofMajor(50_000))
+
+        val substringResult = TransactionHistoryFilterEngine.apply(
+            transactions = listOf(exact, larger),
+            filter = TransactionHistoryFilter(query = "500"),
+            categoriesMap = emptyMap(),
+            accountsMap = emptyMap(),
+            zoneId = ZoneOffset.UTC,
+        )
+        val exactResult = TransactionHistoryFilterEngine.apply(
+            transactions = listOf(exact, larger),
+            filter = TransactionHistoryFilter(
+                query = "500",
+                minAmount = Money.ofMajor(500),
+                maxAmount = Money.ofMajor(500),
+            ),
+            categoriesMap = emptyMap(),
+            accountsMap = emptyMap(),
+            zoneId = ZoneOffset.UTC,
+        )
+
+        assertEquals(listOf(larger, exact), substringResult.transactions)
+        assertEquals(listOf(exact), exactResult.transactions)
     }
 
     private fun transaction(

@@ -27,6 +27,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -85,7 +87,7 @@ fun CategoryIconChip(
             .clip(RoundedCornerShape(14.dp))
             .background(containerBg)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 6.dp, horizontal = 4.dp)
+            .padding(vertical = 6.dp, horizontal = 2.dp)
     ) {
         // Контейнер кружка с обводкой при выборе
         Box(
@@ -123,7 +125,10 @@ fun CategoryIconChip(
         // Название категории
         Text(
             text = title,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(
+                hyphens = Hyphens.Auto,
+                lineBreak = LineBreak.Heading,
+            ),
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             color = if (isSelected) MaterialTheme.appColors.primaryAccent else MaterialTheme.colorScheme.onSurface,
             maxLines = 2,

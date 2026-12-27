@@ -68,6 +68,7 @@ import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.core.uikit.util.rememberHalfWidth
 import com.example.financetracker.feature.home.domain.history.TransactionHistoryFilter
+import com.example.financetracker.feature.home.domain.history.TransactionHistoryFilterEngine
 import com.example.financetracker.feature.home.presentation.home.components.HomeAccountCard
 import com.example.financetracker.feature.home.presentation.home.components.HomeHeader
 import com.example.financetracker.feature.home.presentation.sheets.account.AddAccountBottomSheet
@@ -76,6 +77,7 @@ import com.example.financetracker.feature.home.presentation.components.isNearTra
 import com.example.financetracker.feature.home.presentation.components.transactionDayItems
 import com.example.financetracker.feature.home.presentation.home.components.HomeHistoryActiveChipsRow
 import com.example.financetracker.feature.home.presentation.home.components.HomeHistoryEmptySearchCard
+import com.example.financetracker.feature.home.presentation.home.components.HomeHistoryExactAmountQuickChip
 import com.example.financetracker.feature.home.presentation.home.components.HomeHistoryHeader
 import com.example.financetracker.feature.home.presentation.home.components.HomeHistoryResultsSummary
 import com.example.financetracker.feature.home.presentation.home.components.HomeHistorySearchBar
@@ -128,6 +130,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     onTransactionsClick: (Transaction) -> Unit = {},
+    onProfileClick: () -> Unit = {},
     viewModel: HomeViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -146,6 +149,7 @@ fun HomeScreen(
         onPurgeDeletedAccount = { viewModel.purgeAccount(it) },
         onGetAccountTransactions = { id -> viewModel.getAccountTransactions(id, 100) },
         onToggleBalanceVisibility = { viewModel.toggleBalanceVisibility() },
+        onProfileClick = onProfileClick,
         onClearError = { viewModel.clearError() },
         onLoadMore = { viewModel.loadMoreTransactions() },
         historyFilterActions = remember(viewModel) {
@@ -182,6 +186,7 @@ fun HomeScreenContent(
     onPurgeDeletedAccount: ((String) -> Unit)? = null,
     onGetAccountTransactions: (suspend (String) -> List<Transaction>)? = null,
     onToggleBalanceVisibility: () -> Unit = {},
+    onProfileClick: () -> Unit = {},
     onClearError: () -> Unit = {},
     onLoadMore: () -> Unit = {},
     historyFilterActions: HomeHistoryFilterActions = HomeHistoryFilterActions()
@@ -193,6 +198,27 @@ fun HomeScreenContent(
     var searchQuery by rememberSaveable { mutableStateOf(uiState.historyFilter.query) }
     var showFilterSheet by rememberSaveable { mutableStateOf(false) }
     val searchFocusRequester = remember { FocusRequester() }
+    val parsedQueryAmount = remember(searchQuery) {
+        TransactionHistoryFilterEngine.parseNumericSearchQuery(searchQuery)
+    }
+    val isExactAmountActive = parsedQueryAmount != null &&
+        uiState.historyFilter.minAmount == parsedQueryAmount &&
+        uiState.historyFilter.maxAmount == parsedQueryAmount
+    val updateSearchQuery: (String) -> Unit = { newQuery ->
+        val hadMatchingExactFilter = isExactAmountActive
+        searchQuery = newQuery
+        if (hadMatchingExactFilter) {
+            historyFilterActions.onUpdateFilter(
+                uiState.historyFilter.copy(
+                    query = newQuery,
+                    minAmount = null,
+                    maxAmount = null,
+                )
+            )
+        } else {
+            historyFilterActions.onSearchQueryChange(newQuery)
+        }
+    }
 
     /** Состояние прокрутки основного вертикального списка экрана */
     val listState = rememberLazyListState()
@@ -280,9 +306,10 @@ fun HomeScreenContent(
                         bottom = contentPadding.calculateBottomPadding() + ContentBottomClearance
                     )
                 ) {
-                    // Шапка профиля (заглушка)
+                    // Шапка профиля
                     item {
                         HomeHeader(
+                            onProfileClick = onProfileClick,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = HomeScreenHorizontalPadding, vertical = 8.dp)
@@ -349,8 +376,7 @@ fun HomeScreenContent(
                                 if (isSearchVisible) {
                                     isSearchVisible = false
                                     if (searchQuery.isNotEmpty()) {
-                                        searchQuery = ""
-                                        historyFilterActions.onSearchQueryChange("")
+                                        updateSearchQuery("")
                                     }
                                 } else {
                                     isSearchVisible = true
@@ -368,16 +394,38 @@ fun HomeScreenContent(
                             visible = isSearchVisible,
                             query = searchQuery,
                             focusRequester = searchFocusRequester,
-                            onQueryChange = { newQuery ->
-                                searchQuery = newQuery
-                                historyFilterActions.onSearchQueryChange(newQuery)
-                            },
-                            onClearQuery = {
-                                searchQuery = ""
-                                historyFilterActions.onSearchQueryChange("")
-                            },
+                            onQueryChange = updateSearchQuery,
+                            onClearQuery = { updateSearchQuery("") },
                             horizontalPadding = HomeScreenHorizontalPadding,
                         )
+                    }
+
+                    // Быстрый фильтр «Ровно N ₽» при поиске по числу
+                    if (isSearchVisible && parsedQueryAmount != null) {
+                        item(key = "history_exact_amount_chip") {
+                            HomeHistoryExactAmountQuickChip(
+                                queryAmount = parsedQueryAmount,
+                                isExactActive = isExactAmountActive,
+                                onToggle = {
+                                    historyFilterActions.onUpdateFilter(
+                                        if (isExactAmountActive) {
+                                            uiState.historyFilter.copy(
+                                                query = searchQuery,
+                                                minAmount = null,
+                                                maxAmount = null,
+                                            )
+                                        } else {
+                                            uiState.historyFilter.copy(
+                                                query = searchQuery,
+                                                minAmount = parsedQueryAmount,
+                                                maxAmount = parsedQueryAmount,
+                                            )
+                                        }
+                                    )
+                                },
+                                horizontalPadding = HomeScreenHorizontalPadding,
+                            )
+                        }
                     }
 
                     // Лента активных чипов (только если есть активные фильтры)

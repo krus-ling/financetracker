@@ -47,8 +47,11 @@ import com.example.financetracker.core.uikit.components.indicator.AppPagerIndica
 import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.feature.home.R
 
-/** Расстояние между элементами в сетке категорий */
+/** Вертикальное расстояние между рядами в сетке категорий */
 private val CategoryGridSpacing = 8.dp
+
+/** Горизонтальное расстояние между элементами в ряду сетки категорий */
+private val CategoryGridHorizontalSpacing = 4.dp
 
 /** Количество колонок на одной странице сетки категорий */
 private const val CategoryGridColumns = 4
@@ -146,7 +149,7 @@ internal fun CategoryGridSection(
                         pageRows.forEach { rowCategories ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(CategoryGridSpacing)
+                                horizontalArrangement = Arrangement.spacedBy(CategoryGridHorizontalSpacing)
                             ) {
                                 rowCategories.forEach { category ->
                                     val isSelected = category.id == selectedCategoryId
