@@ -1,18 +1,37 @@
 package com.example.financetracker.feature.home.presentation.sheets.transaction
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Account
@@ -20,11 +39,15 @@ import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.TransactionType
+import com.example.financetracker.core.uikit.components.account.AccountIcon
+import com.example.financetracker.core.uikit.components.account.AccountStyleRegistry
 import com.example.financetracker.core.uikit.components.input.AnimatedAmountCalculatorKeyboard
 import com.example.financetracker.core.uikit.components.selector.TransactionTypeSelector
 import com.example.financetracker.core.uikit.components.sheet.AppFormBottomSheet
 import com.example.financetracker.core.uikit.components.voice.VoiceInputOverlay
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
+import com.example.financetracker.core.uikit.util.AmountFormatter
+import com.example.financetracker.feature.home.R
 import com.example.financetracker.feature.home.domain.model.ParsedTransactionDraft
 import com.example.financetracker.feature.home.presentation.sheets.transaction.voice.rememberTransactionVoiceInputState
 
@@ -62,9 +85,12 @@ fun QuickAddTransactionSheet(
     categories: List<Category>,
     accounts: List<Account> = emptyList(),
     onDismiss: () -> Unit,
-    onAddNewAccount: () -> Unit,
+    onAddNewAccount: (draft: QuickAddTransactionDraft, slot: QuickAddAccountSlot) -> Unit,
     initialType: TransactionType = TransactionType.EXPENSE,
     initialAccountId: String? = null,
+    preferredAccountSlot: QuickAddAccountSlot = QuickAddAccountSlot.SOURCE,
+    restoredDraft: QuickAddTransactionDraft? = null,
+    isBalanceHidden: Boolean = false,
     onAddClick: (
         amount: Money,
         categoryId: String?,
@@ -93,6 +119,9 @@ fun QuickAddTransactionSheet(
         onAddNewAccount = onAddNewAccount,
         initialType = initialType,
         initialAccountId = initialAccountId,
+        preferredAccountSlot = preferredAccountSlot,
+        restoredDraft = restoredDraft,
+        isBalanceHidden = isBalanceHidden,
         onAddClick = onAddClick,
         onLearnFromFastInput = onLearnFromFastInput,
         onParseFastInput = onParseFastInput,
@@ -110,9 +139,12 @@ private fun QuickAddTransactionContent(
     categories: List<Category>,
     accounts: List<Account> = emptyList(),
     onDismiss: () -> Unit,
-    onAddNewAccount: () -> Unit,
+    onAddNewAccount: (draft: QuickAddTransactionDraft, slot: QuickAddAccountSlot) -> Unit,
     initialType: TransactionType = TransactionType.EXPENSE,
     initialAccountId: String? = null,
+    preferredAccountSlot: QuickAddAccountSlot = QuickAddAccountSlot.SOURCE,
+    restoredDraft: QuickAddTransactionDraft? = null,
+    isBalanceHidden: Boolean = false,
     onAddClick: (
         amount: Money,
         categoryId: String?,
@@ -145,6 +177,8 @@ private fun QuickAddTransactionContent(
         accounts = accounts,
         initialType = initialType,
         initialAccountId = initialAccountId,
+        preferredAccountSlot = preferredAccountSlot,
+        restoredDraft = restoredDraft,
         initialAmountText = initialAmountText,
         initialNote = initialNote,
         initialSubmitted = initialSubmitted,
@@ -153,6 +187,10 @@ private fun QuickAddTransactionContent(
         onAddClick = onAddClick,
         onLearnFromFastInput = onLearnFromFastInput
     )
+
+    val selectedAccount = remember(accounts, state.selectedAccountId) {
+        accounts.find { it.id == state.selectedAccountId }
+    }
 
     val voiceState = rememberTransactionVoiceInputState(
         categories = categories,
@@ -261,22 +299,41 @@ private fun QuickAddTransactionContent(
             )
         }
 
-        // 2. Поле ввода суммы
-        TransactionAmountField(
-            amountText = state.amountText,
-            isAmountError = state.amountError,
-            focusRequester = state.amountFocusRequester,
-            onAmountChange = { state.amountText = it },
-            onDone = clearFocus,
-            enableCalculator = true,
-            onCalculatorFocusChanged = { focused ->
-                isCalculatorVisible = focused
-                if (focused) {
-                    voiceState.cancel()
-                    state.isFastInputExpanded = false
+        // 2. Поле ввода суммы и компактная плашка выбранного счёта при открытом калькуляторе
+        Column(modifier = Modifier.fillMaxWidth()) {
+            TransactionAmountField(
+                amountText = state.amountText,
+                isAmountError = state.amountError,
+                focusRequester = state.amountFocusRequester,
+                onAmountChange = { state.amountText = it },
+                onDone = clearFocus,
+                enableCalculator = true,
+                onCalculatorFocusChanged = { focused ->
+                    isCalculatorVisible = focused
+                    if (focused) {
+                        voiceState.cancel()
+                        state.isFastInputExpanded = false
+                    }
+                },
+            )
+
+            AnimatedVisibility(
+                visible = showCalculator &&
+                    state.selectedType != TransactionType.TRANSFER &&
+                    selectedAccount != null,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+            ) {
+                selectedAccount?.let { account ->
+                    SelectedAccountSummaryChip(
+                        account = account,
+                        isBalanceHidden = isBalanceHidden,
+                        onClick = clearFocus,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
                 }
-            },
-        )
+            }
+        }
 
         // 3. Сетка категорий (Расход/Доход) или счёт списания («Откуда»)
         TransactionCategoryOrSourceSection(
@@ -287,36 +344,53 @@ private fun QuickAddTransactionContent(
             selectedSourceAccountId = state.selectedAccountId,
             cardWidth = state.halfWidth,
             accountListState = state.accountListState,
+            isBalanceHidden = isBalanceHidden,
             onCategoryClick = state::selectCategory,
             onSourceAccountSelected = state::selectSourceAccount,
-            onAddNewAccount = onAddNewAccount
+            onAddNewAccount = { onAddNewAccount(state.toDraft(), QuickAddAccountSlot.SOURCE) }
         )
 
         // 4. Основной счёт (Расход/Доход) или счёт зачисления «Куда» (Перевод)
-        AccountSelectorSection(
-            title = if (state.selectedType == TransactionType.TRANSFER) "Куда" else "Счёт",
-            accounts = if (state.selectedType == TransactionType.TRANSFER) state.targetAccounts else accounts,
-            selectedAccountId = if (state.selectedType == TransactionType.TRANSFER) {
-                state.selectedTargetAccountId
-            } else {
-                state.selectedAccountId
-            },
-            cardWidth = state.halfWidth,
-            onAccountSelected = { id ->
-                if (state.selectedType == TransactionType.TRANSFER) {
-                    state.selectTargetAccount(id)
+        if (state.isTransferMissingSecondAccount) {
+            TransferMissingAccountCard(
+                hasOneAccount = accounts.size == 1,
+                isErrorHighlighted = state.submitted,
+                onCreateAccount = { onAddNewAccount(state.toDraft(), QuickAddAccountSlot.TARGET) },
+            )
+        } else {
+            AccountSelectorSection(
+                title = if (state.selectedType == TransactionType.TRANSFER) "Куда" else "Счёт",
+                accounts = if (state.selectedType == TransactionType.TRANSFER) state.targetAccounts else accounts,
+                selectedAccountId = if (state.selectedType == TransactionType.TRANSFER) {
+                    state.selectedTargetAccountId
                 } else {
-                    state.selectSourceAccount(id)
-                }
-            },
-            onAddNewAccount = onAddNewAccount,
-            lazyListState = if (state.selectedType == TransactionType.TRANSFER) {
-                state.targetAccountListState
-            } else {
-                state.accountListState
-            },
-            errorMessage = state.accountErrorMessage
-        )
+                    state.selectedAccountId
+                },
+                cardWidth = state.halfWidth,
+                isBalanceHidden = isBalanceHidden,
+                onAccountSelected = { id ->
+                    if (state.selectedType == TransactionType.TRANSFER) {
+                        state.selectTargetAccount(id)
+                    } else {
+                        state.selectSourceAccount(id)
+                    }
+                },
+                onAddNewAccount = {
+                    val slot = if (state.selectedType == TransactionType.TRANSFER) {
+                        QuickAddAccountSlot.TARGET
+                    } else {
+                        QuickAddAccountSlot.SOURCE
+                    }
+                    onAddNewAccount(state.toDraft(), slot)
+                },
+                lazyListState = if (state.selectedType == TransactionType.TRANSFER) {
+                    state.targetAccountListState
+                } else {
+                    state.accountListState
+                },
+                errorMessage = state.accountErrorMessage,
+            )
+        }
 
         // 5. Дата и заметка
         TransactionDateAndNoteRow(
@@ -335,6 +409,63 @@ private fun QuickAddTransactionContent(
             onDateSelected = state::selectDateFromPicker,
             onDismiss = { state.showDatePicker = false }
         )
+    }
+}
+
+/** Компактная кликабельная плашка выбранного счёта под суммой при открытом калькуляторе. */
+@Composable
+private fun SelectedAccountSummaryChip(
+    account: Account,
+    isBalanceHidden: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val accountStyle = remember(account.iconRes, account.type) {
+        AccountStyleRegistry.getStyle(account.iconRes, account.type)
+    }
+    val formattedBalance = remember(account.balance) {
+        AmountFormatter.format(account.balance)
+    }
+    val contentDesc = stringResource(R.string.quick_add_selected_account_cd, account.name)
+
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { contentDescription = contentDesc },
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            AccountIcon(style = accountStyle, size = 20.dp)
+            Text(
+                text = account.name,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = if (isBalanceHidden) {
+                    stringResource(R.string.amount_hidden_placeholder)
+                } else {
+                    "$formattedBalance ₽"
+                },
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -368,7 +499,7 @@ private fun QuickAddExpenseLightPreview() {
             initialType = TransactionType.EXPENSE,
             onDismiss = {},
             onAddClick = { _, _, _, _, _, _, _, _ -> },
-            onAddNewAccount = {}
+            onAddNewAccount = { _, _ -> }
         )
     }
 }
@@ -384,7 +515,7 @@ private fun QuickAddExpenseDarkPreview() {
             initialType = TransactionType.EXPENSE,
             onDismiss = {},
             onAddClick = { _, _, _, _, _, _, _, _ -> },
-            onAddNewAccount = {}
+            onAddNewAccount = { _, _ -> }
         )
     }
 }
@@ -402,7 +533,7 @@ private fun QuickAddIncomeLightPreview() {
             initialSelectedCategoryId = "cat5",
             onDismiss = {},
             onAddClick = { _, _, _, _, _, _, _, _ -> },
-            onAddNewAccount = {}
+            onAddNewAccount = { _, _ -> }
         )
     }
 }
@@ -419,7 +550,7 @@ private fun QuickAddTransferLightPreview() {
             initialAmountText = "15000",
             onDismiss = {},
             onAddClick = { _, _, _, _, _, _, _, _ -> },
-            onAddNewAccount = {}
+            onAddNewAccount = { _, _ -> }
         )
     }
 }
@@ -439,7 +570,7 @@ private fun QuickAddFastInputExpandedPreview() {
             initialSelectedCategoryId = "cat2",
             onDismiss = {},
             onAddClick = { _, _, _, _, _, _, _, _ -> },
-            onAddNewAccount = {}
+            onAddNewAccount = { _, _ -> }
         )
     }
 }
@@ -457,7 +588,7 @@ private fun QuickAddErrorsNoAccountsPreview() {
             initialSubmitted = true,
             onDismiss = {},
             onAddClick = { _, _, _, _, _, _, _, _ -> },
-            onAddNewAccount = {}
+            onAddNewAccount = { _, _ -> }
         )
     }
 }
@@ -475,7 +606,7 @@ private fun QuickAddTransferSingleAccountErrorPreview() {
             initialSubmitted = true,
             onDismiss = {},
             onAddClick = { _, _, _, _, _, _, _, _ -> },
-            onAddNewAccount = {}
+            onAddNewAccount = { _, _ -> }
         )
     }
 }
@@ -498,7 +629,7 @@ private fun QuickAddMultiPageCategoriesPreview() {
             initialType = TransactionType.EXPENSE,
             onDismiss = {},
             onAddClick = { _, _, _, _, _, _, _, _ -> },
-            onAddNewAccount = {}
+            onAddNewAccount = { _, _ -> }
         )
     }
 }
@@ -517,7 +648,42 @@ private fun QuickAddFastInputErrorsDarkPreview() {
             initialFastInputExpanded = true,
             onDismiss = {},
             onAddClick = { _, _, _, _, _, _, _, _ -> },
-            onAddNewAccount = {}
+            onAddNewAccount = { _, _ -> }
+        )
+    }
+}
+
+/** Ранняя подсказка при выборе перевода с одним счётом (до нажатия «Добавить»). */
+@Preview(name = "10. Перевод с 1 счётом (до submit)", showBackground = true)
+@Composable
+private fun QuickAddTransferSingleAccountPromptPreview() {
+    FinancetrackerTheme(darkTheme = false) {
+        QuickAddTransactionContent(
+            categories = previewCategories,
+            accounts = listOf(previewAccounts.first()),
+            initialType = TransactionType.TRANSFER,
+            initialAmountText = "500",
+            onDismiss = {},
+            onAddClick = { _, _, _, _, _, _, _, _ -> },
+            onAddNewAccount = { _, _ -> }
+        )
+    }
+}
+
+/** Скрытые балансы счетов в форме перевода. */
+@Preview(name = "11. Скрытые балансы - Тёмная", showBackground = true)
+@Composable
+private fun QuickAddHiddenBalancesDarkPreview() {
+    FinancetrackerTheme(darkTheme = true) {
+        QuickAddTransactionContent(
+            categories = previewCategories,
+            accounts = previewAccounts,
+            initialType = TransactionType.TRANSFER,
+            initialAmountText = "15000",
+            isBalanceHidden = true,
+            onDismiss = {},
+            onAddClick = { _, _, _, _, _, _, _, _ -> },
+            onAddNewAccount = { _, _ -> }
         )
     }
 }

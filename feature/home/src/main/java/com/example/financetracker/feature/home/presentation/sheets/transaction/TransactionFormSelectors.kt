@@ -1,6 +1,7 @@
 package com.example.financetracker.feature.home.presentation.sheets.transaction
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -15,7 +17,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,6 +32,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Account
@@ -34,6 +45,7 @@ import com.example.financetracker.core.uikit.components.account.AddAccountCardIt
 import com.example.financetracker.core.uikit.components.category.CategoryIconChip
 import com.example.financetracker.core.uikit.components.indicator.AppPagerIndicator
 import com.example.financetracker.core.uikit.theme.appColors
+import com.example.financetracker.feature.home.R
 
 /** Расстояние между элементами в сетке категорий */
 private val CategoryGridSpacing = 8.dp
@@ -185,6 +197,7 @@ internal fun CategoryGridSection(
  * @param modifier Модификатор контейнера секции.
  * @param lazyListState Состояние прокрутки горизонтального списка.
  * @param showAddAccountButton Показывать ли карточку добавления нового счёта в конце списка.
+ * @param isBalanceHidden Скрывать ли остатки на карточках счетов.
  * @param errorMessage Текст ошибки валидации под каруселью или `null`.
  */
 @Composable
@@ -198,6 +211,7 @@ internal fun AccountSelectorSection(
     modifier: Modifier = Modifier,
     lazyListState: LazyListState = rememberLazyListState(),
     showAddAccountButton: Boolean = true,
+    isBalanceHidden: Boolean = false,
     errorMessage: String? = null,
 ) {
     LaunchedEffect(selectedAccountId, accounts) {
@@ -242,6 +256,7 @@ internal fun AccountSelectorSection(
                     AccountCardItem(
                         title = account.name,
                         balance = account.balance,
+                        isBalanceHidden = isBalanceHidden,
                         accountStyle = accountStyle,
                         isSelected = isSelected,
                         isDefault = account.isDefault,
@@ -299,6 +314,7 @@ internal fun AccountSelectorSection(
  * @param onCategoryClick Выбор или снятие категории.
  * @param onSourceAccountSelected Выбор счёта списания.
  * @param onAddNewAccount Переход к созданию нового счёта.
+ * @param isBalanceHidden Скрывать ли остатки на карточках счетов.
  * @param modifier Модификатор контейнера секции.
  */
 @Composable
@@ -313,7 +329,8 @@ internal fun TransactionCategoryOrSourceSection(
     onCategoryClick: (String?) -> Unit,
     onSourceAccountSelected: (String) -> Unit,
     onAddNewAccount: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isBalanceHidden: Boolean = false,
 ) {
     Column(
         modifier = modifier
@@ -330,7 +347,8 @@ internal fun TransactionCategoryOrSourceSection(
                 onAccountSelected = onSourceAccountSelected,
                 onAddNewAccount = onAddNewAccount,
                 lazyListState = accountListState,
-                showAddAccountButton = false
+                showAddAccountButton = false,
+                isBalanceHidden = isBalanceHidden,
             )
         } else if (selectedType != TransactionType.TRANSFER) {
             CategoryGridSection(
@@ -339,6 +357,122 @@ internal fun TransactionCategoryOrSourceSection(
                 isIncome = selectedType == TransactionType.INCOME,
                 onCategoryClick = onCategoryClick
             )
+        }
+    }
+}
+
+/**
+ * Раннее пояснение в секции «Куда», когда для перевода доступно меньше двух счетов.
+ */
+@Composable
+internal fun TransferMissingAccountCard(
+    hasOneAccount: Boolean,
+    isErrorHighlighted: Boolean,
+    onCreateAccount: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val containerColor = if (isErrorHighlighted) {
+        colors.errorContainer
+    } else {
+        colors.surfaceVariant.copy(alpha = 0.55f)
+    }
+    val contentColor = if (isErrorHighlighted) {
+        colors.onErrorContainer
+    } else {
+        colors.onSurface
+    }
+    val secondaryColor = if (isErrorHighlighted) {
+        colors.onErrorContainer.copy(alpha = 0.85f)
+    } else {
+        colors.onSurfaceVariant
+    }
+    val borderColor = if (isErrorHighlighted) {
+        colors.error.copy(alpha = 0.5f)
+    } else {
+        colors.outline.copy(alpha = 0.2f)
+    }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = "Куда",
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.onSurfaceVariant,
+        )
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = containerColor,
+            border = BorderStroke(1.dp, borderColor),
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Icon(
+                        imageVector = if (isErrorHighlighted) {
+                            Icons.Outlined.Info
+                        } else {
+                            Icons.Outlined.AccountBalanceWallet
+                        },
+                        contentDescription = null,
+                        tint = if (isErrorHighlighted) colors.error else colors.primary,
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .size(20.dp),
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = stringResource(
+                                if (hasOneAccount) {
+                                    R.string.transfer_need_second_account_title
+                                } else {
+                                    R.string.transfer_need_accounts_title
+                                }
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = contentColor,
+                        )
+                        Text(
+                            text = stringResource(
+                                if (hasOneAccount) {
+                                    R.string.transfer_need_second_account_subtitle
+                                } else {
+                                    R.string.transfer_need_accounts_subtitle
+                                }
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = secondaryColor,
+                        )
+                    }
+                }
+
+                if (onCreateAccount != null) {
+                    FilledTonalButton(
+                        onClick = onCreateAccount,
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (hasOneAccount) {
+                                    R.string.transfer_create_second_account
+                                } else {
+                                    R.string.transfer_create_account
+                                }
+                            ),
+                        )
+                    }
+                }
+            }
         }
     }
 }

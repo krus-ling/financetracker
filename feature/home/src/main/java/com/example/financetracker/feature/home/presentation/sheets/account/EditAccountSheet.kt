@@ -48,7 +48,7 @@ private val CurrencyDisplayTitles = mapOf(
 /**
  * Модальная шторка редактирования существующего счёта.
  *
- * Позволяет изменить название (до 30 символов), тип и иконку счёта, текущий баланс (от 0)
+ * Позволяет изменить название (до 30 символов), тип и иконку счёта, текущий баланс (включая отрицательный)
  * и статус «по умолчанию». Валюта счёта заблокирована для редактирования.
  * Кнопка сохранения активна только при валидных полях и наличии изменений.
  *
@@ -103,7 +103,7 @@ private fun EditAccountBottomSheetContent(
         if (balance.isBlank()) {
             Money.ZERO
         } else {
-            balance.evaluateToMoneyOrNull()?.takeIf { it.isPositive || it.isZero }
+            balance.evaluateToMoneyOrNull(allowNegative = true)
         }
     }
     val trimmedName = name.trim()
@@ -150,6 +150,7 @@ private fun EditAccountBottomSheetContent(
                 expression = balance,
                 onExpressionChange = { balance = it },
                 onDone = clearFocus,
+                allowNegative = true,
             )
         },
         onDismiss = onDismiss,
@@ -223,6 +224,7 @@ private fun EditAccountBottomSheetContent(
             isError = !isBalanceValid,
             errorMessage = "Укажите баланс, например 0",
             enableCalculator = true,
+            allowNegative = true,
             onCalculatorFocusChanged = { isCalculatorVisible = it },
             onDone = clearFocus,
             modifier = Modifier.fillMaxWidth()
@@ -308,6 +310,19 @@ private fun EditAccountModifiedUsdPreview() {
             ),
             initialName = "Долларовая копилка",
             initialBalance = "1500",
+            onDismiss = {},
+            onSave = {}
+        )
+    }
+}
+/** Редактирование счёта с отрицательным балансом. */
+@Preview(name = "5. Отрицательный баланс - Светлая", showBackground = true)
+@Composable
+private fun EditAccountNegativeBalancePreview() {
+    FinancetrackerTheme(darkTheme = false) {
+        EditAccountBottomSheetContent(
+            account = previewEditAccount.copy(balance = Money(-530_00L)),
+            initialName = "Кредитная карта",
             onDismiss = {},
             onSave = {}
         )

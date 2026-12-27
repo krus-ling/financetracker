@@ -91,6 +91,7 @@ private data class CalculatorInlineBadge(
  * @param enabled Флаг активности взаимодействия с полем.
  * @param trailingIcon Содержимое справа от суммы в обычном режиме ввода.
  * @param enableCalculator Включает режим встроенного калькулятора.
+ * @param allowNegative Разрешает ведущий минус и отрицательные суммы в режиме калькулятора.
  * @param onCalculatorFocusChanged Уведомляет об изменении фокуса
  *   для управления видимостью [AmountCalculatorKeyboard].
  */
@@ -109,6 +110,7 @@ fun AmountInputField(
     enabled: Boolean = true,
     trailingIcon: (@Composable () -> Unit)? = null,
     enableCalculator: Boolean = false,
+    allowNegative: Boolean = false,
     onCalculatorFocusChanged: ((Boolean) -> Unit)? = null,
 ) {
     val focusManager = LocalFocusManager.current
@@ -124,12 +126,16 @@ fun AmountInputField(
     }
 
     // Когда enableCalculator == true, вычисли результат выражения
-    val expressionResult = remember(value, enableCalculator) {
-        if (enableCalculator) AmountExpressionEvaluator.evaluate(value) else null
-    }
-    val displayValue = remember(value, enableCalculator) {
+    val expressionResult = remember(value, enableCalculator, allowNegative) {
         if (enableCalculator) {
-            val formatted = AmountExpressionEvaluator.formatForDisplay(value)
+            AmountExpressionEvaluator.evaluate(value, allowNegative = allowNegative)
+        } else {
+            null
+        }
+    }
+    val displayValue = remember(value, enableCalculator, allowNegative) {
+        if (enableCalculator) {
+            val formatted = AmountExpressionEvaluator.formatForDisplay(value, allowNegative = allowNegative)
             TextFieldValue(text = formatted, selection = TextRange(formatted.length))
         } else {
             null
@@ -159,10 +165,10 @@ fun AmountInputField(
             )
         isError -> CalculatorInlineBadge(
             text = stringResource(
-                if (value.isBlank()) {
-                    R.string.calculator_error_empty
-                } else {
-                    R.string.calculator_error_must_be_positive
+                when {
+                    value.isBlank() -> R.string.calculator_error_empty
+                    allowNegative -> R.string.calculator_error_invalid
+                    else -> R.string.calculator_error_must_be_positive
                 }
             ),
             isError = true,
@@ -175,8 +181,8 @@ fun AmountInputField(
         else -> null
     }
 
-    val hasOperator = remember(value, enableCalculator) {
-        enableCalculator && AmountExpressionEvaluator.hasOperator(value)
+    val hasOperator = remember(value, enableCalculator, allowNegative) {
+        enableCalculator && AmountExpressionEvaluator.hasOperator(value, allowNegative = allowNegative)
     }
     val suffixColor = MaterialTheme.colorScheme.onSurfaceVariant
     val currencyTransformation = remember(suffixColor) {

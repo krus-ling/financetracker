@@ -54,4 +54,14 @@
     <string name="voice_chip_today">Сегодня</string>
     <string name="voice_chip_yesterday">Вчера</string>
     <string name="voice_chip_amount">%1$s ₽</string>
+
+    <!-- Подсказки в формах операций -->
+    <string name="transfer_need_second_account_title">Для перевода нужен второй счёт</string>
+    <string name="transfer_need_second_account_subtitle">Создайте ещё один счёт, чтобы перевести средства</string>
+    <string name="transfer_need_accounts_title">Для перевода нужны два счёта</string>
+    <string name="transfer_need_accounts_subtitle">Создайте счета, между которыми хотите перевести средства</string>
+    <string name="transfer_create_second_account">Создать второй счёт</string>
+    <string name="transfer_create_account">Создать счёт</string>
+    <string name="quick_add_selected_account_cd">Выбранный счёт: %1$s. Нажмите, чтобы сменить</string>
+    <string name="amount_hidden_placeholder">•••• ₽</string>
 </resources>

@@ -222,12 +222,12 @@ internal class AddAccountState(
 
     val nameError: Boolean by derivedStateOf { submitted && !isNameValid }
 
-    /** Вычисленный начальный баланс. Пустое поле соответствует нулю. */
+    /** Вычисленный начальный баланс. Пустое поле соответствует нулю; отрицательный баланс разрешён. */
     private val parsedBalance: Money? by derivedStateOf {
         if (balanceText.isBlank()) {
             Money.ZERO
         } else {
-            balanceText.evaluateToMoneyOrNull()?.takeIf { it.isPositive || it.isZero }
+            balanceText.evaluateToMoneyOrNull(allowNegative = true)
         }
     }
 

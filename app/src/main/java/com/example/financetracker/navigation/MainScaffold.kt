@@ -40,6 +40,8 @@ import com.example.financetracker.feature.home.presentation.home.HomeUiState
 import com.example.financetracker.feature.home.presentation.home.HomeViewModel
 import com.example.financetracker.feature.home.presentation.sheets.account.AddAccountBottomSheet
 import com.example.financetracker.feature.home.presentation.sheets.transaction.EditTransactionSheet
+import com.example.financetracker.feature.home.presentation.sheets.transaction.QuickAddAccountSlot
+import com.example.financetracker.feature.home.presentation.sheets.transaction.QuickAddTransactionDraft
 import com.example.financetracker.feature.home.presentation.sheets.transaction.QuickAddTransactionSheet
 import com.example.financetracker.feature.profile.presentation.about.AboutScreen
 import com.example.financetracker.feature.profile.presentation.about.LegalDocumentScreen
@@ -195,6 +197,10 @@ internal fun MainScaffoldContent(
     var showQuickAdd by rememberSaveable { mutableStateOf(false) }
     var quickAddType by rememberSaveable { mutableStateOf(TransactionType.EXPENSE) }
     var quickAddAccountId by rememberSaveable { mutableStateOf<String?>(null) }
+    var quickAddAccountSlot by rememberSaveable { mutableStateOf(QuickAddAccountSlot.SOURCE) }
+    var quickAddDraft by rememberSaveable(stateSaver = QuickAddTransactionDraft.NullableSaver) {
+        mutableStateOf<QuickAddTransactionDraft?>(null)
+    }
     var addAccountOrigin by rememberSaveable {
         mutableStateOf<AddAccountOrigin?>(null)
     }
@@ -253,6 +259,8 @@ internal fun MainScaffoldContent(
                     onAddTransactionClick = {
                         quickAddType = TransactionType.EXPENSE
                         quickAddAccountId = null
+                        quickAddAccountSlot = QuickAddAccountSlot.SOURCE
+                        quickAddDraft = null
                         showQuickAdd = true
                     },
                     onTransactionClick = { editingTransaction = it },
@@ -274,9 +282,11 @@ internal fun MainScaffoldContent(
                     isBalanceHidden = currentHomeUiState.isBalanceHidden,
                     onToggleBalanceVisibility = onToggleBalanceVisibility,
                     onActionClick = { type ->
-                        showQuickAdd = true
                         quickAddType = type
                         quickAddAccountId = key.accountId
+                        quickAddAccountSlot = QuickAddAccountSlot.SOURCE
+                        quickAddDraft = null
+                        showQuickAdd = true
                     },
                     onTransactionClick = { transaction ->
                         editingTransaction = transaction
@@ -383,8 +393,19 @@ internal fun MainScaffoldContent(
             accounts = homeUiState.accounts,
             initialType = quickAddType,
             initialAccountId = quickAddAccountId,
-            onDismiss = { showQuickAdd = false },
-            onAddNewAccount = {
+            preferredAccountSlot = quickAddAccountSlot,
+            restoredDraft = quickAddDraft,
+            isBalanceHidden = currentHomeUiState.isBalanceHidden,
+            onDismiss = {
+                showQuickAdd = false
+                quickAddDraft = null
+                quickAddAccountId = null
+                quickAddAccountSlot = QuickAddAccountSlot.SOURCE
+            },
+            onAddNewAccount = { draft, slot ->
+                quickAddDraft = draft
+                quickAddAccountSlot = slot
+                quickAddAccountId = null
                 showQuickAdd = false
                 addAccountOrigin = AddAccountOrigin.QUICK_ADD
             },
@@ -447,7 +468,8 @@ internal fun MainScaffoldContent(
             accounts = homeUiState.accounts,
             onDismiss = { editingTransaction = null },
             onSave = onUpdateTransaction,
-            onDelete = onDeleteTransaction
+            onDelete = onDeleteTransaction,
+            isBalanceHidden = currentHomeUiState.isBalanceHidden,
         )
     }
 }
