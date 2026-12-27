@@ -132,4 +132,11 @@ class FakeTransactionRepository : TransactionRepository {
 
     override fun observeActiveTransactionCount(): Flow<Int> =
         transactionsFlow.map { list -> list.count { !it.isDeleted } }
+
+    override fun observeActiveTransactionCountInRange(
+        startTime: Long,
+        endTime: Long,
+    ): Flow<Int> = transactionsFlow.map { list ->
+        list.count { !it.isDeleted && it.dateTime in startTime..<endTime }
+    }
 }

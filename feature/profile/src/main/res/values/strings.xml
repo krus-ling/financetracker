@@ -111,4 +111,38 @@
     <string name="accounts_type_other">Другое</string>
     <string name="accounts_distribution_percent">%1$d%%</string>
 
+    <!-- Данные и экспорт -->
+    <string name="profile_section_data">Данные</string>
+    <string name="profile_export_title">Экспорт данных</string>
+    <string name="profile_export_subtitle">CSV-таблица или JSON-бэкап</string>
+    <string name="export_format_csv">CSV (таблица)</string>
+    <string name="export_format_json">JSON (бэкап)</string>
+    <string name="export_period_all">Весь период</string>
+    <string name="export_period_month">Этот месяц</string>
+    <string name="export_period_prev_month">Прошлый месяц</string>
+    <string name="export_period_year">Этот год</string>
+    <string name="export_period_custom">Свой период</string>
+    <string name="export_date_from">С</string>
+    <string name="export_date_to">По</string>
+    <string name="export_date_picker_confirm">Выбрать</string>
+    <string name="export_date_picker_cancel">Отмена</string>
+    <string name="export_metric_transactions">Операций</string>
+    <string name="export_metric_encoding">Кодировка</string>
+    <string name="export_metric_encoding_value">UTF-8 (BOM для Excel)</string>
+    <string name="export_metric_delimiter">Разделитель</string>
+    <string name="export_delimiter_semicolon">; (Excel)</string>
+    <string name="export_delimiter_comma">, (стандарт)</string>
+    <string name="export_metric_accounts">Счетов</string>
+    <string name="export_metric_categories">Категорий</string>
+    <string name="export_metric_extra">Дополнительно</string>
+    <string name="export_metric_extra_value">Лимиты и настройки</string>
+    <string name="export_json_footnote">Полный снимок локальной базы для резервной копии и переноса между устройствами.</string>
+    <string name="export_csv_empty_hint">За выбранный период нет операций для выгрузки.</string>
+    <string name="export_action_csv">Экспортировать CSV</string>
+    <string name="export_action_json">Сохранить JSON-бэкап</string>
+    <string name="export_success_csv">CSV-таблица сохранена</string>
+    <string name="export_success_json">JSON-бэкап сохранён</string>
+    <string name="export_error_empty">За выбранный период нет операций</string>
+    <string name="export_error_failed">Не удалось сохранить файл. Попробуйте ещё раз.</string>
+
 </resources>

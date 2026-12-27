@@ -180,4 +180,14 @@ interface TransactionDao {
 
     @Query("SELECT COUNT(*) FROM transactions WHERE isDeleted = 0")
     fun observeActiveTransactionCount(): Flow<Int>
+
+    /** Считает активные операции в полуинтервале `[startTime, endTime)`. */
+    @Query(
+        """
+        SELECT COUNT(*) FROM transactions
+        WHERE isDeleted = 0
+          AND dateTime >= :startTime AND dateTime < :endTime
+        """
+    )
+    fun observeActiveTransactionCountInRange(startTime: Long, endTime: Long): Flow<Int>
 }
