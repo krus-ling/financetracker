@@ -189,6 +189,8 @@ class TransactionRepositoryImpl(
             tuples.associate { it.categoryId.toString() to it.usageCount }
         }
 
+    override fun observeActiveTransactionCount(): Flow<Int> = transactionDao.observeActiveTransactionCount()
+
     // Применяет операцию к балансу
     private suspend fun applyBalanceDelta(entity: TransactionEntity, sign: Int) {
         val delta = entity.amount * sign

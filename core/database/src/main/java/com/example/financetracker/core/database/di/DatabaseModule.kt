@@ -3,11 +3,13 @@ package com.example.financetracker.core.database.di
 import com.example.financetracker.core.database.AppDatabase
 import com.example.financetracker.core.database.preferences.SeedPreferences
 import com.example.financetracker.core.database.repository.AccountRepositoryImpl
+import com.example.financetracker.core.database.repository.AppSettingsRepositoryImpl
 import com.example.financetracker.core.database.repository.CategoryRepositoryImpl
 import com.example.financetracker.core.database.repository.FastInputHistoryRepositoryImpl
 import com.example.financetracker.core.database.repository.KeywordRepositoryImpl
 import com.example.financetracker.core.database.repository.TransactionRepositoryImpl
 import com.example.financetracker.core.model.repository.AccountRepository
+import com.example.financetracker.core.model.repository.AppSettingsRepository
 import com.example.financetracker.core.model.repository.CategoryRepository
 import com.example.financetracker.core.model.repository.FastInputHistoryRepository
 import com.example.financetracker.core.model.repository.KeywordRepository
@@ -58,5 +60,8 @@ val databaseModule = module {
         FastInputHistoryRepositoryImpl(
             context = androidContext()
         )
+    }
+    single<AppSettingsRepository> {
+        AppSettingsRepositoryImpl(context = androidContext())
     }
 }

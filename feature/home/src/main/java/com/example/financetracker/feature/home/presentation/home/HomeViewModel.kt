@@ -12,9 +12,10 @@ import com.example.financetracker.core.model.MonthlySummary
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionDayGroup
 import com.example.financetracker.core.model.TransactionType
-import com.example.financetracker.core.model.onSuccess
 import com.example.financetracker.core.model.onFailure
+import com.example.financetracker.core.model.onSuccess
 import com.example.financetracker.core.model.repository.AccountRepository
+import com.example.financetracker.core.model.repository.AppSettingsRepository
 import com.example.financetracker.core.model.repository.CategoryRepository
 import com.example.financetracker.core.model.repository.FastInputHistoryRepository
 import com.example.financetracker.core.model.repository.KeywordRepository
@@ -37,12 +38,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import java.time.Duration
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZonedDateTime
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -53,12 +49,17 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Duration
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 /**
  * Главная ViewModel приложения.
@@ -79,7 +80,8 @@ class HomeViewModel(
     private val savedStateHandle: SavedStateHandle,
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
-    usageRefreshTimes: Flow<Long> = dailyRefreshTimes()
+    usageRefreshTimes: Flow<Long> = dailyRefreshTimes(),
+    private val appSettingsRepository: AppSettingsRepository,
 ) : ViewModel() {
 
     // =========================================================================
@@ -211,10 +213,18 @@ class HomeViewModel(
         Triple(sortedCategories, catKeywords, accAliases)
     }
 
+    /**
+     * Видимость баланса в текущей сессии.
+     *
+     * null означает, что настройка запуска ещё не прочитана.
+     */
+    private val balanceHidden = savedStateHandle
+        .getStateFlow<Boolean?>(KEY_BALANCE_HIDDEN, null)
+
     /** Поток пользовательских настроек UI, ошибок и истории быстрого ввода */
     private val extraSettingsAndHistoryFlow = combine(
         _errorState,
-        savedStateHandle.getStateFlow(KEY_BALANCE_HIDDEN, false),
+        balanceHidden.map { it ?: true },
         fastInputHistoryRepository.observeRecentPhrases().catch { emit(emptyList()) }
     ) { error, isBalanceHidden, recentPhrases ->
         Triple(error, isBalanceHidden, recentPhrases)
@@ -258,7 +268,10 @@ class HomeViewModel(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = HomeUiState(isLoading = true)
+        initialValue = HomeUiState(
+            isLoading = true,
+            isBalanceHidden = balanceHidden.value ?: true,
+        )
     )
 
     // =========================================================================
@@ -273,6 +286,19 @@ class HomeViewModel(
 
         viewModelScope.launch(ioDispatcher) {
             textEmbedder.warmUp()
+        }
+
+        if (balanceHidden.value == null) {
+            viewModelScope.launch(errorHandler) {
+                val hideOnLaunch = appSettingsRepository
+                    .observeSettings()
+                    .first()
+                    .hideBalanceOnLaunch
+
+                if (balanceHidden.value == null) {
+                    savedStateHandle[KEY_BALANCE_HIDDEN] = hideOnLaunch
+                }
+            }
         }
     }
 

@@ -3,10 +3,7 @@ package com.example.financetracker.feature.profile.presentation.monthlylimits
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.unit.IntOffset
-import kotlin.math.roundToInt
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -19,14 +16,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -35,21 +28,15 @@ import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.components.category.EditCategoryLimitSheet
+import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBar
+import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeight
+import com.example.financetracker.core.uikit.components.topbar.rememberTopBarCollapseFraction
 import com.example.financetracker.core.uikit.error.toMessage
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.profile.R
 import com.example.financetracker.feature.profile.presentation.monthlylimits.components.MonthlyLimitsList
-import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBar
-import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBarScrollConnection
-import com.example.financetracker.core.uikit.components.topbar.CompactTopBarCollapseDistance
-import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeight
-import com.example.financetracker.core.uikit.components.topbar.rememberCollapsibleTopBarState
-import com.example.financetracker.core.uikit.components.topbar.rememberTopBarCollapseFraction
 import org.koin.androidx.compose.koinViewModel
 import java.time.YearMonth
-
-/** Доля доступной высоты экрана, занимаемая раскрытым заголовком. */
-private const val HEADER_EXPANSION_RATIO = 0.215f
 
 /**
  * Экран месячных лимитов по категориям расходов.
@@ -106,15 +93,7 @@ internal fun MonthlyLimitsScreenContent(
     isBalanceHidden: Boolean = false,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-
     val listState = rememberLazyListState()
-    val topBarState = rememberCollapsibleTopBarState()
-    val density = LocalDensity.current
-
-    val collapseDistancePx = with(density) {
-        CompactTopBarCollapseDistance.toPx()
-    }
-
     val collapseFractionState = rememberTopBarCollapseFraction(listState)
 
     var selectedCategoryId by rememberSaveable {
@@ -136,8 +115,6 @@ internal fun MonthlyLimitsScreenContent(
         }
     }
 
-    val coroutineScope = rememberCoroutineScope()
-
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -150,34 +127,6 @@ internal fun MonthlyLimitsScreenContent(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            val maxExpansionPx = LocalWindowInfo.current.containerSize.height * HEADER_EXPANSION_RATIO
-            val maxExpansionHeight = with(density) { maxExpansionPx.toDp() }
-
-            val scrollConnection = remember(
-                topBarState,
-                maxExpansionPx,
-                listState,
-                collapseDistancePx,
-                coroutineScope,
-            ) {
-                CollapsibleTopBarScrollConnection(
-                    state = topBarState,
-                    maxExpansionPx = maxExpansionPx,
-                    settleList = {
-                        val offset = listState.firstVisibleItemScrollOffset
-
-                        if (
-                            listState.firstVisibleItemIndex == 0 &&
-                            offset > 0 &&
-                            offset < collapseDistancePx
-                        ) {
-                            listState.animateScrollToItem(0)
-                        }
-                    },
-                    coroutineScope = coroutineScope,
-                )
-            }
-
             val error = uiState.error
 
             when {
@@ -203,9 +152,6 @@ internal fun MonthlyLimitsScreenContent(
                     listState = listState,
                     isBalanceHidden = isBalanceHidden,
                     contentPadding = PaddingValues(top = CompactTopBarHeight),
-                    modifier = Modifier
-                        .nestedScroll(scrollConnection)
-                        .offset { IntOffset(0, (maxExpansionPx * topBarState.expansionFraction).roundToInt()) },
                     onCategoryClick = { categoryId ->
                         selectedCategoryId = categoryId
                     },
@@ -215,8 +161,6 @@ internal fun MonthlyLimitsScreenContent(
             CollapsibleTopBar(
                 title = stringResource(R.string.monthly_limits_title),
                 backContentDescription = stringResource(R.string.monthly_limits_back),
-                state = topBarState,
-                maxExpansionHeight = maxExpansionHeight,
                 onBack = onBack,
                 collapseFraction = { collapseFractionState.value },
             )

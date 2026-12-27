@@ -28,7 +28,8 @@ val homeModule = module {
             textEmbedder = get(),
             savedStateHandle = get(),
             ioDispatcher = get(named("io")),
-            defaultDispatcher = get(named("default"))
+            defaultDispatcher = get(named("default")),
+            appSettingsRepository = get()
         )
     }
 

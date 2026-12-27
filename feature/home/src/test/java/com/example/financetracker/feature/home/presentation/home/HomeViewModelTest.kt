@@ -17,6 +17,7 @@ import com.example.financetracker.feature.home.domain.history.HistoryPeriodFilte
 import com.example.financetracker.feature.home.domain.history.HistorySortOrder
 import com.example.financetracker.feature.home.domain.history.TransactionHistoryFilter
 import com.example.financetracker.feature.home.testing.FakeAccountRepository
+import com.example.financetracker.feature.home.testing.FakeAppSettingsRepository
 import com.example.financetracker.feature.home.testing.FakeCategoryRepository
 import com.example.financetracker.feature.home.testing.FakeFastInputHistoryRepository
 import com.example.financetracker.feature.home.testing.FakeKeywordRepository
@@ -55,6 +56,7 @@ class HomeViewModelTest {
     private lateinit var fastInputHistoryRepository: FakeFastInputHistoryRepository
     private val usageRefreshTimes = MutableStateFlow(System.currentTimeMillis())
     private lateinit var textEmbedder: FakeTextEmbedder
+    private lateinit var appSettingsRepository: FakeAppSettingsRepository
 
     @Before
     fun setUp() {
@@ -64,6 +66,7 @@ class HomeViewModelTest {
         keywordRepository = FakeKeywordRepository()
         fastInputHistoryRepository = FakeFastInputHistoryRepository()
         textEmbedder = FakeTextEmbedder()
+        appSettingsRepository = FakeAppSettingsRepository()
     }
 
     private fun createViewModel(
@@ -79,6 +82,7 @@ class HomeViewModelTest {
         ioDispatcher = mainDispatcherRule.testDispatcher,
         defaultDispatcher = mainDispatcherRule.testDispatcher,
         usageRefreshTimes = usageRefreshTimes,
+        appSettingsRepository = appSettingsRepository,
     )
 
     /**
@@ -731,6 +735,49 @@ class HomeViewModelTest {
                 advanceUntilIdle()
 
                 assertTrue(expectMostRecentItem().recentFastInputPhrases.isEmpty())
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    /** Проверяет скрытие баланса при холодном старте. */
+    @Test
+    fun hideBalanceOnLaunch_enabled_hidesBalanceOnColdStart() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            appSettingsRepository.setHideBalanceOnLaunch(true)
+            val handle = SavedStateHandle()
+            val viewModel = createViewModel(handle)
+
+            viewModel.uiState.test {
+                awaitItem()
+                advanceUntilIdle()
+
+                val state = expectMostRecentItem()
+                assertFalse(state.isLoading)
+                assertTrue(state.isBalanceHidden)
+                assertEquals(true, handle.get<Boolean>("is_balance_hidden"))
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    /** Проверяет приоритет восстановленного выбора пользователя. */
+    @Test
+    fun hideBalanceOnLaunch_doesNotOverrideSavedVisibility() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            appSettingsRepository.setHideBalanceOnLaunch(true)
+            val handle = SavedStateHandle(
+                mapOf("is_balance_hidden" to false)
+            )
+            val viewModel = createViewModel(handle)
+
+            viewModel.uiState.test {
+                awaitItem()
+                advanceUntilIdle()
+
+                val state = expectMostRecentItem()
+                assertFalse(state.isLoading)
+                assertFalse(state.isBalanceHidden)
 
                 cancelAndIgnoreRemainingEvents()
             }
