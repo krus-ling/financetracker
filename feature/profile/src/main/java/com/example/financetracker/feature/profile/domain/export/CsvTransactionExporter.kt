@@ -43,7 +43,7 @@ class CsvTransactionExporter {
             val categoryStr = if (tx.type == TransactionType.TRANSFER) {
                 ""
             } else {
-                categoriesById[tx.categoryId]?.name.orEmpty()
+                categoriesById[tx.categoryId]?.name ?: tx.categoryNameSnapshot.orEmpty()
             }
             val accountStr = sourceAccount?.name
                 ?: tx.accountNameSnapshot?.takeIf { it.isNotBlank() }

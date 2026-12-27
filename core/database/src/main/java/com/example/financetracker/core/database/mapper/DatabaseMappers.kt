@@ -74,6 +74,8 @@ fun TransactionEntity.toDomain(): Transaction {
         deletedAt = deletedAt,
         accountNameSnapshot = accountNameSnapshot,
         targetAccountNameSnapshot = targetAccountNameSnapshot,
+        categoryNameSnapshot = categoryNameSnapshot,
+        categoryIconResSnapshot = categoryIconResSnapshot,
     )
 }
 
@@ -91,6 +93,8 @@ fun Transaction.toEntity(): TransactionEntity {
         deletedAt = deletedAt,
         accountNameSnapshot = accountNameSnapshot,
         targetAccountNameSnapshot = targetAccountNameSnapshot,
+        categoryNameSnapshot = categoryNameSnapshot,
+        categoryIconResSnapshot = categoryIconResSnapshot,
     )
 }
 

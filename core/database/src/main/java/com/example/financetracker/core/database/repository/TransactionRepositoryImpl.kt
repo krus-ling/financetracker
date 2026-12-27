@@ -244,14 +244,19 @@ class TransactionRepositoryImpl(
             null
         }
 
+        val resolvedCategoryId = if (isTransfer) null else transaction.categoryId.toLongOrNull()
+        val keepCategorySnapshot = !isTransfer && resolvedCategoryId == null
+
         val normalized = transaction.toEntity().copy(
             accountId = sourceAccountId,
             targetAccountId = targetAccountId,
-            categoryId = if (isTransfer) null else transaction.categoryId.toLongOrNull(),
+            categoryId = resolvedCategoryId,
             isDeleted = false,
             deletedAt = null,
             accountNameSnapshot = null,
-            targetAccountNameSnapshot = null
+            targetAccountNameSnapshot = null,
+            categoryNameSnapshot = if (keepCategorySnapshot) transaction.categoryNameSnapshot else null,
+            categoryIconResSnapshot = if (keepCategorySnapshot) transaction.categoryIconResSnapshot else null,
         )
         return Outcome.Success(normalized)
     }

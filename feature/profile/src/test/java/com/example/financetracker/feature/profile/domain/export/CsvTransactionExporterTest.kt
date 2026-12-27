@@ -153,6 +153,16 @@ class CsvTransactionExporterTest {
                     dateTime = epochAt("2026-12-24T15:00:00Z"),
                     targetAccountNameSnapshot = "   ",
                 ),
+                Transaction(
+                    id = "t3",
+                    amount = Money.ofMajor(350),
+                    type = TransactionType.EXPENSE,
+                    categoryId = "",
+                    accountId = "a1",
+                    dateTime = epochAt("2026-12-23T15:00:00Z"),
+                    categoryNameSnapshot = "QA Books",
+                    categoryIconResSnapshot = "ic_category_shopping",
+                ),
             ),
         )
 
@@ -163,6 +173,7 @@ class CsvTransactionExporterTest {
 
         assertEquals("2026-12-25;15:00;Перевод;1000;RUB;;Старая карта;Накопительный;", lines[1])
         assertEquals("2026-12-24;15:00;Перевод;200;RUB;;Сбер;Удалённый счёт;", lines[2])
+        assertEquals("2026-12-23;15:00;Расход;350;RUB;QA Books;Сбер;;", lines[3])
     }
 
     @Test

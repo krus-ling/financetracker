@@ -63,6 +63,8 @@ internal data class TransactionBackupDto(
     val deletedAt: Long?,
     val accountNameSnapshot: String?,
     val targetAccountNameSnapshot: String?,
+    val categoryNameSnapshot: String? = null,
+    val categoryIconResSnapshot: String? = null,
 )
 
 /**
@@ -124,6 +126,8 @@ class JsonBackupExporter {
                         deletedAt = tx.deletedAt,
                         accountNameSnapshot = tx.accountNameSnapshot,
                         targetAccountNameSnapshot = tx.targetAccountNameSnapshot,
+                        categoryNameSnapshot = tx.categoryNameSnapshot,
+                        categoryIconResSnapshot = tx.categoryIconResSnapshot,
                     )
                 },
         )

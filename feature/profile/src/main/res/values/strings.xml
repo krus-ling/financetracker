@@ -1,6 +1,10 @@
 <resources>
     <string name="monthly_limits_title">Месячные лимиты</string>
     <string name="profile_categories_title">Категории</string>
+    <string name="category_delete_dialog_title">Удалить категорию?</string>
+    <string name="category_delete_dialog_message">Категория «%1$s» будет удалена без возможности восстановления. Прошлые операции останутся в истории с её названием и иконкой.</string>
+    <string name="category_delete_confirm">Удалить</string>
+    <string name="category_delete_cancel">Отмена</string>
     <string name="monthly_limits_subtitle">Управление лимитами</string>
     <string name="monthly_limits_back">Назад</string>
     <string name="monthly_limits_summary">Потрачено по категориям с лимитом</string>

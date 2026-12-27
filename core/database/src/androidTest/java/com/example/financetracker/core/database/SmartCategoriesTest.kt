@@ -20,7 +20,12 @@ class SmartCategoriesTest {
         try {
             val preferences = SeedPreferences(context)
             val dao = db.categoryDao()
-            val repository = CategoryRepositoryImpl(dao, preferences)
+            val repository = CategoryRepositoryImpl(
+                appDatabase = db,
+                categoryDao = dao,
+                transactionDao = db.transactionDao(),
+                seedPreferences = preferences,
+            )
             repository.checkAndSeedDefaultCategories()
             val catalog = dao.getAllCategoriesList()
             assertEquals(24, catalog.size)

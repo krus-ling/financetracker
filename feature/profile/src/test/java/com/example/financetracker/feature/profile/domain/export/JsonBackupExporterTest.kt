@@ -67,10 +67,12 @@ class JsonBackupExporterTest {
                     id = "t1",
                     amount = Money(100_00L),
                     type = TransactionType.EXPENSE,
-                    categoryId = "c1",
+                    categoryId = "",
                     accountId = "a1",
                     dateTime = 1_000L,
                     note = "Кофе",
+                    categoryNameSnapshot = "QA Books",
+                    categoryIconResSnapshot = "ic_category_shopping",
                 ),
                 Transaction(
                     id = "t2",
@@ -120,6 +122,8 @@ class JsonBackupExporterTest {
         assertEquals(250_50L, decoded.transactions[0].amountMinorUnits)
         assertEquals("Старый", decoded.transactions[0].targetAccountNameSnapshot)
         assertEquals("t1", decoded.transactions[1].id)
+        assertEquals("QA Books", decoded.transactions[1].categoryNameSnapshot)
+        assertEquals("ic_category_shopping", decoded.transactions[1].categoryIconResSnapshot)
     }
 
     @Test

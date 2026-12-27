@@ -4,6 +4,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,6 +46,7 @@ import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.input.AnimatedAmountCalculatorKeyboard
 import com.example.financetracker.core.uikit.components.sheet.AppFormBottomSheet
 import com.example.financetracker.core.uikit.components.selector.TransactionTypeSelector
+import com.example.financetracker.core.uikit.components.state.DeletedEntityChip
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.util.AmountFormatter
 import com.example.financetracker.core.uikit.util.evaluateToMoneyOrNull
@@ -162,12 +165,21 @@ private fun EditTransactionContent(
     val effectiveTargetAccountId =
         if (selectedType == TransactionType.TRANSFER) selectedTargetAccountId else null
 
+    val deletedCategoryName = remember(transaction.id, transaction.categoryNameSnapshot) {
+        transaction.categoryNameSnapshot?.trim()?.takeIf { it.isNotEmpty() }
+    }
+    val hasDeletedCategorySnapshot = transaction.categoryId.isBlank() &&
+            deletedCategoryName != null &&
+            selectedType == transaction.type &&
+            effectiveCategoryId == null
+
     val isSourceAccountValid = accounts.any { it.id == selectedAccountId }
     val isTransferValid = selectedType != TransactionType.TRANSFER ||
             (effectiveTargetAccountId != null &&
                     effectiveTargetAccountId != selectedAccountId &&
                     accounts.any { it.id == effectiveTargetAccountId })
     val isCategoryValid = selectedType != TransactionType.EXPENSE ||
+            hasDeletedCategorySnapshot ||
             (effectiveCategoryId != null && filteredCategories.any { it.id == effectiveCategoryId })
 
     val accountErrorMessage = when {
@@ -235,7 +247,17 @@ private fun EditTransactionContent(
                         accountId = selectedAccountId,
                         targetAccountId = effectiveTargetAccountId,
                         note = note.trim(),
-                        dateTime = selectedDateTime
+                        dateTime = selectedDateTime,
+                        categoryNameSnapshot = if (hasDeletedCategorySnapshot) {
+                            transaction.categoryNameSnapshot
+                        } else {
+                            null
+                        },
+                        categoryIconResSnapshot = if (hasDeletedCategorySnapshot) {
+                            transaction.categoryIconResSnapshot
+                        } else {
+                            null
+                        },
                     )
                 )
                 true
@@ -276,7 +298,34 @@ private fun EditTransactionContent(
             onCalculatorFocusChanged = { isCalculatorVisible = it },
         )
 
-        // 3. Сетка категорий (Расход/Доход) или счёт «Откуда» (Перевод)
+        // 3. Статус удалённой категории (если снимок сохранён и новая категория ещё не выбрана)
+        if (hasDeletedCategorySnapshot) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Удалённая категория:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    DeletedEntityChip(
+                        text = deletedCategoryName,
+                        textStyle = MaterialTheme.typography.labelMedium,
+                        contentDescription = "Удалённая категория, $deletedCategoryName",
+                    )
+                }
+                Text(
+                    text = "Можно сохранить без изменений или выбрать новую категорию ниже.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        // 4. Сетка категорий (Расход/Доход) или счёт «Откуда» (Перевод)
         TransactionCategoryOrSourceSection(
             selectedType = selectedType,
             categories = filteredCategories,
