@@ -6,7 +6,7 @@
 
 ## 🏗️ Общая схема базы данных
 
-База данных `finance_tracker.db` управляется классом [AppDatabase.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/AppDatabase.kt) (актуальная версия схемы — **13**, история явных миграций `MIGRATION_7_8` → `MIGRATION_8_9` → `MIGRATION_9_10` → `MIGRATION_10_11` → `MIGRATION_11_12` → `MIGRATION_12_13`).
+База данных `finance_tracker.db` управляется классом [AppDatabase.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/AppDatabase.kt) (актуальная версия схемы — **14**, история явных миграций `MIGRATION_7_8` → `MIGRATION_8_9` → `MIGRATION_9_10` → `MIGRATION_10_11` → `MIGRATION_11_12` → `MIGRATION_12_13` → `MIGRATION_13_14`).
 
 ```text
  ┌──────────────────────┐          ┌──────────────────────────────┐
@@ -75,6 +75,7 @@
   - `isDeleted = 1, deletedAt = NULL` — операция скрыта вместе с мягко удалённым счётом (баланс счёта не откатывался);
   - `isDeleted = 1, deletedAt != NULL` — операция удалена пользователем вручную в корзину (баланс счёта откачен).
 - `accountNameSnapshot: String?` / `targetAccountNameSnapshot: String?` — снимки названий счетов, заполняемые перед физическим удалением счёта (`purgeAccount`), чтобы выжившие в истории операции сохраняли имя счёта.
+- `categoryNameSnapshot: String?` / `categoryIconResSnapshot: String?` — снимки названия и ключа иконки категории, заполняемые атомарно перед удалением пользовательской категории (`CategoryRepositoryImpl.deleteCategory`), чтобы прошлые операции сохраняли исторический контекст.
 
 ### 4. `CategoryKeywordEntity` (`category_keywords`) и `AccountAliasEntity` (`account_aliases`)
 - Таблицы самообучения быстрого ввода (`FastTransactionParser`).
@@ -93,7 +94,7 @@ PRAGMA foreign_keys = ON;
 1. **`accountId` / `targetAccountId` → `accounts.id` (`onDelete = SET_NULL`):**
    При окончательном удалении счёта (`purgeAccount` / `purgeAllDeletedAccounts` в [AccountRepositoryImpl.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/repository/AccountRepositoryImpl.kt)) сначала сохраняются `accountNameSnapshot` и `targetAccountNameSnapshot`, затем физически удаляются только операции, скрытые вместе со счётом (`isDeleted = 1 AND deletedAt IS NULL`), и только после этого удаляется сам счёт. Активные и вручную удалённые операции выживают в истории с обнулённым FK и снимком имени.
 2. **`categoryId` → `categories.id` (`onDelete = SET_NULL`):**
-   При удалении категории операция остаётся в истории с `categoryId = NULL` (отображается как «Разное» / «Пополнение»).
+   При удалении пользовательской категории (`CategoryRepositoryImpl.deleteCategory`) внутри `appDatabase.withTransaction` сначала сохраняются `categoryNameSnapshot` и `categoryIconResSnapshot` для всех её операций (включая корзину), затем выполняется физическое удаление категории. FK обнуляется в `NULL`, а UI отображает приглушённую исходную иконку и зачёркнутое имя.
 3. **Восстановление операций из корзины:**
    Восстановление разрешено даже если связанный счёт в корзине или уже удалён навсегда: баланс живого счёта обновляется через `applyBalanceDelta`, а при `accountId == null` в переводе живой `targetAccountId` всё равно корректно пересчитывается.
 

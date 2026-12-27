@@ -28,7 +28,7 @@ import com.example.financetracker.core.database.entity.TransactionEntity
         CategoryKeywordEntity::class,
         AccountAliasEntity::class,
     ],
-    version = 13,
+    version = 14,
     exportSchema = false
 )
 @TypeConverters(DatabaseConverters::class)
@@ -224,6 +224,17 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "ALTER TABLE transactions ADD COLUMN categoryNameSnapshot TEXT DEFAULT NULL;"
+                )
+                connection.execSQL(
+                    "ALTER TABLE transactions ADD COLUMN categoryIconResSnapshot TEXT DEFAULT NULL;"
+                )
+            }
+        }
+
         fun buildDatabase(context: Context): AppDatabase {
 
             val callback = object : Callback() {
@@ -242,7 +253,7 @@ abstract class AppDatabase : RoomDatabase() {
             )
                 .addMigrations(
                     MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12,
-                    MIGRATION_12_13
+                    MIGRATION_12_13, MIGRATION_13_14
                 )
                 .fallbackToDestructiveMigration(true)
                 .addCallback(callback)

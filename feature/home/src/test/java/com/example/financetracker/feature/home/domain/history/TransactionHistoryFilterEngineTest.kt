@@ -129,12 +129,17 @@ class TransactionHistoryFilterEngineTest {
             accountId = "deleted",
             accountNameSnapshot = "Старый кошелёк",
         )
+        val deletedCategorySnapshot = transaction("deleted-cat", time).copy(
+            categoryId = "",
+            categoryNameSnapshot = "QA Книги",
+        )
         val amount = transaction("amount", time).copy(amount = Money.ofMajor(1_450))
-        val transactions = listOf(note, categorized, snapshot, amount)
+        val transactions = listOf(note, categorized, snapshot, deletedCategorySnapshot, amount)
         val expectedByQuery = mapOf(
             "перекресток" to note,
             "ПРОДУКТЫ" to categorized,
             "старый кошелек" to snapshot,
+            "qa книги" to deletedCategorySnapshot,
             "1450" to amount,
             "1 450" to amount,
         )

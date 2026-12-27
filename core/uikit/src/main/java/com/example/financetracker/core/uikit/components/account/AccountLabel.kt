@@ -2,7 +2,6 @@ package com.example.financetracker.core.uikit.components.account
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,19 +20,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.uikit.components.state.DeletedEntityChip
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 
@@ -102,32 +97,11 @@ fun AccountLabel(
         // 3. Счет удален навсегда - пунктирная рамка и зачеркнутое имя
         else -> {
             val displayName = nameSnapshot?.takeIf { it.isNotBlank() } ?: "Удаленный счет"
-            val borderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-            val textColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
-            val dashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f) }
-
-            Box(
-                modifier = modifier
-                    .drawBehind {
-                        drawRoundRect(
-                            color = borderColor,
-                            cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx()),
-                            style = Stroke(width = 1.dp.toPx(), pathEffect = dashEffect)
-                        )
-                    }
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                Text(
-                    text = displayName,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        textDecoration = TextDecoration.LineThrough
-                    ),
-                    color = textColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            DeletedEntityChip(
+                text = displayName,
+                textStyle = MaterialTheme.typography.labelSmall,
+                modifier = modifier,
+            )
         }
     }
 }

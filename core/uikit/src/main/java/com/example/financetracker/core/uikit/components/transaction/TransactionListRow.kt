@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Category
@@ -20,6 +21,7 @@ import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.account.AccountLabel
 import com.example.financetracker.core.uikit.components.account.TransferRouteTitle
+import com.example.financetracker.core.uikit.components.state.DeletedEntityChip
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 import java.time.Instant
@@ -101,10 +103,22 @@ fun TransactionListRow(
         }
     }
 
+    val deletedCategoryName = if (!isTransfer && category == null) {
+        transaction.categoryNameSnapshot?.trim()?.takeIf { it.isNotEmpty() }
+    } else {
+        null
+    }
+    val fallbackIconRes = if (transaction.type == TransactionType.INCOME) {
+        "ic_category_salary"
+    } else {
+        "ic_category_other"
+    }
+
     TransactionRowItem(
         categoryName = when {
             isTransfer -> "Перевод"
             category != null -> category.name
+            deletedCategoryName != null -> deletedCategoryName
             transaction.type == TransactionType.INCOME -> "Пополнение"
             else -> "Разное"
         },
@@ -113,29 +127,44 @@ fun TransactionListRow(
         modifier = modifier,
         onClick = onClick,
         categoryDetails = note,
-        iconRes = if (isTransfer) {
-            null
-        } else {
-            category?.iconRes ?: if (transaction.type == TransactionType.INCOME) {
-                "ic_category_salary"
-            } else {
-                "ic_category_other"
-            }
+        iconRes = when {
+            isTransfer -> null
+            category != null -> category.iconRes
+            deletedCategoryName != null -> transaction.categoryIconResSnapshot?.takeIf { it.isNotBlank() } ?: fallbackIconRes
+            else -> fallbackIconRes
         },
         categoryIcon = if (isTransfer) Icons.Default.SwapHoriz else null,
-        iconBackgroundColor = if (isTransfer) MaterialTheme.appColors.transferContainer else null,
-        iconTint = if (isTransfer) MaterialTheme.appColors.transfer else null,
-        titleContent = if (isTransfer) {
-            {
-                TransferRouteTitle(
-                    sourceAccount = account,
-                    sourceNameSnapshot = transaction.accountNameSnapshot,
-                    targetAccount = targetAccount,
-                    targetNameSnapshot = transaction.targetAccountNameSnapshot
-                )
+        iconBackgroundColor = when {
+            isTransfer -> MaterialTheme.appColors.transferContainer
+            deletedCategoryName != null -> MaterialTheme.colorScheme.surfaceVariant
+            else -> null
+        },
+        iconTint = when {
+            isTransfer -> MaterialTheme.appColors.transfer
+            deletedCategoryName != null -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+            else -> null
+        },
+        titleContent = when {
+            isTransfer -> {
+                {
+                    TransferRouteTitle(
+                        sourceAccount = account,
+                        sourceNameSnapshot = transaction.accountNameSnapshot,
+                        targetAccount = targetAccount,
+                        targetNameSnapshot = transaction.targetAccountNameSnapshot
+                    )
+                }
             }
-        } else {
-            null
+            deletedCategoryName != null -> {
+                {
+                    DeletedEntityChip(
+                        text = deletedCategoryName,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                        contentDescription = "Удалённая категория, $deletedCategoryName",
+                    )
+                }
+            }
+            else -> null
         },
         trailingSubtitle = rightSubtitle,
         isAmountHidden = isAmountHidden,
@@ -219,6 +248,47 @@ private fun TransactionListRowPreviewContent() {
             account = acc1,
             targetAccount = acc2,
             trailingMode = TransactionTrailingMode.DATE
+        )
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+
+        // 4. Удалённая категория с сохранённым снимком
+        TransactionListRow(
+            transaction = Transaction(
+                id = "4",
+                amount = Money(1_250_00L),
+                type = TransactionType.EXPENSE,
+                categoryId = "",
+                accountId = "1",
+                dateTime = System.currentTimeMillis(),
+                note = "QA expense category",
+                categoryNameSnapshot = "QA Books",
+                categoryIconResSnapshot = "ic_category_shopping",
+            ),
+            category = null,
+            account = acc1,
+            trailingMode = TransactionTrailingMode.ACCOUNT
+        )
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+
+        // 5. Доход с удалённой категорией и длинным названием
+        TransactionListRow(
+            transaction = Transaction(
+                id = "5",
+                amount = Money(2_000_00L),
+                type = TransactionType.INCOME,
+                categoryId = "",
+                accountId = null,
+                dateTime = System.currentTimeMillis(),
+                note = "QA income category",
+                accountNameSnapshot = "QA Lifecycle",
+                categoryNameSnapshot = "QA Bonus Очень длинное название",
+                categoryIconResSnapshot = "ic_category_bonus",
+            ),
+            category = null,
+            account = null,
+            trailingMode = TransactionTrailingMode.ACCOUNT
         )
     }
 }

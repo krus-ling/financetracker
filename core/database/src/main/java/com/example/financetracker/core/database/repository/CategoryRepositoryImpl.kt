@@ -1,6 +1,9 @@
 package com.example.financetracker.core.database.repository
 
+import androidx.room.withTransaction
+import com.example.financetracker.core.database.AppDatabase
 import com.example.financetracker.core.database.dao.CategoryDao
+import com.example.financetracker.core.database.dao.TransactionDao
 import com.example.financetracker.core.database.entity.CategoryEntity
 import com.example.financetracker.core.database.mapper.toDomain
 import com.example.financetracker.core.database.mapper.toEntity
@@ -17,8 +20,10 @@ import kotlinx.coroutines.flow.map
  * Реализация [CategoryRepository] для управления категориями и их лимитами в Room БД.
  */
 class CategoryRepositoryImpl(
+    private val appDatabase: AppDatabase,
     private val categoryDao: CategoryDao,
-    private val seedPreferences: SeedPreferences
+    private val transactionDao: TransactionDao,
+    private val seedPreferences: SeedPreferences,
 ) : CategoryRepository {
 
     override fun getAllCategories(): Flow<List<Category>> {
@@ -142,6 +147,15 @@ class CategoryRepositoryImpl(
 
     override suspend fun deleteCategory(categoryId: String) {
         val longId = categoryId.toLongOrNull() ?: return
-        categoryDao.deleteCategoryById(longId)
+        appDatabase.withTransaction {
+            val category = categoryDao.getCategoryById(longId) ?: return@withTransaction
+            if (category.isSystem) return@withTransaction
+            transactionDao.saveCategorySnapshot(
+                categoryId = longId,
+                categoryName = category.name,
+                categoryIconRes = category.iconRes,
+            )
+            categoryDao.deleteCategoryById(longId)
+        }
     }
 }

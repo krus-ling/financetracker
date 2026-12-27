@@ -115,7 +115,8 @@ object TransactionHistoryFilterEngine {
         val targetName = tx.targetAccountId?.let { accountsMap[it]?.name }
             ?: tx.targetAccountNameSnapshot
 
-        val fields = listOf(tx.note, categoriesMap[tx.categoryId]?.name, sourceName, targetName)
+        val categoryName = categoriesMap[tx.categoryId]?.name ?: tx.categoryNameSnapshot
+        val fields = listOf(tx.note, categoryName, sourceName, targetName)
         if (fields.any { it != null && normalizeText(it).contains(query) }) return true
 
         val compactAmount = AmountFormatter.format(tx.amount).filterNot { it.isWhitespace() }

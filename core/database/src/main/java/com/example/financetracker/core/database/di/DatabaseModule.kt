@@ -47,7 +47,9 @@ val databaseModule = module {
     }
     single<CategoryRepository> {
         CategoryRepositoryImpl(
+            appDatabase = get(),
             categoryDao = get(),
+            transactionDao = get(),
             seedPreferences = get()
         )
     }

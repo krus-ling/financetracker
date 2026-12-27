@@ -13,4 +13,6 @@ data class Transaction(
     val deletedAt: Long? = null,
     val accountNameSnapshot: String? = null,
     val targetAccountNameSnapshot: String? = null,
+    val categoryNameSnapshot: String? = null,
+    val categoryIconResSnapshot: String? = null,
 )

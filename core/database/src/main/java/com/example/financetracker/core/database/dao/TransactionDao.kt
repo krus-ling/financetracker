@@ -181,6 +181,21 @@ interface TransactionDao {
     @Query("SELECT COUNT(*) FROM transactions WHERE isDeleted = 0")
     fun observeActiveTransactionCount(): Flow<Int>
 
+    /** Сохраняет снимок названия и иконки категории во всех её операциях (включая корзину). */
+    @Query(
+        """
+        UPDATE transactions
+        SET categoryNameSnapshot = :categoryName,
+            categoryIconResSnapshot = :categoryIconRes
+        WHERE categoryId = :categoryId
+        """
+    )
+    suspend fun saveCategorySnapshot(
+        categoryId: Long,
+        categoryName: String,
+        categoryIconRes: String,
+    )
+
     /** Считает активные операции в полуинтервале `[startTime, endTime)`. */
     @Query(
         """

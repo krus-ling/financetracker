@@ -258,9 +258,9 @@ fun CategoriesScreenContent(
     categoryToDelete?.let { category ->
         AlertDialog(
             onDismissRequest = { categoryToDelete = null },
-            title = { Text("Удалить категорию?") },
+            title = { Text(stringResource(R.string.category_delete_dialog_title)) },
             text = {
-                Text("Вы уверены, что хотите удалить категорию «${category.name}»? Это действие нельзя отменить.")
+                Text(stringResource(R.string.category_delete_dialog_message, category.name))
             },
             confirmButton = {
                 TextButton(
@@ -269,14 +269,17 @@ fun CategoriesScreenContent(
                         categoryToDelete = null
                     }
                 ) {
-                    Text("Удалить", color = MaterialTheme.colorScheme.error)
+                    Text(
+                        stringResource(R.string.category_delete_confirm),
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
             },
             dismissButton = {
                 TextButton(
                     onClick = { categoryToDelete = null }
                 ) {
-                    Text("Отмена")
+                    Text(stringResource(R.string.category_delete_cancel))
                 }
             }
         )
