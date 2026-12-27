@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -41,6 +42,9 @@ dependencies {
     implementation(libs.koin.android)
     implementation(libs.koin.androidx.compose)
 
+    // Serialization (JSON-экспорт)
+    implementation(libs.kotlinx.serialization.json)
+
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)
 
@@ -53,6 +57,7 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
+    implementation(libs.androidx.activity.compose)
 
     // AndroidX, Unit-тесты корутин и Flow
     implementation(libs.androidx.core.ktx)

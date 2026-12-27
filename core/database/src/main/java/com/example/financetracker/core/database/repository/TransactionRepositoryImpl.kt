@@ -191,6 +191,11 @@ class TransactionRepositoryImpl(
 
     override fun observeActiveTransactionCount(): Flow<Int> = transactionDao.observeActiveTransactionCount()
 
+    override fun observeActiveTransactionCountInRange(
+        startTime: Long,
+        endTime: Long,
+    ): Flow<Int> = transactionDao.observeActiveTransactionCountInRange(startTime, endTime)
+
     // Применяет операцию к балансу
     private suspend fun applyBalanceDelta(entity: TransactionEntity, sign: Int) {
         val delta = entity.amount * sign

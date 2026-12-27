@@ -99,4 +99,7 @@ interface TransactionRepository {
 
     /** Возвращает количество активных операций. */
     fun observeActiveTransactionCount(): Flow<Int> = flowOf(0)
+
+    /** Возвращает количество активных операций в полуинтервале `[startTime, endTime)`. */
+    fun observeActiveTransactionCountInRange(startTime: Long, endTime: Long): Flow<Int> = flowOf(0)
 }

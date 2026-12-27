@@ -1,9 +1,12 @@
 package com.example.financetracker.feature.profile.presentation.profile
 
 import android.content.res.Configuration
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,17 +23,21 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,7 +63,11 @@ import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.core.uikit.util.AmountFormatter
 import com.example.financetracker.feature.profile.R
+import com.example.financetracker.feature.profile.domain.export.ExportFormat
 import com.example.financetracker.feature.profile.presentation.about.resolveAppVersionName
+import com.example.financetracker.feature.profile.presentation.export.DataExportViewModel
+import com.example.financetracker.feature.profile.presentation.export.ExportDataSheet
+import com.example.financetracker.feature.profile.presentation.export.ExportEvent
 import com.example.financetracker.feature.profile.presentation.profile.components.ProfileHeroCard
 import com.example.financetracker.feature.profile.presentation.profile.components.ProfileItemCard
 import com.example.financetracker.feature.profile.presentation.profile.sheets.ThemePickerSheet
@@ -90,11 +101,53 @@ fun ProfileScreen(
     contentPadding: PaddingValues = PaddingValues(),
     isBalanceHidden: Boolean = false,
     viewModel: ProfileViewModel = koinViewModel(),
+    exportViewModel: DataExportViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val exportUiState by exportViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
+    val snackbarHostState = remember { SnackbarHostState() }
+    var showExportSheet by rememberSaveable { mutableStateOf(false) }
+
     val appVersionName = remember(context) { context.resolveAppVersionName() }
+
+    val csvCreateLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv"),
+    ) { uri ->
+        if (uri != null) exportViewModel.exportToUri(uri.toString(), appVersionName)
+    }
+    val jsonCreateLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) exportViewModel.exportToUri(uri.toString(), appVersionName)
+    }
+
+    val csvSuccessMsg = stringResource(R.string.export_success_csv)
+    val jsonSuccessMsg = stringResource(R.string.export_success_json)
+    val emptyMsg = stringResource(R.string.export_error_empty)
+    val failedMsg = stringResource(R.string.export_error_failed)
+
+    LaunchedEffect(exportUiState.event) {
+        when (val event = exportUiState.event) {
+            is ExportEvent.Success -> {
+                showExportSheet = false
+                exportViewModel.consumeEvent()
+                snackbarHostState.showSnackbar(
+                    if (event.format == ExportFormat.CSV) csvSuccessMsg else jsonSuccessMsg
+                )
+            }
+            ExportEvent.EmptyData -> {
+                exportViewModel.consumeEvent()
+                snackbarHostState.showSnackbar(emptyMsg)
+            }
+            ExportEvent.Failed -> {
+                exportViewModel.consumeEvent()
+                snackbarHostState.showSnackbar(failedMsg)
+            }
+            null -> Unit
+        }
+    }
 
     ProfileScreenContent(
         uiState = uiState,
@@ -103,13 +156,34 @@ fun ProfileScreen(
         onOpenCategories = onOpenCategories,
         onOpenTrash = onOpenTrash,
         onOpenMonthlyLimits = onOpenMonthlyLimits,
+        onOpenExport = { showExportSheet = true },
         onOpenAbout = onOpenAbout,
         onThemeSelected = viewModel::setThemeMode,
         onToggleHideBalanceOnLaunch = viewModel::setHideBalanceOnLaunch,
+        snackbarHostState = snackbarHostState,
         modifier = modifier,
         contentPadding = contentPadding,
         isBalanceHidden = isBalanceHidden,
     )
+
+    if (showExportSheet) {
+        ExportDataSheet(
+            uiState = exportUiState,
+            onFormatSelected = exportViewModel::setFormat,
+            onPeriodSelected = exportViewModel::setPeriodPreset,
+            onCustomStartDateSelected = exportViewModel::setCustomStartDate,
+            onCustomEndDateSelected = exportViewModel::setCustomEndDate,
+            onDelimiterSelected = exportViewModel::setDelimiter,
+            onExportClick = {
+                val fileName = exportViewModel.buildSuggestedFileName()
+                when (exportUiState.format) {
+                    ExportFormat.CSV -> csvCreateLauncher.launch(fileName)
+                    ExportFormat.JSON -> jsonCreateLauncher.launch(fileName)
+                }
+            },
+            onDismiss = { showExportSheet = false },
+        )
+    }
 }
 
 /** Отображает профиль и передаёт действия владельцу состояния. */
@@ -121,10 +195,12 @@ internal fun ProfileScreenContent(
     onOpenCategories: () -> Unit,
     onOpenTrash: () -> Unit,
     onOpenMonthlyLimits: () -> Unit,
+    onOpenExport: () -> Unit,
     onOpenAbout: () -> Unit,
     onThemeSelected: (AppThemeMode) -> Unit,
     onToggleHideBalanceOnLaunch: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     contentPadding: PaddingValues = PaddingValues(),
     isBalanceHidden: Boolean = false,
 ) {
@@ -136,48 +212,74 @@ internal fun ProfileScreenContent(
         top = contentPadding.calculateTopPadding() + 14.dp,
         bottom = contentPadding.calculateBottomPadding() + 24.dp,
     )
-
-    LazyColumn(
+    Box(
         modifier = modifier.fillMaxSize(),
-        contentPadding = listPadding,
     ) {
-        item(key = "profile_header") {
-            Text(
-                text = stringResource(R.string.profile_title),
-                modifier = Modifier.padding(start = 4.dp, bottom = 12.dp).semantics { heading() },
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = listPadding,
+        ) {
+            item(key = "profile_header") {
+                Text(
+                    text = stringResource(R.string.profile_title),
+                    modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
+                        .semantics { heading() },
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            item(key = "profile_hero") {
+                ProfileHeroCard(
+                    accountsCount = uiState.accountsCount,
+                    categoriesCount = uiState.totalCategoriesCount,
+                    transactionsCount = uiState.transactionsCount,
+                    modifier = Modifier.padding(bottom = 18.dp),
+                )
+            }
+            item(key = "profile_finance") {
+                ProfileFinanceSection(
+                    uiState = uiState,
+                    isBalanceHidden = isBalanceHidden,
+                    onOpenAccounts = onOpenAccounts,
+                    onOpenCategories = onOpenCategories,
+                    onOpenMonthlyLimits = onOpenMonthlyLimits,
+                    onOpenTrash = onOpenTrash,
+                )
+            }
+            item(key = "profile_data") {
+                ProfileSection(
+                    title = stringResource(R.string.profile_section_data),
+                    modifier = Modifier.padding(top = 18.dp),
+                ) {
+                    ProfileItemCard(
+                        title = stringResource(R.string.profile_export_title),
+                        subtitle = stringResource(R.string.profile_export_subtitle),
+                        icon = Icons.Outlined.FileDownload,
+                        onClick = onOpenExport,
+                        iconTint = MaterialTheme.appColors.transfer,
+                        iconBackgroundColor = MaterialTheme.appColors.transferContainer,
+                    )
+                }
+            }
+            item(key = "profile_settings") {
+                ProfileSettingsSection(
+                    themeMode = uiState.themeMode,
+                    appVersionName = appVersionName,
+                    hideBalanceOnLaunch = uiState.hideBalanceOnLaunch,
+                    onThemeClick = { showThemeSheet = true },
+                    onAboutClick = onOpenAbout,
+                    onToggleHideBalanceOnLaunch = onToggleHideBalanceOnLaunch,
+                )
+            }
         }
-        item(key = "profile_hero") {
-            ProfileHeroCard(
-                accountsCount = uiState.accountsCount,
-                categoriesCount = uiState.totalCategoriesCount,
-                transactionsCount = uiState.transactionsCount,
-                modifier = Modifier.padding(bottom = 18.dp),
-            )
-        }
-        item(key = "profile_finance") {
-            ProfileFinanceSection(
-                uiState = uiState,
-                isBalanceHidden = isBalanceHidden,
-                onOpenAccounts = onOpenAccounts,
-                onOpenCategories = onOpenCategories,
-                onOpenMonthlyLimits = onOpenMonthlyLimits,
-                onOpenTrash = onOpenTrash,
-            )
-        }
-        item(key = "profile_settings") {
-            ProfileSettingsSection(
-                themeMode = uiState.themeMode,
-                appVersionName = appVersionName,
-                hideBalanceOnLaunch = uiState.hideBalanceOnLaunch,
-                onThemeClick = { showThemeSheet = true },
-                onAboutClick = onOpenAbout,
-                onToggleHideBalanceOnLaunch = onToggleHideBalanceOnLaunch,
-            )
-        }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = contentPadding.calculateBottomPadding() + 12.dp),
+        )
     }
 
     if (showThemeSheet) {
@@ -415,6 +517,7 @@ private fun ProfileScreenPreview() {
                 onOpenCategories = {},
                 onOpenTrash = {},
                 onOpenMonthlyLimits = {},
+                onOpenExport = {},
                 onOpenAbout = {},
                 onThemeSelected = {},
                 onToggleHideBalanceOnLaunch = {},
