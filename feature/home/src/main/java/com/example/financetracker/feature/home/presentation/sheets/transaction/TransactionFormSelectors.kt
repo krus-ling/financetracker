@@ -200,6 +200,18 @@ internal fun AccountSelectorSection(
     showAddAccountButton: Boolean = true,
     errorMessage: String? = null,
 ) {
+    LaunchedEffect(selectedAccountId, accounts) {
+        val selectedIndex = accounts.indexOfFirst { it.id == selectedAccountId }
+        if (selectedIndex < 0) return@LaunchedEffect
+        val layoutInfo = lazyListState.layoutInfo
+        val visibleItem = layoutInfo.visibleItemsInfo.firstOrNull { it.index == selectedIndex }
+        val isFullyVisible = visibleItem != null &&
+                visibleItem.offset >= layoutInfo.viewportStartOffset &&
+                visibleItem.offset + visibleItem.size <= layoutInfo.viewportEndOffset
+        if (!isFullyVisible) {
+            lazyListState.animateScrollToItem(selectedIndex)
+        }
+    }
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -243,7 +255,9 @@ internal fun AccountSelectorSection(
                         } else {
                             MaterialTheme.colorScheme.onSurface
                         },
-                        modifier = Modifier.width(cardWidth),
+                        modifier = Modifier
+                            .width(cardWidth)
+                            .animateItem(),
                         onClick = { onAccountSelected(account.id) }
                     )
                 }
@@ -252,7 +266,9 @@ internal fun AccountSelectorSection(
                         AddAccountCardItem(
                             title = "Добавить счёт",
                             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                            modifier = Modifier.width(cardWidth),
+                            modifier = Modifier
+                                .width(cardWidth)
+                                .animateItem(),
                             onClick = onAddNewAccount
                         )
                     }

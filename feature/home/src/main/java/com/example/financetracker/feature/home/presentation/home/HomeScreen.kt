@@ -1,5 +1,6 @@
 package com.example.financetracker.feature.home.presentation.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -27,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -68,6 +71,8 @@ import com.example.financetracker.feature.home.domain.history.TransactionHistory
 import com.example.financetracker.feature.home.presentation.home.components.HomeAccountCard
 import com.example.financetracker.feature.home.presentation.home.components.HomeHeader
 import com.example.financetracker.feature.home.presentation.sheets.account.AddAccountBottomSheet
+import com.example.financetracker.feature.home.presentation.components.TransactionHistoryPrefetchDistance
+import com.example.financetracker.feature.home.presentation.components.isNearTransactionHistoryEnd
 import com.example.financetracker.feature.home.presentation.components.transactionDayItems
 import com.example.financetracker.feature.home.presentation.home.components.HomeHistoryActiveChipsRow
 import com.example.financetracker.feature.home.presentation.home.components.HomeHistoryEmptySearchCard
@@ -192,15 +197,12 @@ fun HomeScreenContent(
     /** Состояние прокрутки основного вертикального списка экрана */
     val listState = rememberLazyListState()
 
-    /** Флаг необходимости подгрузки следующей страницы (срабатывает за 2 элемента до конца списка) */
-    val shouldLoadMore by remember {
+    val prefetchDistancePx = with(LocalDensity.current) { TransactionHistoryPrefetchDistance.roundToPx() }
+    val canLoadMore = uiState.hasMoreTransactions && !uiState.isLoadingMore &&
+        !uiState.isLoading && uiState.groupedDays.isNotEmpty()
+    val shouldLoadMore by remember(listState, canLoadMore, prefetchDistancePx) {
         derivedStateOf {
-            val layoutInfo = listState.layoutInfo
-            val totalItems = layoutInfo.totalItemsCount
-            val lastVisibleItemIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-
-            totalItems > 0 && lastVisibleItemIndex >= totalItems - 2 &&
-            uiState.hasMoreTransactions && !uiState.isLoadingMore
+            canLoadMore && listState.layoutInfo.isNearTransactionHistoryEnd(prefetchDistancePx)
         }
     }
 
@@ -434,16 +436,26 @@ fun HomeScreenContent(
                         uiState.historyFilter.isActive && !uiState.historyFilter.sortOrder.isDateSorted -> {
                             // Плоский список при сортировке по сумме (без заголовков дней — показываем дату в строке)
                             items(uiState.flatFilteredTransactions, key = { it.id }) { tx ->
-                                TransactionListRow(
-                                    transaction = tx,
-                                    category = categoriesMap[tx.categoryId],
-                                    account = accountsMap[tx.accountId],
-                                    targetAccount = accountsMap[tx.targetAccountId],
-                                    trailingMode = TransactionTrailingMode.DATE,
-                                    onClick = { onTransactionsClick(tx) },
-                                    isAmountHidden = uiState.isBalanceHidden,
-                                    modifier = Modifier.padding(horizontal = HomeScreenHorizontalPadding),
-                                )
+                                val colors = MaterialTheme.colorScheme
+                                Surface(
+                                    modifier = Modifier.padding(
+                                        horizontal = HomeScreenHorizontalPadding,
+                                        vertical = 4.dp,
+                                    ),
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = colors.surface,
+                                    border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.5f)),
+                                ) {
+                                    TransactionListRow(
+                                        transaction = tx,
+                                        category = categoriesMap[tx.categoryId],
+                                        account = accountsMap[tx.accountId],
+                                        targetAccount = accountsMap[tx.targetAccountId],
+                                        trailingMode = TransactionTrailingMode.DATE,
+                                        onClick = { onTransactionsClick(tx) },
+                                        isAmountHidden = uiState.isBalanceHidden,
+                                    )
+                                }
                             }
                         }
 
@@ -590,9 +602,9 @@ private fun HomeErrorView(
 }
 
 /**
- * Секция счетов пользователя: заголовок и горизонтальная карусель карточек с кнопкой добавления счёта.
+ * Показывает счета в горизонтальной карусели и анимирует перестановку карточек.
  *
- * @param accounts Список активных счетов пользователя.
+ * @param accounts Активные счета в порядке репозитория. Счёт со звёздочкой идёт первым.
  * @param cardWidth Рассчитанная ширина одной карточки для адаптивной сетки.
  * @param cardSpacing Расстояние между соседними карточками.
  * @param horizontalPadding Отступ карусели от краев экрана.
@@ -625,14 +637,18 @@ private fun HomeAccountsSection(
             items(accounts, key = { it.id }) { account ->
                 HomeAccountCard(
                     account = account,
-                    modifier = Modifier.width(cardWidth),
+                    modifier = Modifier
+                        .width(cardWidth)
+                        .animateItem(),
                     onClick = { onAccountClick(account.id) },
                     isBalanceHidden = isBalanceHidden,
                 )
             }
-            item {
+            item(key = "add_account_button") {
                 AddAccountCardItem(
-                    modifier = Modifier.width(cardWidth),
+                    modifier = Modifier
+                        .width(cardWidth)
+                        .animateItem(),
                     onClick = onAddAccountClick
                 )
             }
