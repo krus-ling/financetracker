@@ -65,6 +65,7 @@ import com.example.financetracker.core.uikit.util.rememberHalfWidth
  * @param onDismiss Закрытие шторки без сохранения.
  * @param onSave Сохранение обновлённой модели операции.
  * @param onDelete Перемещение операции в корзину (soft-delete).
+ * @param isBalanceHidden Скрывать ли остатки на карточках счетов внутри формы.
  */
 @Composable
 fun EditTransactionSheet(
@@ -73,7 +74,8 @@ fun EditTransactionSheet(
     accounts: List<Account>,
     onDismiss: () -> Unit,
     onSave: (Transaction) -> Unit,
-    onDelete: (transactionId: String) -> Unit
+    onDelete: (transactionId: String) -> Unit,
+    isBalanceHidden: Boolean = false,
 ) {
     EditTransactionContent(
         transaction = transaction,
@@ -81,7 +83,8 @@ fun EditTransactionSheet(
         accounts = accounts,
         onDismiss = onDismiss,
         onSave = onSave,
-        onDelete = onDelete
+        onDelete = onDelete,
+        isBalanceHidden = isBalanceHidden,
     )
 }
 
@@ -96,7 +99,8 @@ private fun EditTransactionContent(
     accounts: List<Account>,
     onDismiss: () -> Unit,
     onSave: (Transaction) -> Unit,
-    onDelete: (transactionId: String) -> Unit
+    onDelete: (transactionId: String) -> Unit,
+    isBalanceHidden: Boolean = false,
 ) {
     val initialAmountText = remember(transaction.id) {
         AmountFormatter.formatForInput(transaction.amount)
@@ -141,7 +145,7 @@ private fun EditTransactionContent(
     val halfWidth = rememberHalfWidth(
         horizontalPadding = TransactionSheetHorizontalPadding,
         spacing = TransactionAccountCardSpacing
-    )
+    ).coerceAtMost(220.dp)
 
     val filteredCategories = remember(selectedType, categories) {
         when (selectedType) {
@@ -182,10 +186,11 @@ private fun EditTransactionContent(
             hasDeletedCategorySnapshot ||
             (effectiveCategoryId != null && filteredCategories.any { it.id == effectiveCategoryId })
 
+    val isTransferMissingSecondAccount = selectedType == TransactionType.TRANSFER && accounts.size < 2
+
     val accountErrorMessage = when {
         !isSourceAccountValid -> "Исходный счёт удалён — выберите другой"
-        selectedType == TransactionType.TRANSFER && accounts.size < 2 ->
-            "Для перевода нужно минимум два счёта"
+        isTransferMissingSecondAccount -> null
         selectedType == TransactionType.TRANSFER && !isTransferValid ->
             "Выберите счёт зачисления"
         else -> null
@@ -334,6 +339,7 @@ private fun EditTransactionContent(
             selectedSourceAccountId = selectedAccountId,
             cardWidth = halfWidth,
             accountListState = accountListState,
+            isBalanceHidden = isBalanceHidden,
             onCategoryClick = { categoryId ->
                 if (selectedType == TransactionType.INCOME) {
                     selectedIncomeCategoryId = categoryId
@@ -351,34 +357,43 @@ private fun EditTransactionContent(
         )
 
         // 4. Основной счёт (Расход/Доход) или счёт зачисления «Куда» (Перевод)
-        AccountSelectorSection(
-            title = if (selectedType == TransactionType.TRANSFER) "Куда" else "Счёт",
-            accounts = if (selectedType == TransactionType.TRANSFER) targetAccounts else accounts,
-            selectedAccountId = if (selectedType == TransactionType.TRANSFER) {
-                selectedTargetAccountId
-            } else {
-                selectedAccountId
-            },
-            cardWidth = halfWidth,
-            onAccountSelected = { id ->
-                if (selectedType == TransactionType.TRANSFER) {
-                    selectedTargetAccountId = id
+        if (isTransferMissingSecondAccount) {
+            TransferMissingAccountCard(
+                hasOneAccount = accounts.size == 1,
+                isErrorHighlighted = true,
+                onCreateAccount = null,
+            )
+        } else {
+            AccountSelectorSection(
+                title = if (selectedType == TransactionType.TRANSFER) "Куда" else "Счёт",
+                accounts = if (selectedType == TransactionType.TRANSFER) targetAccounts else accounts,
+                selectedAccountId = if (selectedType == TransactionType.TRANSFER) {
+                    selectedTargetAccountId
                 } else {
-                    selectedAccountId = id
-                    if (selectedTargetAccountId == id) {
-                        selectedTargetAccountId = accounts.firstOrNull { it.id != id }?.id
+                    selectedAccountId
+                },
+                cardWidth = halfWidth,
+                isBalanceHidden = isBalanceHidden,
+                onAccountSelected = { id ->
+                    if (selectedType == TransactionType.TRANSFER) {
+                        selectedTargetAccountId = id
+                    } else {
+                        selectedAccountId = id
+                        if (selectedTargetAccountId == id) {
+                            selectedTargetAccountId = accounts.firstOrNull { it.id != id }?.id
+                        }
                     }
-                }
-            },
-            onAddNewAccount = {},
-            lazyListState = if (selectedType == TransactionType.TRANSFER) {
-                targetAccountListState
-            } else {
-                accountListState
-            },
-            showAddAccountButton = false,
-            errorMessage = accountErrorMessage
-        )
+                },
+                onAddNewAccount = {},
+                lazyListState = if (selectedType == TransactionType.TRANSFER) {
+                    targetAccountListState
+                } else {
+                    accountListState
+                },
+                showAddAccountButton = false,
+                errorMessage = accountErrorMessage
+            )
+        }
 
         // 5. Дата и заметка
         TransactionDateAndNoteRow(

@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
@@ -50,8 +52,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import com.example.financetracker.core.uikit.components.input.LocalCalculatorSideBySide
 import kotlinx.coroutines.launch
 
 /**
@@ -175,6 +179,14 @@ fun AppFormBottomSheet(
     )
     tracker.sheetState = sheetState
 
+    val (windowWidthDp, windowHeightDp) = rememberAppFormWindowSizeDp()
+    val isShortWindow = windowHeightDp < 480.dp
+    // Не завязываемся на isBottomKeyboardVisible, иначе переключение ветки размонтирует поле суммы и сбрасывает фокус
+    val isLandscapeLayout =
+        bottomKeyboardContent != null &&
+            isShortWindow &&
+            windowWidthDp >= 560.dp
+
     ModalBottomSheet(
         onDismissRequest = {
             if (currentIsOverlayActive) return@ModalBottomSheet
@@ -187,6 +199,7 @@ fun AppFormBottomSheet(
             .statusBarsPadding()
             .then(if (fillMaxHeight) Modifier.fillMaxHeight() else Modifier),
         sheetState = sheetState,
+        sheetMaxWidth = if (isShortWindow) Dp.Unspecified else BottomSheetDefaults.SheetMaxWidth,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) }, // Фон шторки заходит под системный бар
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         containerColor = containerColor,
@@ -278,6 +291,9 @@ fun AppFormBottomSheet(
                 )
         }
 
+        val dismissSheet = remember(animateDismiss) { { animateDismiss(null) } }
+        val formItemSpacing = if (isShortWindow) 10.dp else 12.dp
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -294,6 +310,11 @@ fun AppFormBottomSheet(
                     }
                     .windowInsetsPadding(
                         WindowInsets.navigationBars
+                            .union(WindowInsets.displayCutout)
+                            .only(WindowInsetsSides.Horizontal)
+                    )
+                    .windowInsetsPadding(
+                        WindowInsets.navigationBars
                             .union(WindowInsets.ime)
                             .only(WindowInsetsSides.Bottom)
                     )
@@ -302,71 +323,123 @@ fun AppFormBottomSheet(
                     }
             ) {
                 // 1. Верхняя ручка и шапка — за них шторку можно потянуть вниз
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .pointerInput(clearAllFocus) {
-                            detectTapGestures(onTap = { clearAllFocus() })
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    BottomSheetDefaults.DragHandle()
-                }
+                AppFormSheetDragHandle(
+                    isCompact = isShortWindow,
+                    onTap = clearAllFocus,
+                )
 
                 AppFormSheetHeader(
                     title = title,
                     titleLeadingContent = titleLeadingContent,
                     titleTrailingContent = titleTrailingContent,
+                    bottomPadding = when {
+                        isLandscapeLayout -> 6.dp
+                        isShortWindow -> 8.dp
+                        else -> 12.dp
+                    },
                     onHeaderTap = clearAllFocus
                 )
 
                 // 2. Всё ниже шапки: при allowContentSheetDrag = false вертикальный свайп самой шторки отключён
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f, fill = fillMaxHeight)
-                        .then(contentDragGuard)
-                        .padding(horizontal = 20.dp)
-                        .padding(bottom = 8.dp)
-                ) {
-                    // Тело формы: скроллится внутри, не перетягивает саму шторку
+                if (isLandscapeLayout) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .then(contentDragGuard)
+                                .padding(start = 16.dp, end = 12.dp, bottom = 6.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                                    .nestedScroll(nestedScrollConnection)
+                                    .verticalScroll(scrollState),
+                                verticalArrangement = Arrangement.spacedBy(formItemSpacing)
+                            ) {
+                                CompositionLocalProvider(LocalAppFormSheetDismiss provides dismissSheet) {
+                                    content(clearAllFocus)
+                                }
+                            }
+
+                            AppFormSheetFooter(
+                                cancelButtonText = cancelButtonText,
+                                primaryButtonText = primaryButtonText,
+                                isPrimaryEnabled = isPrimaryEnabled,
+                                onCancelClick = { animateDismiss(null) },
+                                onPrimaryClick = {
+                                    clearAllFocus()
+                                    val shouldDismiss = onPrimaryClick?.invoke() ?: true
+                                    if (shouldDismiss) {
+                                        animateDismiss(null)
+                                    }
+                                }
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .then(contentDragGuard),
+                            contentAlignment = Alignment.BottomCenter,
+                        ) {
+                            CompositionLocalProvider(LocalCalculatorSideBySide provides true) {
+                                bottomKeyboardContent(clearAllFocus)
+                            }
+                        }
+                    }
+                } else {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f, fill = fillMaxHeight)
-                            .nestedScroll(nestedScrollConnection)
-                            .verticalScroll(scrollState),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                            .then(contentDragGuard)
+                            .padding(horizontal = 20.dp)
+                            .padding(bottom = if (isShortWindow) 4.dp else 8.dp)
                     ) {
-                        val dismissSheet = remember(animateDismiss) { { animateDismiss(null) } }
-                        CompositionLocalProvider(LocalAppFormSheetDismiss provides dismissSheet) {
-                            content(clearAllFocus)
-                        }
-                    }
-
-                    // Подвал шторки: кнопки с отступами
-                    AppFormSheetFooter(
-                        cancelButtonText = cancelButtonText,
-                        primaryButtonText = primaryButtonText,
-                        isPrimaryEnabled = isPrimaryEnabled,
-                        onCancelClick = { animateDismiss(null) },
-                        onPrimaryClick = {
-                            clearAllFocus()
-                            val shouldDismiss = onPrimaryClick?.invoke() ?: true
-                            if (shouldDismiss) {
-                                animateDismiss(null)
+                        // Тело формы: скроллится внутри, не перетягивает саму шторку
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f, fill = fillMaxHeight)
+                                .nestedScroll(nestedScrollConnection)
+                                .verticalScroll(scrollState),
+                            verticalArrangement = Arrangement.spacedBy(formItemSpacing)
+                        ) {
+                            CompositionLocalProvider(LocalAppFormSheetDismiss provides dismissSheet) {
+                                content(clearAllFocus)
                             }
                         }
-                    )
-                }
 
-                if (bottomKeyboardContent != null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(contentDragGuard)
-                    ) {
-                        bottomKeyboardContent(clearAllFocus)
+                        // Подвал шторки: кнопки с отступами
+                        AppFormSheetFooter(
+                            cancelButtonText = cancelButtonText,
+                            primaryButtonText = primaryButtonText,
+                            isPrimaryEnabled = isPrimaryEnabled,
+                            onCancelClick = { animateDismiss(null) },
+                            onPrimaryClick = {
+                                clearAllFocus()
+                                val shouldDismiss = onPrimaryClick?.invoke() ?: true
+                                if (shouldDismiss) {
+                                    animateDismiss(null)
+                                }
+                            }
+                        )
+                    }
+
+                    if (bottomKeyboardContent != null) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .then(contentDragGuard)
+                        ) {
+                            bottomKeyboardContent(clearAllFocus)
+                        }
                     }
                 }
             }

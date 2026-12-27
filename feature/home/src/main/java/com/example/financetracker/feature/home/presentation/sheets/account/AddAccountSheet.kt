@@ -184,6 +184,7 @@ private fun AddAccountBottomSheetContent(
                 expression = state.balanceText,
                 onExpressionChange = { state.balanceText = it },
                 onDone = clearFocus,
+                allowNegative = true,
             )
         },
     ) { clearFocus ->

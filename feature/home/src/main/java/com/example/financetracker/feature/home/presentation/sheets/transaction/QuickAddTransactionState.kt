@@ -4,6 +4,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -15,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
@@ -31,6 +33,7 @@ import com.example.financetracker.feature.home.domain.model.ParsedTransactionDra
 
 /**
  * Создаёт и синхронизирует состояние формы [QuickAddTransactionSheet].
+ * Поля формы переживают поворот экрана и восстановление из [restoredDraft].
  */
 @Composable
 internal fun rememberQuickAddTransactionState(
@@ -38,6 +41,8 @@ internal fun rememberQuickAddTransactionState(
     accounts: List<Account>,
     initialType: TransactionType,
     initialAccountId: String?,
+    preferredAccountSlot: QuickAddAccountSlot = QuickAddAccountSlot.SOURCE,
+    restoredDraft: QuickAddTransactionDraft? = null,
     initialAmountText: String = "",
     initialNote: String = "",
     initialSubmitted: Boolean = false,
@@ -67,21 +72,124 @@ internal fun rememberQuickAddTransactionState(
     val halfWidth = rememberHalfWidth(
         horizontalPadding = TransactionSheetHorizontalPadding,
         spacing = TransactionAccountCardSpacing
-    )
-    val initialDateTime = remember { System.currentTimeMillis() }
-    val fastInputExpandedState = rememberSaveable { mutableStateOf(initialFastInputExpanded) }
+    ).coerceAtMost(220.dp)
+    val initialDateTime = rememberSaveable {
+        restoredDraft?.selectedDateTime?.takeIf { it > 0L } ?: System.currentTimeMillis()
+    }
+    val defaultSourceAccountId = remember(accounts, initialAccountId, restoredDraft) {
+        restoredDraft?.selectedAccountId?.takeIf { id -> accounts.any { it.id == id } }
+            ?: resolvePreferredAccountId(accounts, initialAccountId)
+    }
+    val defaultTargetAccountId = remember(accounts, defaultSourceAccountId, restoredDraft) {
+        restoredDraft?.selectedTargetAccountId?.takeIf { id ->
+            id != defaultSourceAccountId && accounts.any { it.id == id }
+        } ?: accounts.firstOrNull { it.id != defaultSourceAccountId }?.id
+    }
+    val defaultExpenseCategoryId = remember(categories, restoredDraft, initialSelectedCategoryId) {
+        when {
+            restoredDraft != null -> restoredDraft.selectedExpenseCategoryId?.takeIf { id ->
+                categories.any { it.id == id && it.type == CategoryType.EXPENSE }
+            } ?: categories.firstOrNull { it.type == CategoryType.EXPENSE }?.id
+            else -> initialSelectedCategoryId?.takeIf { id ->
+                categories.any { it.id == id && it.type == CategoryType.EXPENSE }
+            } ?: categories.firstOrNull { it.type == CategoryType.EXPENSE }?.id
+        }
+    }
+    val defaultIncomeCategoryId = remember(categories, restoredDraft, initialSelectedCategoryId) {
+        when {
+            restoredDraft != null -> restoredDraft.selectedIncomeCategoryId?.takeIf { id ->
+                categories.any { it.id == id && it.type == CategoryType.INCOME }
+            }
+            else -> initialSelectedCategoryId?.takeIf { id ->
+                categories.any { it.id == id && it.type == CategoryType.INCOME }
+            }
+        }
+    }
+
+    val selectedTypeState = rememberSaveable {
+        mutableStateOf(restoredDraft?.selectedType ?: initialType)
+    }
+    val amountTextState = rememberSaveable {
+        mutableStateOf(restoredDraft?.amountText ?: initialAmountText)
+    }
+    val noteState = rememberSaveable {
+        mutableStateOf(restoredDraft?.note ?: initialNote)
+    }
+    val selectedDateTimeState = rememberSaveable {
+        mutableLongStateOf(initialDateTime)
+    }
+    val selectedAccountIdState = rememberSaveable {
+        mutableStateOf(defaultSourceAccountId)
+    }
+    val selectedTargetAccountIdState = rememberSaveable {
+        mutableStateOf(defaultTargetAccountId)
+    }
+    val selectedExpenseCategoryIdState = rememberSaveable {
+        mutableStateOf(defaultExpenseCategoryId)
+    }
+    val selectedIncomeCategoryIdState = rememberSaveable {
+        mutableStateOf(defaultIncomeCategoryId)
+    }
+    val submittedState = rememberSaveable {
+        mutableStateOf(restoredDraft?.submitted ?: initialSubmitted)
+    }
+    val fastInputTextState = rememberSaveable {
+        mutableStateOf(restoredDraft?.fastInputText ?: "")
+    }
+    val lastFastInputTextState = rememberSaveable {
+        mutableStateOf(restoredDraft?.lastFastInputText ?: "")
+    }
+    val fastInputExpandedState = rememberSaveable {
+        mutableStateOf(restoredDraft?.isFastInputExpanded ?: initialFastInputExpanded)
+    }
+    val userChangedCategoryState = rememberSaveable {
+        mutableStateOf(restoredDraft?.userChangedCategory ?: false)
+    }
+    val userChangedAccountState = rememberSaveable {
+        mutableStateOf(restoredDraft?.userChangedAccount ?: false)
+    }
+    val userChangedTargetAccountState = rememberSaveable {
+        mutableStateOf(restoredDraft?.userChangedTargetAccount ?: false)
+    }
+    val userChangedDateState = rememberSaveable {
+        mutableStateOf(restoredDraft?.userChangedDate ?: false)
+    }
+    val isDateFromFastInputState = rememberSaveable {
+        mutableStateOf(restoredDraft?.isDateFromFastInput ?: false)
+    }
+    val lastAppliedPreferredAccountIdState = rememberSaveable {
+        mutableStateOf(
+            if (restoredDraft != null) {
+                null
+            } else {
+                initialAccountId.takeIf { id -> accounts.any { it.id == id } }
+            }
+        )
+    }
+
     val state = remember {
         QuickAddTransactionState(
-            initialType = initialType,
             initialDateTime = initialDateTime,
-            initialAccountId = initialAccountId,
             initialAccounts = accounts,
             initialCategories = categories,
-            initialAmountText = initialAmountText,
-            initialNote = initialNote,
-            initialSubmitted = initialSubmitted,
-            initialSelectedCategoryId = initialSelectedCategoryId,
+            selectedTypeState = selectedTypeState,
+            amountTextState = amountTextState,
+            noteState = noteState,
+            selectedDateTimeState = selectedDateTimeState,
+            selectedAccountIdState = selectedAccountIdState,
+            selectedTargetAccountIdState = selectedTargetAccountIdState,
+            selectedExpenseCategoryIdState = selectedExpenseCategoryIdState,
+            selectedIncomeCategoryIdState = selectedIncomeCategoryIdState,
+            submittedState = submittedState,
+            fastInputTextState = fastInputTextState,
+            lastFastInputTextState = lastFastInputTextState,
             isFastInputExpandedState = fastInputExpandedState,
+            userChangedCategoryState = userChangedCategoryState,
+            userChangedAccountState = userChangedAccountState,
+            userChangedTargetAccountState = userChangedTargetAccountState,
+            userChangedDateState = userChangedDateState,
+            isDateFromFastInputState = isDateFromFastInputState,
+            lastAppliedPreferredAccountIdState = lastAppliedPreferredAccountIdState,
             amountFocusRequester = amountFocusRequester,
             accountListState = accountListState,
             targetAccountListState = targetAccountListState,
@@ -106,8 +214,8 @@ internal fun rememberQuickAddTransactionState(
         state.syncCategories()
     }
 
-    LaunchedEffect(accounts, initialAccountId) {
-        state.applyPreferredAccountIfNew(initialAccountId)
+    LaunchedEffect(accounts, initialAccountId, preferredAccountSlot) {
+        state.applyPreferredAccountIfNew(initialAccountId, preferredAccountSlot)
     }
 
     return state
@@ -115,22 +223,30 @@ internal fun rememberQuickAddTransactionState(
 
 /**
  * Держатель состояния и бизнес-логики формы быстрого добавления операции.
- *
- * @property lastAppliedPreferredAccountId Последний применённый внешний предвыбор.
- *   Повторные обновления списка счетов с тем же ID сохраняют ручной выбор пользователя.
  */
 @Stable
 internal class QuickAddTransactionState(
-    initialType: TransactionType,
     private val initialDateTime: Long,
-    initialAccountId: String?,
     initialAccounts: List<Account>,
     initialCategories: List<Category>,
-    initialAmountText: String = "",
-    initialNote: String = "",
-    initialSubmitted: Boolean = false,
-    initialSelectedCategoryId: String? = null,
+    private val selectedTypeState: MutableState<TransactionType>,
+    private val amountTextState: MutableState<String>,
+    private val noteState: MutableState<String>,
+    private val selectedDateTimeState: MutableLongState,
+    private val selectedAccountIdState: MutableState<String?>,
+    private val selectedTargetAccountIdState: MutableState<String?>,
+    private val selectedExpenseCategoryIdState: MutableState<String?>,
+    private val selectedIncomeCategoryIdState: MutableState<String?>,
+    private val submittedState: MutableState<Boolean>,
+    private val fastInputTextState: MutableState<String>,
+    private val lastFastInputTextState: MutableState<String>,
     private val isFastInputExpandedState: MutableState<Boolean>,
+    private val userChangedCategoryState: MutableState<Boolean>,
+    private val userChangedAccountState: MutableState<Boolean>,
+    private val userChangedTargetAccountState: MutableState<Boolean>,
+    private val userChangedDateState: MutableState<Boolean>,
+    private val isDateFromFastInputState: MutableState<Boolean>,
+    private val lastAppliedPreferredAccountIdState: MutableState<String?>,
     val amountFocusRequester: FocusRequester,
     val accountListState: LazyListState,
     val targetAccountListState: LazyListState,
@@ -145,52 +261,92 @@ internal class QuickAddTransactionState(
     var onLearnFromFastInput by mutableStateOf(onLearnFromFastInput)
 
     /* Поля формы */
-    var selectedType by mutableStateOf(initialType)
-    var amountText by mutableStateOf(initialAmountText)
-    var note by mutableStateOf(initialNote)
-    var selectedDateTime by mutableLongStateOf(initialDateTime)
-    var selectedAccountId by mutableStateOf(
-        resolvePreferredAccountId(initialAccounts, initialAccountId)
-    )
-    var selectedTargetAccountId by mutableStateOf(
-        initialAccounts.firstOrNull { it.id != selectedAccountId }?.id
-    )
-    var selectedExpenseCategoryId by mutableStateOf(
-        initialSelectedCategoryId?.takeIf { id ->
-            initialCategories.any { it.id == id && it.type == CategoryType.EXPENSE }
-        } ?: initialCategories.firstOrNull { it.type == CategoryType.EXPENSE }?.id
-    )
-    var selectedIncomeCategoryId by mutableStateOf(
-        initialSelectedCategoryId?.takeIf { id ->
-            initialCategories.any { it.id == id && it.type == CategoryType.INCOME }
-        }
-    )
+    var selectedType: TransactionType
+        get() = selectedTypeState.value
+        set(value) { selectedTypeState.value = value }
+
+    var amountText: String
+        get() = amountTextState.value
+        set(value) { amountTextState.value = value }
+
+    var note: String
+        get() = noteState.value
+        set(value) { noteState.value = value }
+
+    var selectedDateTime: Long
+        get() = selectedDateTimeState.longValue
+        set(value) { selectedDateTimeState.longValue = value }
+
+    var selectedAccountId: String?
+        get() = selectedAccountIdState.value
+        set(value) { selectedAccountIdState.value = value }
+
+    var selectedTargetAccountId: String?
+        get() = selectedTargetAccountIdState.value
+        set(value) { selectedTargetAccountIdState.value = value }
+
+    var selectedExpenseCategoryId: String?
+        get() = selectedExpenseCategoryIdState.value
+        set(value) { selectedExpenseCategoryIdState.value = value }
+
+    var selectedIncomeCategoryId: String?
+        get() = selectedIncomeCategoryIdState.value
+        set(value) { selectedIncomeCategoryIdState.value = value }
 
     /** UI-состояния диалога и отправки */
     var showDatePicker by mutableStateOf(false)
-    var submitted by mutableStateOf(initialSubmitted)
+    var submitted: Boolean
+        get() = submittedState.value
+        set(value) { submittedState.value = value }
     private var isSubmitting by mutableStateOf(false)
 
     /** Состояние быстрого ввода и приоритета ручного выбора */
-    var fastInputText by mutableStateOf("")
+    var fastInputText: String
+        get() = fastInputTextState.value
+        set(value) { fastInputTextState.value = value }
+
     var isFastInputExpanded: Boolean
         get() = isFastInputExpandedState.value
-        set(value) {
-            isFastInputExpandedState.value = value
-        }
+        set(value) { isFastInputExpandedState.value = value }
 
-    private var lastFastInputText by mutableStateOf("")
-    private var userChangedCategory by mutableStateOf(false)
-    private var userChangedAccount by mutableStateOf(false)
-    private var userChangedTargetAccount by mutableStateOf(false)
-    private var userChangedDate by mutableStateOf(false)
-    private var isDateFromFastInput by mutableStateOf(false)
+    private var lastFastInputText: String
+        get() = lastFastInputTextState.value
+        set(value) { lastFastInputTextState.value = value }
+
+    private var userChangedCategory: Boolean
+        get() = userChangedCategoryState.value
+        set(value) { userChangedCategoryState.value = value }
+
+    private var userChangedAccount: Boolean
+        get() = userChangedAccountState.value
+        set(value) { userChangedAccountState.value = value }
+
+    private var userChangedTargetAccount: Boolean
+        get() = userChangedTargetAccountState.value
+        set(value) { userChangedTargetAccountState.value = value }
+
+    private var userChangedDate: Boolean
+        get() = userChangedDateState.value
+        set(value) { userChangedDateState.value = value }
+
+    private var isDateFromFastInput: Boolean
+        get() = isDateFromFastInputState.value
+        set(value) { isDateFromFastInputState.value = value }
+
+    private var lastAppliedPreferredAccountId: String?
+        get() = lastAppliedPreferredAccountIdState.value
+        set(value) { lastAppliedPreferredAccountIdState.value = value }
 
     // --- Вычисляемые свойства ---
 
     /** Счета зачисления для перевода (исключая выбранный счёт списания). */
     val targetAccounts: List<Account> by derivedStateOf {
         accounts.filter { it.id != selectedAccountId }
+    }
+
+    /** Признак того, что для перевода не хватает второго счёта (показывается сразу, без submit). */
+    val isTransferMissingSecondAccount: Boolean by derivedStateOf {
+        selectedType == TransactionType.TRANSFER && accounts.size < 2
     }
 
     /** Категории, отфильтрованные под текущий тип операции. */
@@ -228,8 +384,7 @@ internal class QuickAddTransactionState(
     val accountErrorMessage: String? by derivedStateOf {
         if (!submitted) return@derivedStateOf null
         when {
-            selectedType == TransactionType.TRANSFER && accounts.size < 2 ->
-                "Для перевода нужно минимум два счёта"
+            isTransferMissingSecondAccount -> null
             selectedType != TransactionType.TRANSFER && accounts.isEmpty() ->
                 "Создайте хотя бы один счёт"
             else -> null
@@ -248,9 +403,28 @@ internal class QuickAddTransactionState(
     val effectiveDefaultAccountId: String?
         get() = selectedAccountId ?: accounts.firstOrNull()?.id
 
-    private var lastAppliedPreferredAccountId: String? = initialAccountId.takeIf { id -> initialAccounts.any { it.id == id } }
+    // --- Сохранение черновика и синхронизация ---
 
-    // --- Синхронизация и пользовательские действия ---
+    /** Снимает текущее состояние формы для возврата после создания счёта. */
+    fun toDraft(): QuickAddTransactionDraft = QuickAddTransactionDraft(
+        selectedType = selectedType,
+        amountText = amountText,
+        note = note,
+        selectedDateTime = selectedDateTime,
+        selectedAccountId = selectedAccountId,
+        selectedTargetAccountId = selectedTargetAccountId,
+        selectedExpenseCategoryId = selectedExpenseCategoryId,
+        selectedIncomeCategoryId = selectedIncomeCategoryId,
+        submitted = submitted,
+        fastInputText = fastInputText,
+        lastFastInputText = lastFastInputText,
+        isFastInputExpanded = isFastInputExpanded,
+        userChangedCategory = userChangedCategory,
+        userChangedAccount = userChangedAccount,
+        userChangedTargetAccount = userChangedTargetAccount,
+        userChangedDate = userChangedDate,
+        isDateFromFastInput = isDateFromFastInput,
+    )
 
     /**
      * Синхронизирует выбранные счета (источник и зачисление).
@@ -270,16 +444,24 @@ internal class QuickAddTransactionState(
 
     /**
      * Применяет новый предвыбор, как только счёт появится в списке активных счетов.
-     * При необходимости выбирает другой счёт зачисления, чтобы источник и получатель различались.
-     *
-     * @param preferredAccountId Счёт, переданный при открытии или возврате в форму операции.
+     * Для [QuickAddAccountSlot.TARGET] сохраняет исходный счёт в «Откуда» и ставит новый в «Куда».
      */
-    fun applyPreferredAccountIfNew(preferredAccountId: String?) {
+    fun applyPreferredAccountIfNew(
+        preferredAccountId: String?,
+        slot: QuickAddAccountSlot = QuickAddAccountSlot.SOURCE,
+    ) {
         if (preferredAccountId == null || preferredAccountId == lastAppliedPreferredAccountId) return
         if (accounts.none { it.id == preferredAccountId }) return
-        selectedAccountId = preferredAccountId
-        if (selectedTargetAccountId == preferredAccountId) {
-            selectedTargetAccountId = accounts.firstOrNull { it.id != preferredAccountId }?.id
+        if (slot == QuickAddAccountSlot.TARGET &&
+            selectedAccountId != null &&
+            selectedAccountId != preferredAccountId
+        ) {
+            selectedTargetAccountId = preferredAccountId
+        } else {
+            selectedAccountId = preferredAccountId
+            if (selectedTargetAccountId == preferredAccountId) {
+                selectedTargetAccountId = accounts.firstOrNull { it.id != preferredAccountId }?.id
+            }
         }
         lastAppliedPreferredAccountId = preferredAccountId
     }

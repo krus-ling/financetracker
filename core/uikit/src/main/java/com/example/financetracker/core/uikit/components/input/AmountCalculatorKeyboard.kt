@@ -7,9 +7,11 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,11 +22,14 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Backspace
 import androidx.compose.material.icons.rounded.Check
@@ -32,9 +37,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,7 +53,10 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -65,6 +75,55 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlin.time.Duration.Companion.milliseconds
+
+/** Сообщает калькулятору, что он отображается сбоку от формы в альбомной ориентации. */
+internal val LocalCalculatorSideBySide = compositionLocalOf { false }
+
+private data class CalculatorKeyMetrics(
+    val keyHeight: Dp,
+    val rowSpacing: Dp,
+    val verticalPadding: Dp,
+    val horizontalPadding: Dp,
+    val checkIconSize: Dp,
+) {
+    val equalsHeight: Dp get() = keyHeight * 2 + rowSpacing
+}
+
+@Composable
+private fun rememberCalculatorKeyMetrics(isSideBySide: Boolean): CalculatorKeyMetrics {
+    val density = LocalDensity.current
+    val containerHeightPx = LocalWindowInfo.current.containerSize.height
+    val screenHeightDp = LocalConfiguration.current.screenHeightDp.dp
+    val windowHeightDp = if (containerHeightPx > 0) {
+        with(density) { containerHeightPx.toDp() }
+    } else {
+        screenHeightDp
+    }
+
+    return when {
+        windowHeightDp < 480.dp && !isSideBySide -> CalculatorKeyMetrics(
+            keyHeight = 36.dp,
+            rowSpacing = 4.dp,
+            verticalPadding = 4.dp,
+            horizontalPadding = 8.dp,
+            checkIconSize = 24.dp,
+        )
+        windowHeightDp < 780.dp || isSideBySide -> CalculatorKeyMetrics(
+            keyHeight = 40.dp,
+            rowSpacing = 6.dp,
+            verticalPadding = 6.dp,
+            horizontalPadding = 10.dp,
+            checkIconSize = 26.dp,
+        )
+        else -> CalculatorKeyMetrics(
+            keyHeight = 48.dp,
+            rowSpacing = 8.dp,
+            verticalPadding = 10.dp,
+            horizontalPadding = 12.dp,
+            checkIconSize = 32.dp,
+        )
+    }
+}
 
 /**
  * Встроенная клавиатура-калькулятор для ввода денежных сумм.
@@ -88,191 +147,228 @@ fun AmountCalculatorKeyboard(
 ) {
     val colors = MaterialTheme.colorScheme
     val appColors = MaterialTheme.appColors
+    val isSideBySide = LocalCalculatorSideBySide.current
+    val metrics = rememberCalculatorKeyMetrics(isSideBySide = isSideBySide)
     val clearDescription = stringResource(R.string.calculator_clear_cd)
     val clearKeyColor = colors.errorContainer.compositeOver(appColors.keyboardBackground)
     val operatorKeyColor = appColors.primaryTint.compositeOver(appColors.keyboardBackground)
+    val digitStyle = if (metrics.keyHeight <= 40.dp) {
+        MaterialTheme.typography.titleMedium
+    } else {
+        MaterialTheme.typography.titleLarge
+    }
+    val operatorStyle = if (metrics.keyHeight <= 40.dp) {
+        MaterialTheme.typography.titleLarge
+    } else {
+        MaterialTheme.typography.headlineSmall
+    }
 
-    Column(
+    Row(
         modifier = modifier
-            .fillMaxWidth()
+            .then(if (isSideBySide) Modifier else Modifier.fillMaxWidth())
+            .height(IntrinsicSize.Min)
             .background(appColors.keyboardBackground)
             .pointerInput(Unit) {
                 detectTapGestures(onTap = {})
             },
     ) {
-        HorizontalDivider(color = colors.outline.copy(alpha = 0.4f))
+        if (isSideBySide) {
+            VerticalDivider(
+                modifier = Modifier.fillMaxHeight(),
+                color = colors.outline.copy(alpha = 0.4f),
+            )
+        }
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                val keyModifier = Modifier.weight(1f).height(48.dp)
-
-                // 1 строка:
-                // Кнопка очистить
-                CalculatorKeyButton(
-                    modifier = keyModifier.semantics { contentDescription = clearDescription },
-                    containerColor = clearKeyColor,
-                    onClick = { onKeyPress(CalculatorKey.Clear) },
-                    borderColor = null
-                ) {
-                    Text(
-                        text = "C",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.onErrorContainer,
-                    )
-                }
-
-                // Умножение и деление
-                for (operator in listOf(CalculatorOperator.DIVIDE, CalculatorOperator.MULTIPLY)) {
-                    CalculatorKeyButton(
-                        modifier = keyModifier,
-                        containerColor = operatorKeyColor,
-                        onClick = { onKeyPress(CalculatorKey.Operator(operator)) },
-                        borderColor = null,
-                    ) {
-                        Text(
-                            text = operator.symbol.toString(),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = appColors.primaryAccent,
-                        )
-                    }
-                }
-
-                // Бекспейс
-                CalculatorKeyButton(
-                    modifier = keyModifier,
-                    containerColor = appColors.keyboardKey,
-                    onClick = { onKeyPress(CalculatorKey.Backspace) },
-                    onLongClick = { onKeyPress(CalculatorKey.Clear) }
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.Backspace,
-                        contentDescription = stringResource(R.string.calculator_backspace_cd),
-                        tint = colors.onSurfaceVariant,
-                    )
-                }
+        Column(modifier = Modifier.weight(1f)) {
+            if (!isSideBySide) {
+                HorizontalDivider(color = colors.outline.copy(alpha = 0.4f))
             }
 
-            // 2 и 3 строка (4 5 6 + и 7 8 9 -)
-            val digitRows = listOf(
-                (7..9) to CalculatorOperator.SUBTRACT,
-                (4..6) to CalculatorOperator.ADD
-            )
-
-            for ((digits, operator) in digitRows) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = metrics.horizontalPadding,
+                        vertical = metrics.verticalPadding,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(metrics.rowSpacing),
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(metrics.rowSpacing)
                 ) {
-                    val keyModifier = Modifier.weight(1f).height(48.dp)
+                    val keyModifier = Modifier.weight(1f).height(metrics.keyHeight)
 
-                    for (digit in digits) {
+                    // 1 строка:
+                    // Кнопка очистить
+                    CalculatorKeyButton(
+                        modifier = keyModifier.semantics { contentDescription = clearDescription },
+                        containerColor = clearKeyColor,
+                        onClick = { onKeyPress(CalculatorKey.Clear) },
+                        borderColor = null
+                    ) {
+                        Text(
+                            text = "C",
+                            style = digitStyle,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.onErrorContainer,
+                            maxLines = 1,
+                        )
+                    }
+
+                    // Умножение и деление
+                    for (operator in listOf(CalculatorOperator.DIVIDE, CalculatorOperator.MULTIPLY)) {
                         CalculatorKeyButton(
                             modifier = keyModifier,
-                            containerColor = appColors.keyboardKey,
-                            onClick = { onKeyPress(CalculatorKey.Digit(digit)) }
+                            containerColor = operatorKeyColor,
+                            onClick = { onKeyPress(CalculatorKey.Operator(operator)) },
+                            borderColor = null,
                         ) {
                             Text(
-                                text = digit.toString(),
-                                style = MaterialTheme.typography.titleLarge,
+                                text = operator.symbol.toString(),
+                                style = operatorStyle,
                                 fontWeight = FontWeight.Medium,
-                                color = colors.onSurface,
+                                color = appColors.primaryAccent,
+                                maxLines = 1,
                             )
                         }
                     }
 
+                    // Бекспейс
                     CalculatorKeyButton(
                         modifier = keyModifier,
-                        containerColor = operatorKeyColor,
-                        onClick = { onKeyPress(CalculatorKey.Operator(operator)) },
-                        borderColor = null
+                        containerColor = appColors.keyboardKey,
+                        onClick = { onKeyPress(CalculatorKey.Backspace) },
+                        onLongClick = { onKeyPress(CalculatorKey.Clear) }
                     ) {
-                        Text(
-                            text = operator.symbol.toString(),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = appColors.primaryAccent,
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.Backspace,
+                            contentDescription = stringResource(R.string.calculator_backspace_cd),
+                            tint = colors.onSurfaceVariant,
+                            modifier = Modifier.size(if (metrics.keyHeight <= 40.dp) 20.dp else 24.dp),
                         )
                     }
                 }
-            }
 
-            // 4 строка:
-            val bottomColumns = listOf(
-                listOf("1" to CalculatorKey.Digit(1), "00" to CalculatorKey.DoubleZero),
-                listOf("2" to CalculatorKey.Digit(2), "0" to CalculatorKey.Digit(0)),
-                listOf("3" to CalculatorKey.Digit(3), "," to CalculatorKey.Decimal),
-            )
+                // 2 и 3 строка (7 8 9 - и 4 5 6 +)
+                val digitRows = listOf(
+                    (7..9) to CalculatorOperator.SUBTRACT,
+                    (4..6) to CalculatorOperator.ADD
+                )
 
-            val actionDescription = stringResource(
-                if (hasOperator) R.string.calculator_equals_cd else R.string.calculator_done_cd
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-
-                // 1 2 3
-                for (keys in bottomColumns) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                for ((digits, operator) in digitRows) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(metrics.rowSpacing),
                     ) {
-                        for ((label, key) in keys) {
+                        val keyModifier = Modifier.weight(1f).height(metrics.keyHeight)
+
+                        for (digit in digits) {
                             CalculatorKeyButton(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(48.dp),
+                                modifier = keyModifier,
                                 containerColor = appColors.keyboardKey,
-                                onClick = { onKeyPress(key) },
+                                onClick = { onKeyPress(CalculatorKey.Digit(digit)) }
                             ) {
                                 Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.titleLarge,
+                                    text = digit.toString(),
+                                    style = digitStyle,
                                     fontWeight = FontWeight.Medium,
                                     color = colors.onSurface,
+                                    maxLines = 1,
                                 )
                             }
+                        }
+
+                        CalculatorKeyButton(
+                            modifier = keyModifier,
+                            containerColor = operatorKeyColor,
+                            onClick = { onKeyPress(CalculatorKey.Operator(operator)) },
+                            borderColor = null
+                        ) {
+                            Text(
+                                text = operator.symbol.toString(),
+                                style = operatorStyle,
+                                fontWeight = FontWeight.Medium,
+                                color = appColors.primaryAccent,
+                                maxLines = 1,
+                            )
                         }
                     }
                 }
 
-                // = и ✔️
-                CalculatorKeyButton(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(104.dp)
-                        .semantics { contentDescription = actionDescription },
-                    containerColor = appColors.brand,
-                    onClick = { if (hasOperator) onKeyPress(CalculatorKey.Equals) else onDone() },
-                    shadowElevation = 6.dp,
-                    shadowColor = appColors.brand,
-                    borderColor = null
+                // 4 строка:
+                val bottomColumns = listOf(
+                    listOf("1" to CalculatorKey.Digit(1), "00" to CalculatorKey.DoubleZero),
+                    listOf("2" to CalculatorKey.Digit(2), "0" to CalculatorKey.Digit(0)),
+                    listOf("3" to CalculatorKey.Digit(3), "," to CalculatorKey.Decimal),
+                )
+
+                val actionDescription = stringResource(
+                    if (hasOperator) R.string.calculator_equals_cd else R.string.calculator_done_cd
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(metrics.rowSpacing),
                 ) {
-                    if (hasOperator) {
-                        Text(
-                            text = "=",
-                            style = MaterialTheme.typography.headlineLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = appColors.onBrand,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = null,
-                            tint = appColors.onBrand,
-                            modifier = Modifier.size(32.dp),
-                        )
+                    // 1 2 3 / 00 0 ,
+                    for (keys in bottomColumns) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(metrics.rowSpacing),
+                        ) {
+                            for ((label, key) in keys) {
+                                CalculatorKeyButton(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(metrics.keyHeight),
+                                    containerColor = appColors.keyboardKey,
+                                    onClick = { onKeyPress(key) },
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = digitStyle,
+                                        fontWeight = FontWeight.Medium,
+                                        color = colors.onSurface,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // = и ✔️
+                    CalculatorKeyButton(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(metrics.equalsHeight)
+                            .semantics { contentDescription = actionDescription },
+                        containerColor = appColors.brand,
+                        onClick = { if (hasOperator) onKeyPress(CalculatorKey.Equals) else onDone() },
+                        shadowElevation = 6.dp,
+                        shadowColor = appColors.brand,
+                        borderColor = null
+                    ) {
+                        if (hasOperator) {
+                            Text(
+                                text = "=",
+                                style = if (metrics.keyHeight <= 40.dp) {
+                                    MaterialTheme.typography.headlineMedium
+                                } else {
+                                    MaterialTheme.typography.headlineLarge
+                                },
+                                fontWeight = FontWeight.SemiBold,
+                                color = appColors.onBrand,
+                                maxLines = 1,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = appColors.onBrand,
+                                modifier = Modifier.size(metrics.checkIconSize),
+                            )
+                        }
                     }
                 }
             }
@@ -291,6 +387,7 @@ fun AmountCalculatorKeyboard(
  * @param onExpressionChange Получает выражение после обработки нажатой клавиши.
  * @param onDone Вызывается при нажатии галочки, когда в выражении нет операторов.
  * @param modifier Модификатор анимированного контейнера.
+ * @param allowNegative Разрешает ведущий минус и отрицательные результаты.
  */
 @Composable
 fun AnimatedAmountCalculatorKeyboard(
@@ -299,20 +396,69 @@ fun AnimatedAmountCalculatorKeyboard(
     onExpressionChange: (String) -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
+    allowNegative: Boolean = false,
 ) {
-    AnimatedVisibility(
-        visible = visible,
-        modifier = modifier,
-        enter = expandVertically(expandFrom = Alignment.Bottom) + fadeIn(),
-        exit = shrinkVertically(shrinkTowards = Alignment.Bottom) + fadeOut(),
-    ) {
-        AmountCalculatorKeyboard(
-            hasOperator = AmountExpressionEvaluator.hasOperator(expression),
-            onKeyPress = { key ->
-                onExpressionChange(AmountExpressionEvaluator.applyKey(expression, key))
-            },
-            onDone = onDone,
-        )
+    val isSideBySide = LocalCalculatorSideBySide.current
+    val density = LocalDensity.current
+    val containerWidthPx = LocalWindowInfo.current.containerSize.width
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp.dp
+    val windowWidthDp = if (containerWidthPx > 0) {
+        with(density) { containerWidthPx.toDp() }
+    } else {
+        screenWidthDp
+    }
+    val sideBySideWidth = (windowWidthDp * 0.42f).coerceIn(260.dp, 360.dp)
+
+    if (isSideBySide) {
+        AnimatedVisibility(
+            visible = visible,
+            modifier = modifier,
+            enter = expandHorizontally(expandFrom = Alignment.End) + fadeIn(),
+            exit = shrinkHorizontally(shrinkTowards = Alignment.End) + fadeOut(),
+        ) {
+            AmountCalculatorKeyboard(
+                hasOperator = AmountExpressionEvaluator.hasOperator(
+                    expression,
+                    allowNegative = allowNegative,
+                ),
+                onKeyPress = { key ->
+                    onExpressionChange(
+                        AmountExpressionEvaluator.applyKey(
+                            expression,
+                            key,
+                            allowNegative = allowNegative,
+                        )
+                    )
+                },
+                onDone = onDone,
+                modifier = Modifier.width(sideBySideWidth),
+            )
+        }
+    } else {
+        AnimatedVisibility(
+            visible = visible,
+            modifier = modifier,
+            enter = expandVertically(expandFrom = Alignment.Bottom) + fadeIn(),
+            exit = shrinkVertically(shrinkTowards = Alignment.Bottom) + fadeOut(),
+        ) {
+            AmountCalculatorKeyboard(
+                hasOperator = AmountExpressionEvaluator.hasOperator(
+                    expression,
+                    allowNegative = allowNegative,
+                ),
+                onKeyPress = { key ->
+                    onExpressionChange(
+                        AmountExpressionEvaluator.applyKey(
+                            expression,
+                            key,
+                            allowNegative = allowNegative,
+                        )
+                    )
+                },
+                onDone = onDone,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 

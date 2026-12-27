@@ -84,10 +84,20 @@ object AmountExpressionEvaluator {
     }
 
     /**
-     * Проверяет наличие любого из математических операторов в строке выражения
+     * Проверяет наличие любого из бинарных математических операторов в строке выражения
      * (учитывает как типографские символы `+`, `−`, `×`, `÷`, так и ASCII `-`, `*`, `/`).
+     * При [allowNegative] = `true` ведущий минус первого числа знаком оператора не считается.
      */
-    fun hasOperator(raw: String): Boolean = raw.isNotEmpty() && raw.any { it in OPERATOR_CHARS }
+    fun hasOperator(raw: String, allowNegative: Boolean = false): Boolean {
+        val compact = raw.filterNot { it.isWhitespace() }
+        if (compact.isEmpty()) return false
+        val body = if (allowNegative && compact.first().isMinusSign()) {
+            compact.drop(1)
+        } else {
+            compact
+        }
+        return body.any { it in OPERATOR_CHARS }
+    }
 
     /**
      * Вычисляет выражение с обычным приоритетом операций и округляет итог
@@ -95,12 +105,16 @@ object AmountExpressionEvaluator {
      *
      * @param raw Выражение с точкой или запятой в дробной части. Последний
      *   незавершённый оператор пропускается для предпросмотра суммы.
+     * @param allowNegative Разрешает ведущий минус и отрицательный итог вычисления.
      * @return Сумма, пустой результат или причина ошибки вычисления.
      */
-    fun evaluate(raw: String): AmountExpressionResult {
+    fun evaluate(raw: String, allowNegative: Boolean = false): AmountExpressionResult {
         val compact = raw.filterNot { it.isWhitespace() }
         if (compact.isEmpty()) return AmountExpressionResult.Empty
-        val tokens = tokenize(compact)
+        if (allowNegative && compact.length == 1 && compact.first().isMinusSign()) {
+            return AmountExpressionResult.Empty
+        }
+        val tokens = tokenize(compact, allowLeadingMinus = allowNegative)
             ?: return AmountExpressionResult.Error(ExpressionError.INVALID)
 
         if (tokens.lastOrNull() is Token.Operator) {
@@ -114,7 +128,10 @@ object AmountExpressionEvaluator {
         for (token in tokens) {
             when (token) {
                 is Token.Number -> {
-                    val number = token.text.replace(',', '.').toBigDecimalOrNull()
+                    val normalizedNumber = token.text
+                        .replace('−', '-')
+                        .replace(',', '.')
+                    val number = normalizedNumber.toBigDecimalOrNull()
                         ?: return AmountExpressionResult.Error(ExpressionError.INVALID)
                     numbers += number
                 }
@@ -161,10 +178,10 @@ object AmountExpressionEvaluator {
 
         val minorBd = total.movePointRight(2).setScale(0, RoundingMode.HALF_UP)
 
-        if (minorBd < BigDecimal.ZERO) {
+        if (!allowNegative && minorBd < BigDecimal.ZERO) {
             return AmountExpressionResult.Error(ExpressionError.NEGATIVE_RESULT)
         }
-        if (minorBd > MAX_MINOR_UNITS) {
+        if (minorBd.abs() > MAX_MINOR_UNITS) {
             return AmountExpressionResult.Error(ExpressionError.OVERFLOW)
         }
 
@@ -172,7 +189,7 @@ object AmountExpressionEvaluator {
         return AmountExpressionResult.Success(
             money = money,
             formatted = AmountFormatter.format(money),
-            hasOperator = hasOperator(raw)
+            hasOperator = hasOperator(raw, allowNegative = allowNegative)
         )
     }
 
@@ -182,12 +199,26 @@ object AmountExpressionEvaluator {
      * @param current Текущее выражение. Пробелы удаляются перед обработкой.
      * @param key Нажатая клавиша. Ввод числа ограничен девятью целыми и двумя
      *   дробными разрядами. При ошибке вычисления клавиша «=» сохраняет выражение.
+     * @param allowNegative Разрешает ввод ведущего минуса и сохранение отрицательного результата.
      */
-    fun applyKey(current: String, key: CalculatorKey): String {
+    fun applyKey(
+        current: String,
+        key: CalculatorKey,
+        allowNegative: Boolean = false,
+    ): String {
         val clean = current.filterNot { it.isWhitespace() }
-        val lastOperatorIndex = clean.indexOfLast { it in OPERATOR_CHARS }
+        val hasLeadingMinus = allowNegative && clean.firstOrNull()?.isMinusSign() == true
+        val searchStart = if (hasLeadingMinus) 1 else 0
+        val lastOperatorIndex = if (searchStart >= clean.length) {
+            -1
+        } else {
+            val relative = clean.substring(searchStart).indexOfLast { it in OPERATOR_CHARS }
+            if (relative >= 0) relative + searchStart else -1
+        }
         val lastToken = clean.substring(lastOperatorIndex + 1)
-        val decimalIndex = lastToken.indexOfFirst { it == ',' || it == '.' }
+        val hasSignOnLastToken = lastOperatorIndex == -1 && hasLeadingMinus
+        val unsignedLastToken = if (hasSignOnLastToken) lastToken.drop(1) else lastToken
+        val decimalIndex = unsignedLastToken.indexOfFirst { it == ',' || it == '.' }
 
         return when (key) {
             CalculatorKey.Clear -> ""
@@ -195,51 +226,62 @@ object AmountExpressionEvaluator {
 
             is CalculatorKey.Digit -> when {
                 decimalIndex >= 0 -> {
-                    val decimalDigits = lastToken.length - decimalIndex - 1
+                    val decimalDigits = unsignedLastToken.length - decimalIndex - 1
                     if (decimalDigits >= MAX_DECIMAL_DIGITS) clean else clean + key.value
                 }
 
-                lastToken == "0" -> clean.dropLast(1) + key.value
-                lastToken.length >= MAX_INTEGER_DIGITS -> clean
+                unsignedLastToken == "0" -> clean.dropLast(1) + key.value
+                unsignedLastToken.length >= MAX_INTEGER_DIGITS -> clean
                 else -> clean + key.value
             }
 
             is CalculatorKey.DoubleZero -> when {
-                lastToken.isEmpty() -> clean + "0"
+                unsignedLastToken.isEmpty() -> clean + "0"
                 decimalIndex >= 0 -> {
-                    val decimalDigits = lastToken.length - decimalIndex - 1
+                    val decimalDigits = unsignedLastToken.length - decimalIndex - 1
                     val remaining = (MAX_DECIMAL_DIGITS - decimalDigits).coerceAtLeast(0)
                     clean + "0".repeat(remaining)
                 }
 
-                lastToken == "0" -> clean
+                unsignedLastToken == "0" -> clean
                 else -> {
-                    val remaining = (MAX_INTEGER_DIGITS - lastToken.length).coerceIn(0, 2)
+                    val remaining = (MAX_INTEGER_DIGITS - unsignedLastToken.length).coerceIn(0, 2)
                     clean + "0".repeat(remaining)
                 }
             }
 
             is CalculatorKey.Decimal -> when {
                 decimalIndex >= 0 -> clean
-                lastToken.isEmpty() -> clean + "0."
+                unsignedLastToken.isEmpty() -> clean + "0."
                 else -> "$clean."
             }
 
             is CalculatorKey.Operator -> {
-                if (clean.isEmpty() || clean == "." || clean == ",") return clean
+                if (clean.isEmpty()) {
+                    return if (allowNegative && key.operator == CalculatorOperator.SUBTRACT) "−" else ""
+                }
+                if (clean == "." || clean == ",") return clean
+                if (allowNegative && clean.length == 1 && clean.first().isMinusSign()) return clean
 
                 val lastChar = clean.last()
                 val symbol = key.operator.symbol
 
                 when (lastChar) {
-                    in OPERATOR_CHARS, '.', ',' ->
-                        clean.dropLast(1) + symbol
+                    in OPERATOR_CHARS -> clean.dropLast(1) + symbol
+                    '.', ',' -> {
+                        val beforeSeparator = clean.dropLast(1)
+                        if (allowNegative && beforeSeparator.length == 1 && beforeSeparator.first().isMinusSign()) {
+                            clean
+                        } else {
+                            beforeSeparator + symbol
+                        }
+                    }
 
                     else -> clean + symbol
                 }
             }
 
-            is CalculatorKey.Equals -> when (val result = evaluate(clean)) {
+            is CalculatorKey.Equals -> when (val result = evaluate(clean, allowNegative = allowNegative)) {
                 is AmountExpressionResult.Success -> AmountFormatter.formatForInput(result.money)
                 AmountExpressionResult.Empty, is AmountExpressionResult.Error -> clean
             }
@@ -251,10 +293,14 @@ object AmountExpressionEvaluator {
      * и добавляет пробелы вокруг операторов, включая незавершённое выражение.
      *
      * @param raw Исходная строка поля суммы.
+     * @param allowNegative Сохраняет ведущий минус рядом с первым числом.
      */
-    fun formatForDisplay(raw: String): String {
+    fun formatForDisplay(raw: String, allowNegative: Boolean = false): String {
         val compact = raw.filterNot { it.isWhitespace() }
-        val tokens = tokenize(compact) ?: return compact
+        if (allowNegative && compact.length == 1 && compact.first().isMinusSign()) {
+            return "−"
+        }
+        val tokens = tokenize(compact, allowLeadingMinus = allowNegative) ?: return compact
 
         return tokens.joinToString(" ") { token ->
             when (token) {
@@ -264,22 +310,31 @@ object AmountExpressionEvaluator {
         }
     }
 
-    /** Форматирует целую часть, сохраняя введённые дробные разряды. */
+    /** Форматирует целую часть, сохраняя ведущий минус и введённые дробные разряды. */
     private fun formatNumberForDisplay(text: String): String {
-        val separatorIndex = text.indexOfFirst { it == '.' || it == ',' }
-        if (separatorIndex == -1) return AmountFormatter.formatGroupedMajor(text)
+        val hasMinus = text.firstOrNull()?.isMinusSign() == true
+        val unsigned = if (hasMinus) text.drop(1) else text
+        val prefix = if (hasMinus) "−" else ""
+        val separatorIndex = unsigned.indexOfFirst { it == '.' || it == ',' }
+        if (separatorIndex == -1) return prefix + AmountFormatter.formatGroupedMajor(unsigned)
 
-        val integer = AmountFormatter.formatGroupedMajor(text.substring(0, separatorIndex))
-        val fraction = text.substring(separatorIndex + 1)
-        return "$integer,$fraction"
+        val integer = AmountFormatter.formatGroupedMajor(unsigned.substring(0, separatorIndex))
+        val fraction = unsigned.substring(separatorIndex + 1)
+        return "$prefix$integer,$fraction"
     }
 
     /** Выделяет числа и операторы. При нарушении их порядка возвращает `null`. */
-    private fun tokenize(compact: String): MutableList<Token>? {
+    private fun tokenize(compact: String, allowLeadingMinus: Boolean): MutableList<Token>? {
         val tokens = mutableListOf<Token>()
         var numberStart = 0
+        val startIndex = if (allowLeadingMinus && compact.firstOrNull()?.isMinusSign() == true) 1 else 0
 
-        for ((index, char) in compact.withIndex()) {
+        if (startIndex == 1 && compact.length > 1 && compact[1] in OPERATOR_CHARS) {
+            return null
+        }
+
+        for (index in startIndex until compact.length) {
+            val char = compact[index]
             val operator = when (char) {
                 '+' -> CalculatorOperator.ADD
                 '−', '-' -> CalculatorOperator.SUBTRACT
@@ -302,11 +357,13 @@ object AmountExpressionEvaluator {
 
         return tokens
     }
+
+    private fun Char.isMinusSign(): Boolean = this == '-' || this == '−'
 }
 
 /**
  * Вычисляет выражение суммы и возвращает [Money].
  * Для пустой строки или ошибки возвращает `null`.
  */
-fun String.evaluateToMoneyOrNull(): Money? =
-    (AmountExpressionEvaluator.evaluate(this) as? AmountExpressionResult.Success)?.money
+fun String.evaluateToMoneyOrNull(allowNegative: Boolean = false): Money? =
+    (AmountExpressionEvaluator.evaluate(this, allowNegative = allowNegative) as? AmountExpressionResult.Success)?.money

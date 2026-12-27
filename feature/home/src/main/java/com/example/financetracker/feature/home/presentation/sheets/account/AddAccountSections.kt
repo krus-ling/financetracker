@@ -426,6 +426,7 @@ internal fun NewAccountFormSection(
         isError = isBalanceError,
         errorMessage = "Укажите баланс, например 0",
         enableCalculator = true,
+        allowNegative = true,
         onCalculatorFocusChanged = onBalanceCalculatorFocusChanged,
         onDone = onDone
     )

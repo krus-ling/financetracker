@@ -140,4 +140,64 @@ class AmountExpressionEvaluatorTest {
         assertNull("999999999+1".evaluateToMoneyOrNull())
         assertNull("abc".evaluateToMoneyOrNull())
     }
+
+    /** Проверяет поддержку отрицательного баланса при `allowNegative = true` и запрет по умолчанию. */
+    @Test
+    fun `evaluate supports negative balances only when allowNegative is enabled`() {
+        assertEquals(
+            Success(Money(-530_00L), "-530", hasOperator = false),
+            evaluate("-530", allowNegative = true),
+        )
+        assertEquals(
+            Success(Money(-330_00L), "-330", hasOperator = true),
+            evaluate("-530+200", allowNegative = true),
+        )
+        assertEquals(
+            Success(Money(-400_00L), "-400", hasOperator = true),
+            evaluate("100−500", allowNegative = true),
+        )
+        assertEquals(Empty, evaluate("−", allowNegative = true))
+        assertEquals(
+            AmountExpressionResult.Error(ExpressionError.INVALID),
+            evaluate("--5", allowNegative = true),
+        )
+        assertEquals(
+            AmountExpressionResult.Error(ExpressionError.OVERFLOW),
+            evaluate("-999999999-1", allowNegative = true),
+        )
+        assertEquals(-530_00L, "-530".evaluateToMoneyOrNull(allowNegative = true)?.minorUnits)
+        assertEquals(
+            AmountExpressionResult.Error(ExpressionError.INVALID),
+            evaluate("-530"),
+        )
+        assertEquals(
+            AmountExpressionResult.Error(ExpressionError.NEGATIVE_RESULT),
+            evaluate("100−500"),
+        )
+    }
+
+    /** Проверяет ввод ведущего минуса, ограничения разрядов и форматирование при `allowNegative = true`. */
+    @Test
+    fun `applyKey and display handle leading minus when allowNegative is enabled`() {
+        val subtract = CalculatorKey.Operator(CalculatorOperator.SUBTRACT)
+        val add = CalculatorKey.Operator(CalculatorOperator.ADD)
+        assertEquals("−", applyKey("", subtract, allowNegative = true))
+        assertEquals("−", applyKey("−", add, allowNegative = true))
+        assertEquals("−5", applyKey("−0", CalculatorKey.Digit(5), allowNegative = true))
+        assertEquals("−0.", applyKey("−", CalculatorKey.Decimal, allowNegative = true))
+        assertEquals("−0", applyKey("−", CalculatorKey.DoubleZero, allowNegative = true))
+        assertEquals("−.", applyKey("−.", add, allowNegative = true))
+        assertEquals("−0+", applyKey("−0.", add, allowNegative = true))
+        assertEquals(
+            "−123456789",
+            applyKey("−123456789", CalculatorKey.Digit(0), allowNegative = true),
+        )
+        assertEquals("-400", applyKey("100−500", CalculatorKey.Equals, allowNegative = true))
+        assertEquals("−1 500,5", formatForDisplay("-1500.5", allowNegative = true))
+        assertEquals("−530 + 200", formatForDisplay("-530+200", allowNegative = true))
+        assertEquals("−", formatForDisplay("-", allowNegative = true))
+        assertFalse(hasOperator("-530", allowNegative = true))
+        assertFalse(hasOperator("−", allowNegative = true))
+        assertTrue(hasOperator("-530+200", allowNegative = true))
+    }
 }
