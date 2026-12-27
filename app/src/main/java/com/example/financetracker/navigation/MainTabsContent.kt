@@ -104,6 +104,8 @@ internal fun MainTabsContent(
     ) -> Unit,
     onOpenMonthlyLimits: () -> Unit,
     historyFilterActions: HomeHistoryFilterActions = HomeHistoryFilterActions(),
+    onOpenAccounts: () -> Unit,
+    onOpenAbout: () -> Unit = {},
 ) {
     // Пейджер для горизонтального свайпа между тремя вкладками
     val pagerState = rememberPagerState(
@@ -189,10 +191,13 @@ internal fun MainTabsContent(
                     )
 
                     2 -> ProfileScreen(
-                        modifier = Modifier.padding(innerPadding),
+                        contentPadding = innerPadding,
                         onOpenCategories = onOpenCategories,
                         onOpenTrash = onOpenTrash,
-                        onOpenMonthlyLimits = onOpenMonthlyLimits
+                        onOpenMonthlyLimits = onOpenMonthlyLimits,
+                        isBalanceHidden = homeUiState.isBalanceHidden,
+                        onOpenAccounts = onOpenAccounts,
+                        onOpenAbout = onOpenAbout,
                     )
                 }
             }

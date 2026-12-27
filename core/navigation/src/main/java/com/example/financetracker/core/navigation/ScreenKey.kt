@@ -29,6 +29,22 @@ sealed interface ScreenKey : NavKey {
     @Serializable
     data object Trash : ScreenKey
 
+    /** Экран списка счетов и их распределения по типам. */
+    @Serializable
+    data object Accounts : ScreenKey
+
+    /** Экран «О приложении» со сведениями о версии и документах. */
+    @Serializable
+    data object About : ScreenKey
+
+    /** Экран локального юридического документа (политика конфиденциальности или условия использования). */
+    @Serializable
+    data class LegalDocument(val documentTypeName: String) : ScreenKey
+
+    /** Экран лицензий используемых библиотек с открытым исходным кодом. */
+    @Serializable
+    data object Licenses : ScreenKey
+
     /** Детальная аналитика конкретной категории [categoryId] за указанный период. */
     @Serializable
     data class CategoryAnalytics(

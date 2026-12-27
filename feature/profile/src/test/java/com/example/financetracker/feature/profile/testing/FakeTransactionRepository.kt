@@ -129,4 +129,7 @@ class FakeTransactionRepository : TransactionRepository {
                 .groupingBy { it.categoryId }
                 .eachCount()
         }
+
+    override fun observeActiveTransactionCount(): Flow<Int> =
+        transactionsFlow.map { list -> list.count { !it.isDeleted } }
 }

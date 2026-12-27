@@ -1,33 +1,67 @@
 package com.example.financetracker.feature.profile.presentation.profile
 
+import android.content.res.Configuration
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Savings
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.financetracker.core.model.AppThemeMode
+import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.uikit.components.icon.AppCircleIcon
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
+import com.example.financetracker.core.uikit.util.AmountFormatter
 import com.example.financetracker.feature.profile.R
+import com.example.financetracker.feature.profile.presentation.about.resolveAppVersionName
+import com.example.financetracker.feature.profile.presentation.profile.components.ProfileHeroCard
 import com.example.financetracker.feature.profile.presentation.profile.components.ProfileItemCard
+import com.example.financetracker.feature.profile.presentation.profile.sheets.ThemePickerSheet
+import com.example.financetracker.feature.profile.presentation.profile.sheets.titleRes
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Главный экран профиля пользователя.
@@ -39,6 +73,11 @@ import com.example.financetracker.feature.profile.presentation.profile.component
  * @param onOpenCategories Колбэк перехода к управлению категориями.
  * @param onOpenTrash Колбэк перехода в корзину.
  * @param onOpenMonthlyLimits Колбэк перехода к настройке месячных лимитов.
+ * @param onOpenAccounts Колбэк открытия списка счетов.
+ * @param onOpenAbout Колбэк открытия экрана «О приложении».
+ * @param contentPadding Отступы от системных панелей и нижней навигации.
+ * @param isBalanceHidden Скрывает сумму баланса в текущей сессии.
+ * @param viewModel Поставляет состояние профиля и сохраняет настройки.
  */
 @Composable
 fun ProfileScreen(
@@ -46,91 +85,341 @@ fun ProfileScreen(
     onOpenCategories: () -> Unit = {},
     onOpenTrash: () -> Unit = {},
     onOpenMonthlyLimits: () -> Unit = {},
+    onOpenAccounts: () -> Unit = {},
+    onOpenAbout: () -> Unit = {},
+    contentPadding: PaddingValues = PaddingValues(),
+    isBalanceHidden: Boolean = false,
+    viewModel: ProfileViewModel = koinViewModel(),
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    val appVersionName = remember(context) { context.resolveAppVersionName() }
+
+    ProfileScreenContent(
+        uiState = uiState,
+        appVersionName = appVersionName,
+        onOpenAccounts = onOpenAccounts,
+        onOpenCategories = onOpenCategories,
+        onOpenTrash = onOpenTrash,
+        onOpenMonthlyLimits = onOpenMonthlyLimits,
+        onOpenAbout = onOpenAbout,
+        onThemeSelected = viewModel::setThemeMode,
+        onToggleHideBalanceOnLaunch = viewModel::setHideBalanceOnLaunch,
+        modifier = modifier,
+        contentPadding = contentPadding,
+        isBalanceHidden = isBalanceHidden,
+    )
+}
+
+/** Отображает профиль и передаёт действия владельцу состояния. */
+@Composable
+internal fun ProfileScreenContent(
+    uiState: ProfileUiState,
+    appVersionName: String,
+    onOpenAccounts: () -> Unit,
+    onOpenCategories: () -> Unit,
+    onOpenTrash: () -> Unit,
+    onOpenMonthlyLimits: () -> Unit,
+    onOpenAbout: () -> Unit,
+    onThemeSelected: (AppThemeMode) -> Unit,
+    onToggleHideBalanceOnLaunch: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
+    isBalanceHidden: Boolean = false,
+) {
+    var showThemeSheet by rememberSaveable { mutableStateOf(false) }
+    val layoutDirection = LocalLayoutDirection.current
+    val listPadding = PaddingValues(
+        start = contentPadding.calculateStartPadding(layoutDirection) + 16.dp,
+        end = contentPadding.calculateEndPadding(layoutDirection) + 16.dp,
+        top = contentPadding.calculateTopPadding() + 14.dp,
+        bottom = contentPadding.calculateBottomPadding() + 24.dp,
+    )
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = listPadding,
     ) {
-        Spacer(modifier = Modifier.height(24.dp))
-        Icon(
-            imageVector = Icons.Filled.Person,
-            contentDescription = null,
-            tint = MaterialTheme.appColors.primaryAccent,
-            modifier = Modifier.size(48.dp)
-        )
-        Text(
-            text = stringResource(R.string.profile_title),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(top = 12.dp)
-        )
-        Text(
-            text = stringResource(R.string.profile_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp, bottom = 28.dp)
-        )
+        item(key = "profile_header") {
+            Text(
+                text = stringResource(R.string.profile_title),
+                modifier = Modifier.padding(start = 4.dp, bottom = 12.dp).semantics { heading() },
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        item(key = "profile_hero") {
+            ProfileHeroCard(
+                accountsCount = uiState.accountsCount,
+                categoriesCount = uiState.totalCategoriesCount,
+                transactionsCount = uiState.transactionsCount,
+                modifier = Modifier.padding(bottom = 18.dp),
+            )
+        }
+        item(key = "profile_finance") {
+            ProfileFinanceSection(
+                uiState = uiState,
+                isBalanceHidden = isBalanceHidden,
+                onOpenAccounts = onOpenAccounts,
+                onOpenCategories = onOpenCategories,
+                onOpenMonthlyLimits = onOpenMonthlyLimits,
+                onOpenTrash = onOpenTrash,
+            )
+        }
+        item(key = "profile_settings") {
+            ProfileSettingsSection(
+                themeMode = uiState.themeMode,
+                appVersionName = appVersionName,
+                hideBalanceOnLaunch = uiState.hideBalanceOnLaunch,
+                onThemeClick = { showThemeSheet = true },
+                onAboutClick = onOpenAbout,
+                onToggleHideBalanceOnLaunch = onToggleHideBalanceOnLaunch,
+            )
+        }
+    }
 
-        // Раздел «Финансы»
-        Text(
-            text = stringResource(R.string.profile_section_finance),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.appColors.primaryAccent,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 8.dp)
+    if (showThemeSheet) {
+        ThemePickerSheet(
+            selectedMode = uiState.themeMode,
+            onThemeSelected = onThemeSelected,
+            onDismiss = { showThemeSheet = false },
         )
+    }
+}
 
-        // Сгруппированный блок настроек «Финансы»
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
+/** Показывает сводку по счетам, категориям, лимитам и корзине. */
+@Composable
+private fun ProfileFinanceSection(
+    uiState: ProfileUiState,
+    isBalanceHidden: Boolean,
+    onOpenAccounts: () -> Unit,
+    onOpenCategories: () -> Unit,
+    onOpenMonthlyLimits: () -> Unit,
+    onOpenTrash: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val accountsLabel = pluralStringResource(
+        R.plurals.profile_accounts_plural,
+        uiState.accountsCount,
+        uiState.accountsCount,
+    )
+    val balanceLabel = if (isBalanceHidden) {
+        stringResource(R.string.profile_balance_hidden)
+    } else {
+        AmountFormatter.format(uiState.totalBalance)
+    }
+    val trashCount = uiState.totalTrashCount
+    val trashSubtitle = if (trashCount > 0) {
+        stringResource(
+            R.string.profile_trash_counts,
+            uiState.deletedAccountsCount,
+            uiState.deletedTransactionsCount,
+        )
+    } else {
+        stringResource(R.string.profile_trash_subtitle)
+    }
+
+    ProfileSection(title = stringResource(R.string.profile_section_finance)) {
+        ProfileItemCard(
+            title = stringResource(R.string.profile_accounts_title),
+            subtitle = stringResource(R.string.profile_accounts_subtitle, accountsLabel, balanceLabel),
+            icon = Icons.Outlined.AccountBalanceWallet,
+            onClick = onOpenAccounts,
+            showDivider = true,
+        )
+        ProfileItemCard(
+            title = stringResource(R.string.profile_categories_title),
+            subtitle = stringResource(
+                R.string.profile_categories_counts,
+                uiState.expenseCategoriesCount,
+                uiState.incomeCategoriesCount,
             ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-            shape = MaterialTheme.shapes.medium
+            icon = Icons.Filled.Category,
+            onClick = onOpenCategories,
+            showDivider = true,
+        )
+        ProfileItemCard(
+            title = stringResource(R.string.profile_limits_title),
+            subtitle = pluralStringResource(
+                R.plurals.profile_active_limits_plural,
+                uiState.activeLimitsCount,
+                uiState.activeLimitsCount,
+            ),
+            icon = Icons.Outlined.Savings,
+            onClick = onOpenMonthlyLimits,
+            showDivider = true,
+        )
+        ProfileItemCard(
+            title = stringResource(R.string.profile_trash_title),
+            subtitle = trashSubtitle,
+            icon = Icons.Filled.DeleteOutline,
+            onClick = onOpenTrash,
+            iconTint = colors.error,
+            iconBackgroundColor = colors.errorContainer,
+            badgeText = trashCount.takeIf { it > 0 }?.toString(),
+        )
+    }
+}
+
+/** Показывает тему, настройку скрытия баланса при запуске и версию приложения. */
+@Composable
+private fun ProfileSettingsSection(
+    themeMode: AppThemeMode,
+    appVersionName: String,
+    hideBalanceOnLaunch: Boolean,
+    onThemeClick: () -> Unit,
+    onAboutClick: () -> Unit,
+    onToggleHideBalanceOnLaunch: (Boolean) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    ProfileSection(
+        title = stringResource(R.string.profile_section_settings),
+        modifier = Modifier.padding(top = 18.dp),
+    ) {
+        ProfileItemCard(
+            title = stringResource(R.string.profile_theme_title),
+            subtitle = stringResource(themeMode.titleRes),
+            icon = Icons.Outlined.Palette,
+            onClick = onThemeClick,
+            iconTint = colors.onSurfaceVariant,
+            iconBackgroundColor = colors.surfaceVariant,
+            showDivider = true,
+        )
+        HideBalanceOnLaunchRow(
+            checked = hideBalanceOnLaunch,
+            onCheckedChange = onToggleHideBalanceOnLaunch,
+        )
+        HorizontalDivider(
+            modifier = Modifier.padding(start = 72.dp, end = 16.dp),
+            color = colors.outlineVariant.copy(alpha = 0.5f),
+        )
+        ProfileItemCard(
+            title = stringResource(R.string.profile_about_title),
+            subtitle = stringResource(R.string.profile_about_version, appVersionName),
+            icon = Icons.Outlined.Info,
+            onClick = onAboutClick,
+            iconTint = colors.onSurfaceVariant,
+            iconBackgroundColor = colors.surfaceVariant,
+        )
+    }
+}
+
+/** Группирует строки профиля в карточку с заголовком. */
+@Composable
+private fun ProfileSection(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = title,
+            modifier = Modifier.padding(start = 6.dp, bottom = 8.dp).semantics { heading() },
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.appColors.primaryAccent,
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.outline),
         ) {
-            ProfileItemCard(
-                title = stringResource(R.string.profile_categories_title),
-                subtitle = stringResource(R.string.profile_categories_subtitle),
-                icon = Icons.Filled.Category,
-                onClick = onOpenCategories,
-                showDivider = true
-            )
-            ProfileItemCard(
-                title = stringResource(R.string.monthly_limits_title),
-                subtitle = stringResource(R.string.monthly_limits_subtitle),
-                icon = Icons.Outlined.Savings,
-                onClick = onOpenMonthlyLimits,
-                showDivider = true
-            )
-            ProfileItemCard(
-                title = stringResource(R.string.profile_trash_title),
-                subtitle = stringResource(R.string.profile_trash_subtitle),
-                icon = Icons.Filled.DeleteOutline,
-                iconTint = MaterialTheme.colorScheme.error,
-                iconBackgroundColor = MaterialTheme.colorScheme.errorContainer,
-                onClick = onOpenTrash,
-                showDivider = false
-            )
+            Column(content = content)
         }
     }
 }
 
-@Preview(name = "ProfileScreen - Light", showBackground = true)
+/** Представляет всю строку как один переключатель для касаний и TalkBack. */
 @Composable
-private fun ProfileScreenPreview() {
-    FinancetrackerTheme {
-        ProfileScreen()
+private fun HideBalanceOnLaunchRow(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AppCircleIcon(
+            icon = Icons.Outlined.VisibilityOff,
+            backgroundColor = colors.surfaceVariant,
+            iconTint = colors.onSurfaceVariant,
+            size = 42.dp,
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.profile_hide_balance_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onSurface,
+            )
+            Text(
+                text = stringResource(R.string.profile_hide_balance_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = colors.onPrimary,
+                checkedTrackColor = colors.primary,
+                uncheckedThumbColor = colors.onSurfaceVariant,
+                uncheckedTrackColor = colors.surfaceVariant,
+                uncheckedBorderColor = colors.outline,
+            ),
+        )
     }
 }
 
-@Preview(name = "ProfileScreen - Dark", showBackground = true)
+@Preview(name = "Profile · Light", widthDp = 360, heightDp = 780, locale = "ru")
+@Preview(
+    name = "Profile · Dark",
+    widthDp = 360,
+    heightDp = 780,
+    locale = "ru",
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Preview(name = "Profile · Large font", widthDp = 360, heightDp = 780, locale = "ru", fontScale = 1.3f)
 @Composable
-private fun ProfileScreenDarkPreview() {
-    FinancetrackerTheme(darkTheme = true) {
-        ProfileScreen()
+private fun ProfileScreenPreview() {
+    val isDark = isSystemInDarkTheme()
+
+    FinancetrackerTheme(darkTheme = isDark) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            ProfileScreenContent(
+                uiState = ProfileUiState(
+                    isLoading = false,
+                    accountsCount = 4,
+                    totalBalance = Money.ofMajor(5_359_805),
+                    expenseCategoriesCount = 16,
+                    incomeCategoriesCount = 8,
+                    activeLimitsCount = 3,
+                    transactionsCount = 767,
+                    deletedAccountsCount = if (isDark) 0 else 1,
+                    deletedTransactionsCount = if (isDark) 0 else 2,
+                    themeMode = if (isDark) AppThemeMode.DARK else AppThemeMode.SYSTEM,
+                    hideBalanceOnLaunch = isDark,
+                ),
+                appVersionName = "0.7.0-beta.1",
+                onOpenAccounts = {},
+                onOpenCategories = {},
+                onOpenTrash = {},
+                onOpenMonthlyLimits = {},
+                onOpenAbout = {},
+                onThemeSelected = {},
+                onToggleHideBalanceOnLaunch = {},
+                isBalanceHidden = isDark,
+            )
+        }
     }
 }

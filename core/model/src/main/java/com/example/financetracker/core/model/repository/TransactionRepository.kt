@@ -5,6 +5,7 @@ import com.example.financetracker.core.model.Outcome
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionError
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * Единый репозиторий для управления финансовыми операциями (доходы, расходы, переводы).
@@ -95,4 +96,7 @@ interface TransactionRepository {
 
     /** Возвращает карту "ID категории -> количество операций за период начиная с [sinceTime]". */
     fun observeCategoryUsageCounts(sinceTime: Long): Flow<Map<String, Int>>
+
+    /** Возвращает количество активных операций. */
+    fun observeActiveTransactionCount(): Flow<Int> = flowOf(0)
 }

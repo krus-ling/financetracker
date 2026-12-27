@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
@@ -41,29 +42,43 @@ import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 
 /**
- * Универсальный элемент списка в настройках / профиле.
+ * Универсальный элемент списка в настройках и профиле пользователя.
+ *
+ * @param title Заголовок пункта настройки.
+ * @param subtitle Описание или текущий статус настройки.
+ * @param painter Векторная иконка для отображения в круглой подложке.
+ * @param onClick Обработчик нажатия на элемент.
+ * @param modifier Модификатор контейнера элемента.
+ * @param badgeText Текст бейджа перед стрелкой. При null бейдж скрыт.
+ * @param badgeContainerColor Цвет фона бейджа.
+ * @param badgeContentColor Цвет текста бейджа.
+ * @param iconTint Цвет иконки.
+ * @param iconBackgroundColor Цвет круглой подложки иконки.
+ * @param showDivider Флаг отрисовки тонкого горизонтального разделителя под элементом.
  */
 @Composable
 fun ProfileItemCard(
-    title: String, // заголовок пункта
-    subtitle: String, // текст подзаголовка
-    painter: Painter, // векторная иконка
-    onClick: () -> Unit, // параметр, который выполнится при нажатии на карточку
+    title: String,
+    painter: Painter,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    iconTint: Color = MaterialTheme.appColors.primaryAccent, // цвет иконки по умолчанию
-    iconBackgroundColor: Color = MaterialTheme.appColors.primaryTint, // цвет кругляшка-подложки за иконкой
-    showDivider: Boolean = false // флаг: нужно ли рисовать тонкую разделительную линию под этой карточкой
+    subtitle: String? = null,
+    badgeText: String? = null,
+    iconTint: Color = MaterialTheme.appColors.primaryAccent,
+    iconBackgroundColor: Color = MaterialTheme.appColors.primaryTint,
+    showDivider: Boolean = false,
+    badgeContainerColor: Color = MaterialTheme.colorScheme.errorContainer,
+    badgeContentColor: Color = MaterialTheme.colorScheme.onErrorContainer,
 ) {
-    Column(modifier = modifier.fillMaxWidth()) { // всё, что находится внутри него, выстраивается сверху вниз
+    Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
-                .fillMaxWidth() // делает этот ряд на всю ширину
-                .clickable(onClick = onClick) // делает всю строку интерактивной
-                .padding(horizontal = 16.dp, vertical = 12.dp), // 16dp слева/справа и 12dp сверху/снизу
-            verticalAlignment = Alignment.CenterVertically, // по центру
-            horizontalArrangement = Arrangement.spacedBy(14.dp) // между всеми элементами расстояние в 14dp
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Круглая подложка под иконку
             AppCircleIcon(
                 painter = painter,
                 backgroundColor = iconBackgroundColor,
@@ -71,45 +86,56 @@ fun ProfileItemCard(
                 size = 42.dp
             )
 
-            // Текстовый блок: Заголовок и подзаголовок
             Column(
-                modifier = Modifier.weight(1f) // Занимает всё оставшееся свободное пространство в строке между иконкой слева и стрелочкой справа
+                modifier = Modifier.weight(1f)
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium, // средний стиль заголовка
-                    fontWeight = FontWeight.SemiBold, // полужирный текст
-                    color = MaterialTheme.colorScheme.onSurface, // задает цвет текста в зависимости от темы (в светлой теме — темно-серый/чёрный, в темной — светлый)
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall, // более мелкий шрифт
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, // красит подзаголовок в приглушенный цвет
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
-            // Стрелочка вправо
+            if (badgeText != null) {
+                Surface(
+                    shape = CircleShape,
+                    color = badgeContainerColor,
+                    contentColor = badgeContentColor,
+                ) {
+                    Text(
+                        text = badgeText,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos, // иконка стрелочки «вперед»
+                imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), // цвет стрелочки из цвета второстепенного текста, но с прозрачностью 0.5f
-                modifier = Modifier.size(14.dp) // фиксирует размер стрелочки 14 на 14 dp
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                modifier = Modifier.size(14.dp)
             )
         }
 
-        // Тонкий разделитель с отступом слева (чтобы не заходить под иконку)
-        if (showDivider) { // если элемент не последний в группе, то рисуем полоску
-            HorizontalDivider( // линия-разделитель
+        if (showDivider) {
+            HorizontalDivider(
                 modifier = Modifier.padding(start = 72.dp, end = 16.dp),
-                // сдвигает линию на 72dp вправо от начала строки
-                // Этот отступ равен ширине иконки с её отступами,
-                // поэтому линия начинается под текстом и не пересекает иконку слева
-                thickness = 1.dp, //линия толщиной в 1 пиксель
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f) // цвет границы берется полупрозрачностью
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
             )
         }
     }
@@ -121,23 +147,29 @@ fun ProfileItemCard(
 @Composable
 fun ProfileItemCard(
     title: String,
-    subtitle: String,
     icon: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
     iconTint: Color = MaterialTheme.appColors.primaryAccent,
     iconBackgroundColor: Color = MaterialTheme.appColors.primaryTint,
-    showDivider: Boolean = false
+    showDivider: Boolean = false,
+    badgeText: String? = null,
+    badgeContainerColor: Color = MaterialTheme.colorScheme.errorContainer,
+    badgeContentColor: Color = MaterialTheme.colorScheme.onErrorContainer,
 ) {
     ProfileItemCard(
         title = title,
         subtitle = subtitle,
-        painter = rememberVectorPainter(image = icon), // превращаем ImageVector в Painter
+        painter = rememberVectorPainter(image = icon),
         onClick = onClick,
         modifier = modifier,
         iconTint = iconTint,
         iconBackgroundColor = iconBackgroundColor,
-        showDivider = showDivider
+        showDivider = showDivider,
+        badgeText = badgeText,
+        badgeContainerColor = badgeContainerColor,
+        badgeContentColor = badgeContentColor,
     )
 }
 
@@ -147,23 +179,29 @@ fun ProfileItemCard(
 @Composable
 fun ProfileItemCard(
     title: String,
-    subtitle: String,
     @DrawableRes iconRes: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
     iconTint: Color = MaterialTheme.appColors.primaryAccent,
     iconBackgroundColor: Color = MaterialTheme.appColors.primaryTint,
-    showDivider: Boolean = false
+    showDivider: Boolean = false,
+    badgeText: String? = null,
+    badgeContainerColor: Color = MaterialTheme.colorScheme.errorContainer,
+    badgeContentColor: Color = MaterialTheme.colorScheme.onErrorContainer,
 ) {
     ProfileItemCard(
         title = title,
         subtitle = subtitle,
-        painter = painterResource(id = iconRes), // превращаем resId в Painter
+        painter = painterResource(id = iconRes),
         onClick = onClick,
         modifier = modifier,
         iconTint = iconTint,
         iconBackgroundColor = iconBackgroundColor,
-        showDivider = showDivider
+        showDivider = showDivider,
+        badgeText = badgeText,
+        badgeContainerColor = badgeContainerColor,
+        badgeContentColor = badgeContentColor,
     )
 }
 
@@ -189,7 +227,8 @@ private fun ProfileItemTrashPreview() {
         Surface(color = MaterialTheme.colorScheme.surface) {
             ProfileItemCard(
                 title = "Корзина",
-                subtitle = "Удалённые счета и операции",
+                subtitle = "Счетов: 1 · Операций: 2",
+                badgeText = "3",
                 icon = Icons.Filled.DeleteOutline,
                 iconTint = MaterialTheme.colorScheme.error,
                 iconBackgroundColor = MaterialTheme.colorScheme.errorContainer,

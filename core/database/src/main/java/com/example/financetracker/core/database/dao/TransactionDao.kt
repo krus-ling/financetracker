@@ -177,4 +177,7 @@ interface TransactionDao {
         GROUP BY categoryId
     """)
     fun observeCategoryUsageCounts(sinceTime: Long): Flow<List<CategoryUsageTuple>>
+
+    @Query("SELECT COUNT(*) FROM transactions WHERE isDeleted = 0")
+    fun observeActiveTransactionCount(): Flow<Int>
 }

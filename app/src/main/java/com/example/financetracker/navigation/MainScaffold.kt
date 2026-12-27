@@ -41,6 +41,11 @@ import com.example.financetracker.feature.home.presentation.home.HomeViewModel
 import com.example.financetracker.feature.home.presentation.sheets.account.AddAccountBottomSheet
 import com.example.financetracker.feature.home.presentation.sheets.transaction.EditTransactionSheet
 import com.example.financetracker.feature.home.presentation.sheets.transaction.QuickAddTransactionSheet
+import com.example.financetracker.feature.profile.presentation.about.AboutScreen
+import com.example.financetracker.feature.profile.presentation.about.LegalDocumentScreen
+import com.example.financetracker.feature.profile.presentation.about.LegalDocumentType
+import com.example.financetracker.feature.profile.presentation.about.LicensesScreen
+import com.example.financetracker.feature.profile.presentation.accounts.AccountsScreen
 import com.example.financetracker.feature.profile.presentation.categories.CategoriesScreen
 import com.example.financetracker.feature.profile.presentation.monthlylimits.MonthlyLimitsScreen
 import com.example.financetracker.feature.profile.presentation.trash.TrashScreen
@@ -140,6 +145,8 @@ fun MainScaffold(
     )
 }
 
+private enum class AddAccountOrigin { QUICK_ADD, ACCOUNTS }
+
 @Composable
 internal fun MainScaffoldContent(
     homeUiState: HomeUiState,
@@ -188,7 +195,9 @@ internal fun MainScaffoldContent(
     var showQuickAdd by rememberSaveable { mutableStateOf(false) }
     var quickAddType by rememberSaveable { mutableStateOf(TransactionType.EXPENSE) }
     var quickAddAccountId by rememberSaveable { mutableStateOf<String?>(null) }
-    var showAddAccountSheet by rememberSaveable { mutableStateOf(false) }
+    var addAccountOrigin by rememberSaveable {
+        mutableStateOf<AddAccountOrigin?>(null)
+    }
     var editingTransaction by remember { mutableStateOf<Transaction?>(null) }
     var detailBackOverride by remember { mutableStateOf<(() -> Unit)?>(null) }
 
@@ -253,6 +262,8 @@ internal fun MainScaffoldContent(
                         navigator.navigateTo(ScreenKey.MonthlyLimits)
                     },
                     historyFilterActions = historyFilterActions,
+                    onOpenAccounts = { navigator.navigateTo(ScreenKey.Accounts) },
+                    onOpenAbout = { navigator.navigateTo(ScreenKey.About) },
                 )
             }
 
@@ -283,6 +294,52 @@ internal fun MainScaffoldContent(
                 MonthlyLimitsScreen(
                     onBack = { navigator.popScreen(key) },
                     isBalanceHidden = currentHomeUiState.isBalanceHidden,
+                )
+            }
+
+            entry<ScreenKey.Accounts> { key ->
+                AccountsScreen(
+                    onBack = { navigator.popScreen(key) },
+                    onAccountClick = { accountId ->
+                        navigator.navigateTo(ScreenKey.AccountDetail(accountId))
+                    },
+                    onAddAccountClick = { addAccountOrigin = AddAccountOrigin.ACCOUNTS },
+                    onOpenTrash = { navigator.navigateTo(ScreenKey.Trash) },
+                    isBalanceHidden = currentHomeUiState.isBalanceHidden,
+                    onToggleBalanceVisibility = onToggleBalanceVisibility,
+                )
+            }
+
+            entry<ScreenKey.About> { key ->
+                AboutScreen(
+                    onBack = { navigator.popScreen(key) },
+                    onOpenPrivacyPolicy = {
+                        navigator.navigateTo(
+                            ScreenKey.LegalDocument(LegalDocumentType.PRIVACY_POLICY.name)
+                        )
+                    },
+                    onOpenTermsOfUse = {
+                        navigator.navigateTo(
+                            ScreenKey.LegalDocument(LegalDocumentType.TERMS_OF_USE.name)
+                        )
+                    },
+                    onOpenLicenses = { navigator.navigateTo(ScreenKey.Licenses) },
+                )
+            }
+
+            entry<ScreenKey.LegalDocument> { key ->
+                val documentType = LegalDocumentType.entries
+                    .find { it.name == key.documentTypeName }
+                    ?: LegalDocumentType.PRIVACY_POLICY
+                LegalDocumentScreen(
+                    documentType = documentType,
+                    onBack = { navigator.popScreen(key) },
+                )
+            }
+
+            entry<ScreenKey.Licenses> { key ->
+                LicensesScreen(
+                    onBack = { navigator.popScreen(key) },
                 )
             }
 
@@ -329,7 +386,7 @@ internal fun MainScaffoldContent(
             onDismiss = { showQuickAdd = false },
             onAddNewAccount = {
                 showQuickAdd = false
-                showAddAccountSheet = true
+                addAccountOrigin = AddAccountOrigin.QUICK_ADD
             },
             onAddClick = { amount, categoryId, accountId, targetAccountId, type, note, dateTime, onSaved ->
                 onAddTransaction(
@@ -350,27 +407,27 @@ internal fun MainScaffoldContent(
         )
     }
 
-    if (showAddAccountSheet) {
+    if (addAccountOrigin != null) {
+        val returnToQuickAdd = addAccountOrigin == AddAccountOrigin.QUICK_ADD
+
         AddAccountBottomSheet(
             onDismiss = {
-                showAddAccountSheet = false
-                // При закрытии возвращаем шторку операции назад
-                showQuickAdd = true
+                addAccountOrigin = null
+                showQuickAdd = returnToQuickAdd
             },
             onAddClick = { name, initialBalance, isDefault, type, iconRes ->
                 onCreateAccount(name, initialBalance, isDefault, type, iconRes) { newId ->
-                    quickAddAccountId = newId
+                    if (returnToQuickAdd) quickAddAccountId = newId
                 }
-                showAddAccountSheet = false
-                // Форма операции откроется сразу, а ID счёта поступит после сохранения.
-                showQuickAdd = true
+                addAccountOrigin = null
+                showQuickAdd = returnToQuickAdd
             },
             onCheckDeletedAccount = onCheckDeletedAccount,
             onRestoreDeletedAccount = { accountId ->
                 onRestoreAccount(accountId)
-                quickAddAccountId = accountId
-                showAddAccountSheet = false
-                showQuickAdd = true
+                if (returnToQuickAdd) quickAddAccountId = accountId
+                addAccountOrigin = null
+                showQuickAdd = returnToQuickAdd
             },
             onPurgeDeletedAccount = { accountId ->
                 onPurgeAccount(accountId)
