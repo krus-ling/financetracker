@@ -18,10 +18,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,10 +31,12 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.R
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.appColors
 import kotlin.math.abs
 import kotlin.math.pow
@@ -88,7 +86,7 @@ internal fun VoiceControlPill(
                 onClick = onCancel,
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Close,
+                    painter = painterResource(AppIcons.Close),
                     contentDescription = stringResource(R.string.voice_input_cancel_cd),
                     tint = colors.onSurfaceVariant,
                     modifier = Modifier
@@ -257,7 +255,7 @@ private fun VoiceMicrophoneButton(
             ),
     ) {
         Icon(
-            imageVector = Icons.Rounded.Mic,
+            painter = painterResource(AppIcons.Mic),
             contentDescription = stringResource(R.string.voice_input_stop_cd),
             tint = appColors.onBrand,
             modifier = Modifier.size(24.dp),
@@ -309,7 +307,7 @@ private fun VoiceSettingsButton(
         modifier = modifier,
     ) {
         Icon(
-            imageVector = Icons.Rounded.Settings,
+            painter = painterResource(AppIcons.Settings),
             contentDescription = stringResource(
                 R.string.voice_input_settings_cd
             ),

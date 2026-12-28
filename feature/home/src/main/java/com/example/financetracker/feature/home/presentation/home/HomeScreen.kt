@@ -25,10 +25,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -63,6 +59,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -81,6 +78,7 @@ import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.account.AccountBalanceCard
 import com.example.financetracker.core.uikit.components.account.AddAccountCardItem
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.transaction.TransactionListRow
 import com.example.financetracker.core.uikit.components.transaction.TransactionTrailingMode
 import com.example.financetracker.core.uikit.error.toMessage
@@ -382,11 +380,9 @@ fun HomeScreenContent(
                                     modifier = Modifier.size(24.dp)
                                 ) {
                                     Icon(
-                                        imageVector = if (uiState.isBalanceHidden) {
-                                            Icons.Outlined.VisibilityOff
-                                        } else {
-                                            Icons.Outlined.Visibility
-                                        },
+                                        painter = painterResource(
+                                            if (uiState.isBalanceHidden) AppIcons.EyeOff else AppIcons.Eye
+                                        ),
                                         contentDescription = if (uiState.isBalanceHidden) {
                                             "Показать баланс"
                                         } else {
@@ -768,7 +764,7 @@ private fun HomeAccountsSection(
                     color = MaterialTheme.appColors.primaryAccent,
                 )
                 Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    painter = painterResource(AppIcons.ChevronRight),
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                     tint = MaterialTheme.appColors.primaryAccent,

@@ -17,9 +17,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +54,7 @@ import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.category.EditCategoryLimitSheet
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.state.AppEmptyStateCard
 import com.example.financetracker.core.uikit.components.text.DateHeader
 import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBar
@@ -346,7 +345,7 @@ fun CategoryAnalyticsScreenContent(
                 if (!uiState.isLoading && uiState.dayGroups.isEmpty()) {
                     item(key = "ops_empty") {
                         AppEmptyStateCard(
-                            icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                            iconRes = AppIcons.Receipt,
                             title = stringResource(R.string.analytics_detail_operations_empty_title),
                             description = stringResource(R.string.analytics_detail_operations_empty_desc),
                         )
@@ -384,7 +383,7 @@ fun CategoryAnalyticsScreenContent(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+                            painter = painterResource(AppIcons.Help),
                             contentDescription = stringResource(R.string.analytics_detail_help_title),
                             tint = colors.onBackground,
                         )

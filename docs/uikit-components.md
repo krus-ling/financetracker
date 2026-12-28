@@ -36,10 +36,10 @@
 
 ### 2. `button/` — Фирменные кнопки приложения
 - **`AppButtons.kt`**:
-  - `AppPrimaryButton`: акцентная кнопка (`primary`), поддерживает опциональный `leadingIcon`.
+  - `AppPrimaryButton`: акцентная кнопка (`appColors.brand` / `appColors.onBrand`), поддерживает опциональный `leadingIcon`.
   - `AppSecondaryButton`: вторичная кнопка на `secondaryContainer` / `onSecondaryContainer` (читаемый контраст в обеих темах), поддерживает `leadingIcon`.
   - `AppDangerButton`: семантическая кнопка разрушительных действий (`isFilled = true` → заливка `error`, `isFilled = false` → мягкий `errorContainer`).
-  - `AppMiniActionButton`: компактная инлайн-кнопка подтверждения.
+  - `AppMiniActionButton`: компактная инлайн-кнопка подтверждения (`appColors.brand` / `appColors.onBrand`).
 
 ---
 
@@ -48,7 +48,8 @@
 - **`EditCategoryLimitSheet.kt`** (`category/`): модальная шторка установки, редактирования и удаления месячного лимита категории поверх `AppFormBottomSheet` (используется в Аналитике и на экране «Месячные лимиты»).
 - **`AppColorPickerDialog.kt`** (`color/`): нативный HSV-пикер произвольных цветов фона и иконки.
 - **`AppIconStylePanel.kt`** (`color/`): общая сворачиваемая панель цветовых пресетов подложки и штриха иконки (используется и в категориях, и в счетах).
-- **`AppCircleIcon.kt`** (`icon/`) и **`AppPagerIndicator.kt`** (`indicator/`): базовая круглая иконка и индикатор страниц сетки/пейджера.
+- **`AppCircleIcon.kt`** (`icon/`) и **`AppPagerIndicator.kt`** (`indicator/`): базовая круглая иконка (`@DrawableRes` / `Painter`) и индикатор страниц сетки/пейджера.
+- **`AppIcons.kt`** (`icon/`): единый реестр из **51 системной Lucide-иконки** (`ic_ui_*.xml`, `24dp`, `strokeWidth="2"`, `round`, `autoMirrored` для направленных стрелок) и сетка размеров `AppIconSize` (`TopBar`/`NavBar` `24.dp`, `CardAction` `20.dp`, `Inline` `18.dp`). Полностью заменяет Material Icons.
 - **`AppBudgetProgressBar.kt`** (`indicator/`): горизонтальная шкала прогресса месячного лимита (`6.dp`, `CircleShape`, без точки на `0%` и с защитой от `NaN`/`Infinity`) и хелпер цвета светофора `budgetLimitStatusColor`.
 
 ---
@@ -69,7 +70,8 @@
   - безопасный автофокус после завершения анимации открытия шторки;
   - параметр `animateImeResize` включает плавное раскрытие компактной формы при фокусе и изменении высоты клавиатуры. Кнопки остаются над клавиатурой. По умолчанию выключен, используется при создании и редактировании категорий;
   - поддержка слота встроенной клавиатуры (`bottomKeyboardContent`, `isBottomKeyboardVisible`) с перехватом кнопки «Назад» и сохранением фокуса при переключении с системного IME;
-  - поддержка слота оверлея (`overlayContent`) поверх содержимого шторки без прокрутки с формой (используется для `VoiceInputOverlay`).
+  - поддержка слота оверлея (`overlayContent`) поверх содержимого шторки без прокрутки с формой (используется для `VoiceInputOverlay`);
+  - **единое правило `DragHandle`:** компактная ручка `AppFormSheetDragHandle` (`32 × 4 dp`) сохраняется в формах `AppFormBottomSheet` со свайпом за шапку (`allowContentSheetDrag = false`), а в компактных информационных и диалоговых шторках (`ProfileSheet`, `CategoryAnalyticsSheets`) используется `dragHandle = null`.
 
 ---
 

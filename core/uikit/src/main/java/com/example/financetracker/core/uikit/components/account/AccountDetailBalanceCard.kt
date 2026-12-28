@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.R
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.text.AmountText
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
@@ -224,7 +225,7 @@ private fun AccountDetailBalanceCardTBankPreview() {
             expenseAmount = Money.ofMajor(69_830),
             trailingContent = {
                 Icon(
-                    painter = painterResource(R.drawable.ic_star_filled),
+                    painter = painterResource(AppIcons.StarFilled),
                     contentDescription = "Счёт по умолчанию",
                     tint = MaterialTheme.appColors.star,
                     modifier = Modifier.size(20.dp),

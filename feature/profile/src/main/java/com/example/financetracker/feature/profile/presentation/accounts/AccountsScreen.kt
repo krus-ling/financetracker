@@ -18,9 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -35,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -43,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.state.AppEmptyStateCard
 import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBar
 import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeight
@@ -161,7 +160,7 @@ internal fun AccountsScreenContent(
                     }
                     else -> item(key = "accounts_empty") {
                         AppEmptyStateCard(
-                            icon = Icons.Outlined.AccountBalanceWallet,
+                            iconRes = AppIcons.Wallet,
                             title = stringResource(R.string.accounts_empty_title),
                             description = stringResource(R.string.accounts_empty_description),
                         )
@@ -190,7 +189,7 @@ internal fun AccountsScreenContent(
                 collapseFraction = { collapseFraction.value },
                 actions = {
                     IconButton(onClick = onAddAccountClick) {
-                        Icon(imageVector = Icons.Filled.Add, contentDescription = addAccountLabel)
+                        Icon(painter = painterResource(AppIcons.Add), contentDescription = addAccountLabel)
                     }
                 },
             )
@@ -228,7 +227,7 @@ private fun AddAccountFooter(
             ),
         ) {
             Icon(
-                imageVector = Icons.Filled.Add,
+                painter = painterResource(AppIcons.Add),
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
                 tint = MaterialTheme.colorScheme.onBackground,

@@ -21,9 +21,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,11 +35,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBar
 import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeight
 import com.example.financetracker.core.uikit.components.topbar.rememberTopBarCollapseFraction
@@ -101,11 +100,11 @@ private val ProjectLibraries = listOf(
         licenseTextRes = R.string.license_apache_2_text,
     ),
     OpenSourceLibrary(
-        id = "material_icons",
-        name = "Material Icons",
-        author = "Google LLC",
-        licenseNameRes = R.string.license_type_apache_2,
-        licenseTextRes = R.string.license_apache_2_text,
+        id = "lucide_icons",
+        name = "Lucide Icons",
+        author = "Lucide Contributors",
+        licenseNameRes = R.string.license_type_isc,
+        licenseTextRes = R.string.license_isc_text,
     ),
 )
 
@@ -241,11 +240,9 @@ private fun LicenseItemCard(
                     }
                 }
                 Icon(
-                    imageVector = if (isExpanded) {
-                        Icons.Rounded.KeyboardArrowUp
-                    } else {
-                        Icons.Rounded.KeyboardArrowDown
-                    },
+                    painter = painterResource(
+                        if (isExpanded) AppIcons.ChevronUp else AppIcons.ChevronDown
+                    ),
                     contentDescription = stringResource(
                         if (isExpanded) R.string.licenses_collapse_cd else R.string.licenses_expand_cd,
                     ),

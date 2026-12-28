@@ -18,9 +18,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +29,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -43,6 +41,7 @@ import com.example.financetracker.core.uikit.components.account.AccountCardItem
 import com.example.financetracker.core.uikit.components.account.AccountStyleRegistry
 import com.example.financetracker.core.uikit.components.account.AddAccountCardItem
 import com.example.financetracker.core.uikit.components.category.CategoryIconChip
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.indicator.AppPagerIndicator
 import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.feature.home.R
@@ -421,11 +420,9 @@ internal fun TransferMissingAccountCard(
                     verticalAlignment = Alignment.Top,
                 ) {
                     Icon(
-                        imageVector = if (isErrorHighlighted) {
-                            Icons.Outlined.Info
-                        } else {
-                            Icons.Outlined.AccountBalanceWallet
-                        },
+                        painter = painterResource(
+                            if (isErrorHighlighted) AppIcons.Info else AppIcons.Wallet
+                        ),
                         contentDescription = null,
                         tint = if (isErrorHighlighted) colors.error else colors.primary,
                         modifier = Modifier

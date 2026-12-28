@@ -1,18 +1,15 @@
 package com.example.financetracker.navigation
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Analytics
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.financetracker.R
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 
 enum class NavTab(
     @StringRes val titleRes: Int,
-    val icon: ImageVector
+    @DrawableRes val iconRes: Int,
 ) {
-    HOME(R.string.nav_tab_home, Icons.Filled.Home),
-    ANALYTICS(R.string.nav_tab_analytics, Icons.Filled.Analytics),
-    PROFILE(R.string.nav_tab_profile, Icons.Filled.Person)
+    HOME(R.string.nav_tab_home, AppIcons.Home),
+    ANALYTICS(R.string.nav_tab_analytics, AppIcons.Analytics),
+    PROFILE(R.string.nav_tab_profile, AppIcons.Profile),
 }

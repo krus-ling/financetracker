@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
@@ -137,26 +136,6 @@ fun CategoryIconChip(
             textAlign = TextAlign.Center
         )
     }
-}
-
-/**
- * Перегрузка для обратной совместимости с ImageVector.
- */
-@Composable
-fun CategoryIconChip(
-    icon: ImageVector,
-    title: String,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    CategoryIconChip(
-        style = CategoryStyleRegistry.Groceries,
-        title = title,
-        isSelected = isSelected,
-        onClick = onClick,
-        modifier = modifier
-    )
 }
 
 @Preview(name = "Сетка чипов — Светлая тема", showBackground = true)

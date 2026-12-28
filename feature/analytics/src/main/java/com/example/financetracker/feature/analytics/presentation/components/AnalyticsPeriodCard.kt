@@ -1,5 +1,6 @@
 package com.example.financetracker.feature.analytics.presentation.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -14,11 +15,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,13 +25,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.analytics.presentation.model.AnalyticsPeriodType
 import com.example.financetracker.feature.analytics.R
@@ -124,7 +121,7 @@ fun AnalyticsPeriodCard(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PeriodArrow(
-                    icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    iconRes = AppIcons.ChevronLeft,
                     description = stringResource(R.string.analytics_period_prev_cd),
                     onClick = onPreviousClick,
                     enabled = !hasTemporaryFocus,
@@ -144,7 +141,7 @@ fun AnalyticsPeriodCard(
                             ) {
                                 PeriodTitle(temporaryFocusTitle)
                                 Icon(
-                                    imageVector = Icons.Default.Close,
+                                    painter = painterResource(AppIcons.Close),
                                     contentDescription = stringResource(R.string.analytics_dynamics_clear_focus_cd),
                                     modifier = Modifier.size(16.dp),
                                 )
@@ -163,7 +160,7 @@ fun AnalyticsPeriodCard(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.DateRange,
+                                    painter = painterResource(AppIcons.Calendar),
                                     contentDescription = stringResource(R.string.analytics_period_pick_range_cd),
                                     modifier = Modifier.size(16.dp),
                                 )
@@ -175,7 +172,7 @@ fun AnalyticsPeriodCard(
                     }
                 }
                 PeriodArrow(
-                    icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    iconRes = AppIcons.ChevronRight,
                     description = stringResource(R.string.analytics_period_next_cd),
                     onClick = onNextClick,
                     enabled = canNavigateForward && !hasTemporaryFocus,
@@ -199,7 +196,7 @@ private fun PeriodTitle(text: String) {
 
 @Composable
 private fun PeriodArrow(
-    icon: ImageVector,
+    @DrawableRes iconRes: Int,
     description: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
@@ -211,7 +208,7 @@ private fun PeriodArrow(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = icon,
+                painter = painterResource(iconRes),
                 contentDescription = description,
                 tint = if (enabled) colors.onSurface else colors.onSurfaceVariant.copy(alpha = 0.38f),
             )

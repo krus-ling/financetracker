@@ -1,5 +1,6 @@
 package com.example.financetracker.core.uikit.components.button
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,8 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -21,11 +20,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
+import com.example.financetracker.core.uikit.theme.appColors
 
 /**
  * Основная кнопка действия (Primary) в форме округлой пилюли.
@@ -36,15 +37,15 @@ fun AppPrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    leadingIcon: ImageVector? = null,
+    @DrawableRes leadingIcon: Int? = null,
 ) {
     Button(
         onClick = onClick,
         enabled = enabled,
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
+            containerColor = MaterialTheme.appColors.brand,
+            contentColor = MaterialTheme.appColors.onBrand,
             disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
             disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
         ),
@@ -68,7 +69,7 @@ fun AppSecondaryButton(
     modifier: Modifier = Modifier,
     text: String = "Назад",
     enabled: Boolean = true,
-    leadingIcon: ImageVector? = null,
+    @DrawableRes leadingIcon: Int? = null,
 ) {
     Button(
         onClick = onClick,
@@ -98,7 +99,7 @@ fun AppMiniActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     text: String = "Добавить",
-    icon: ImageVector? = Icons.Default.Check,
+    @DrawableRes icon: Int? = AppIcons.Check,
     enabled: Boolean = true
 ) {
     Button(
@@ -106,8 +107,8 @@ fun AppMiniActionButton(
         enabled = enabled,
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
+            containerColor = MaterialTheme.appColors.brand,
+            contentColor = MaterialTheme.appColors.onBrand,
             disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
             disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
         ),
@@ -116,7 +117,7 @@ fun AppMiniActionButton(
     ) {
         if (icon != null) {
             Icon(
-                imageVector = icon,
+                painter = painterResource(icon),
                 contentDescription = null,
                 modifier = Modifier.size(16.dp)
             )
@@ -141,7 +142,7 @@ fun AppDangerButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    leadingIcon: ImageVector? = null,
+    @DrawableRes leadingIcon: Int? = null,
     enabled: Boolean = true,
     isFilled: Boolean = false,
 ) {
@@ -176,11 +177,11 @@ fun AppDangerButton(
 @Composable
 private fun ButtonLabelContent(
     text: String,
-    leadingIcon: ImageVector?
+    @DrawableRes leadingIcon: Int?
 ) {
     if (leadingIcon != null) {
         Icon(
-            imageVector = leadingIcon,
+            painter = painterResource(leadingIcon),
             contentDescription = null,
             modifier = Modifier.size(18.dp)
         )
@@ -203,7 +204,7 @@ private fun AppButtonsPreviewContent() {
         // 1. Primary Buttons
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AppPrimaryButton(text = "Сохранить", onClick = {})
-            AppPrimaryButton(text = "Сохранить", leadingIcon = Icons.Default.Check, onClick = {})
+            AppPrimaryButton(text = "Сохранить", leadingIcon = AppIcons.Check, onClick = {})
             AppPrimaryButton(text = "Сохранить", enabled = false, onClick = {})
         }
 

@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.R
 import com.example.financetracker.core.uikit.components.icon.AppCircleIcon
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.core.uikit.util.AmountFormatter
@@ -108,7 +109,7 @@ fun AccountCardItem(
                 // Звездочка для счета по умолчанию
                 if (isDefault) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_star_filled),
+                        painter = painterResource(AppIcons.StarFilled),
                         contentDescription = "Счёт по умолчанию",
                         tint = MaterialTheme.appColors.star,
                         modifier = Modifier.size(20.dp)

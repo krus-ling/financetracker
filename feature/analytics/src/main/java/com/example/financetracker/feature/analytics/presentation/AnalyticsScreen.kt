@@ -12,8 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +36,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.state.AppEmptyStateCard
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.analytics.R
@@ -439,7 +438,7 @@ fun AnalyticsScreenContent(
                     } else if (!uiState.isLoading) {
                         item(key = "empty_limits", contentType = "empty_limits") {
                             AppEmptyStateCard(
-                                icon = Icons.Outlined.Savings,
+                                iconRes = AppIcons.Savings,
                                 title = stringResource(R.string.analytics_empty_limits_title),
                                 description = stringResource(R.string.analytics_empty_limits_description),
                                 actionLabel = stringResource(R.string.analytics_empty_limits_action),

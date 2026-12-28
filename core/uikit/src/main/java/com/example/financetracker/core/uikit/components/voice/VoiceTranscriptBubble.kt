@@ -1,5 +1,6 @@
 package com.example.financetracker.core.uikit.components.voice
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -18,13 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Notes
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
-import androidx.compose.material.icons.rounded.CalendarToday
-import androidx.compose.material.icons.rounded.Category
-import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -43,7 +37,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +46,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.components.account.AccountIcon
 import com.example.financetracker.core.uikit.components.category.CategoryIcon
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.appColors
 
 /**
@@ -256,7 +251,7 @@ private fun VoiceChipIconBadge(
 ) {
     when (icon) {
         VoiceChipIcon.Default -> Icon(
-            imageVector = kind.icon(),
+            painter = painterResource(kind.iconRes()),
             contentDescription = null,
             tint = MaterialTheme.appColors.primaryAccent,
             modifier = Modifier.size(14.dp),
@@ -276,11 +271,12 @@ private fun VoiceChipIconBadge(
 }
 
 /** Определяет иконку по типу распознанного поля. */
-private fun VoiceChipKind.icon(): ImageVector = when (this) {
-    VoiceChipKind.TYPE -> Icons.Rounded.SwapHoriz
-    VoiceChipKind.AMOUNT -> Icons.Rounded.Payments
-    VoiceChipKind.CATEGORY -> Icons.Rounded.Category
-    VoiceChipKind.ACCOUNT -> Icons.Rounded.AccountBalanceWallet
-    VoiceChipKind.DATE -> Icons.Rounded.CalendarToday
-    VoiceChipKind.NOTE -> Icons.AutoMirrored.Rounded.Notes
+@DrawableRes
+private fun VoiceChipKind.iconRes(): Int = when (this) {
+    VoiceChipKind.TYPE -> AppIcons.Transfer
+    VoiceChipKind.AMOUNT -> AppIcons.Payments
+    VoiceChipKind.CATEGORY -> AppIcons.Categories
+    VoiceChipKind.ACCOUNT -> AppIcons.Wallet
+    VoiceChipKind.DATE -> AppIcons.Calendar
+    VoiceChipKind.NOTE -> AppIcons.Notes
 }

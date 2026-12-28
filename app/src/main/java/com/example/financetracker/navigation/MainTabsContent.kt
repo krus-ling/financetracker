@@ -13,11 +13,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -32,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.R
@@ -39,6 +37,8 @@ import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
+import com.example.financetracker.core.uikit.components.icon.AppIcons
+import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.feature.home.presentation.home.HomeHistoryFilterActions
 import com.example.financetracker.feature.home.presentation.home.HomeScreenContent
 import com.example.financetracker.feature.home.presentation.home.HomeUiState
@@ -145,10 +145,13 @@ internal fun MainTabsContent(
             ) {
                 FloatingActionButton(
                     onClick = onAddTransactionClick,
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = MaterialTheme.appColors.brand,
+                    contentColor = MaterialTheme.appColors.onBrand
                 ) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_transaction_cd))
+                    Icon(
+                        painter = painterResource(AppIcons.Add),
+                        contentDescription = stringResource(R.string.add_transaction_cd),
+                    )
                 }
             }
         },

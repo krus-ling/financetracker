@@ -13,8 +13,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.state.AppEmptyStateCard
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.profile.R
@@ -70,7 +69,7 @@ internal fun MonthlyLimitsList(
         item(key = "summary", contentType = "summary") {
             if (uiState.withLimit.isEmpty()) {
                 AppEmptyStateCard(
-                    icon = Icons.Outlined.Savings,
+                    iconRes = AppIcons.Savings,
                     title = stringResource(R.string.monthly_limits_empty),
                     description = stringResource(R.string.monthly_limits_empty_description),
                     iconSize = 64.dp,

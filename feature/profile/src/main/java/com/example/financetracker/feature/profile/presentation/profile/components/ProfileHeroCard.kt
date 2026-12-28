@@ -13,9 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -23,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -31,6 +29,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.financetracker.core.uikit.components.icon.AppCircleIcon
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.feature.profile.R
@@ -65,7 +64,7 @@ internal fun ProfileHeroCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AppCircleIcon(
-                icon = Icons.Outlined.Person,
+                iconRes = AppIcons.Profile,
                 backgroundColor = appColors.primaryTint,
                 iconTint = appColors.primaryAccent,
                 modifier = Modifier.border(1.dp, colors.primaryContainer, CircleShape),
@@ -116,7 +115,7 @@ private fun ProfileGuestHeader() {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Outlined.PhoneAndroid,
+                painter = painterResource(AppIcons.Smartphone),
                 contentDescription = null,
                 tint = appColors.primaryAccent,
                 modifier = Modifier.size(11.dp),

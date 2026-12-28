@@ -19,12 +19,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.Balance
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -36,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBar
 import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeight
 import com.example.financetracker.core.uikit.components.topbar.rememberTopBarCollapseFraction
@@ -178,7 +174,7 @@ private fun AboutHeroSection(appVersionName: String) {
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    imageVector = Icons.Outlined.AccountBalanceWallet,
+                    painter = painterResource(AppIcons.Wallet),
                     contentDescription = null,
                     tint = colors.onPrimary,
                     modifier = Modifier.size(28.dp),
@@ -229,7 +225,7 @@ private fun AboutOfflineCard() {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Icon(
-                imageVector = Icons.Outlined.PhoneAndroid,
+                painter = painterResource(AppIcons.Smartphone),
                 contentDescription = null,
                 tint = colors.primary,
                 modifier = Modifier
@@ -272,7 +268,7 @@ private fun AboutDocumentsCard(
         Column {
             ProfileItemCard(
                 title = stringResource(R.string.about_privacy_policy),
-                icon = Icons.Outlined.VerifiedUser,
+                iconRes = AppIcons.ShieldCheck,
                 onClick = onOpenPrivacyPolicy,
                 iconTint = colors.onSurfaceVariant,
                 iconBackgroundColor = colors.surfaceVariant,
@@ -280,7 +276,7 @@ private fun AboutDocumentsCard(
             )
             ProfileItemCard(
                 title = stringResource(R.string.about_terms_of_use),
-                icon = Icons.Outlined.Description,
+                iconRes = AppIcons.Document,
                 onClick = onOpenTermsOfUse,
                 iconTint = colors.onSurfaceVariant,
                 iconBackgroundColor = colors.surfaceVariant,
@@ -288,7 +284,7 @@ private fun AboutDocumentsCard(
             )
             ProfileItemCard(
                 title = stringResource(R.string.about_licenses),
-                icon = Icons.Outlined.Balance,
+                iconRes = AppIcons.Licenses,
                 onClick = onOpenLicenses,
                 iconTint = colors.onSurfaceVariant,
                 iconBackgroundColor = colors.surfaceVariant,

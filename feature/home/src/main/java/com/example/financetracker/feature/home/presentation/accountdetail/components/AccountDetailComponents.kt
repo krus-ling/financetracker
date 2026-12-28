@@ -7,14 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,10 +24,11 @@ import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.MonthlySummary
 import com.example.financetracker.core.model.TransactionType
-import com.example.financetracker.core.uikit.R
 import com.example.financetracker.core.uikit.components.account.AccountActionButton
 import com.example.financetracker.core.uikit.components.account.AccountDetailBalanceCard
 import com.example.financetracker.core.uikit.components.account.AccountStyleRegistry
+import com.example.financetracker.core.uikit.components.icon.AppIconSize
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBar
 import com.example.financetracker.core.uikit.theme.appColors
 import java.time.Instant
@@ -83,16 +76,18 @@ internal fun AccountDetailTopBar(
             {
                 IconButton(onClick = onEditClick, modifier = Modifier.size(48.dp)) {
                     Icon(
-                        imageVector = Icons.Default.Edit,
+                        painter = painterResource(AppIcons.Edit),
                         contentDescription = "Редактировать",
                         tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(AppIconSize.CardAction),
                     )
                 }
                 IconButton(onClick = onDeleteClick, modifier = Modifier.size(48.dp)) {
                     Icon(
-                        imageVector = Icons.Default.DeleteOutline,
+                        painter = painterResource(AppIcons.Delete),
                         contentDescription = "Удалить",
                         tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(AppIconSize.CardAction),
                     )
                 }
             }
@@ -159,16 +154,15 @@ internal fun AccountBalanceSection(
 
                 IconButton(
                     onClick = onToggleBalanceVisibility,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(40.dp)
                 ) {
                     Icon(
-                        imageVector = if (isBalanceHidden) {
-                            Icons.Outlined.VisibilityOff
-                        } else {
-                            Icons.Outlined.Visibility
-                        },
+                        painter = painterResource(
+                            if (isBalanceHidden) AppIcons.EyeOff else AppIcons.Eye
+                        ),
                         contentDescription = if (isBalanceHidden) "Показать баланс" else "Скрыть баланс",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(AppIconSize.TopBar),
                     )
                 }
             }
@@ -217,7 +211,7 @@ private fun DefaultAccountStarButton(
     ) {
         Icon(
             painter = painterResource(
-                if (isDefault) R.drawable.ic_star_filled else R.drawable.ic_star_outline
+                if (isDefault) AppIcons.StarFilled else AppIcons.Star
             ),
             contentDescription = if (isDefault) {
                 "Снять статус по умолчанию"
@@ -229,7 +223,7 @@ private fun DefaultAccountStarButton(
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
-            modifier = Modifier.size(30.dp)
+            modifier = Modifier.size(AppIconSize.TopBar)
         )
     }
 }
@@ -251,19 +245,19 @@ internal fun AccountQuickActionsRow(
     ) {
         AccountActionButton(
             title = "Расход",
-            icon = Icons.Default.ArrowDownward,
+            iconRes = AppIcons.ArrowDown,
             onClick = { onActionClick(TransactionType.EXPENSE) },
             modifier = Modifier.weight(1f)
         )
         AccountActionButton(
             title = "Доход",
-            icon = Icons.Default.ArrowUpward,
+            iconRes = AppIcons.ArrowUp,
             onClick = { onActionClick(TransactionType.INCOME) },
             modifier = Modifier.weight(1f)
         )
         AccountActionButton(
             title = "Перевод",
-            icon = Icons.Default.SwapHoriz,
+            iconRes = AppIcons.Transfer,
             onClick = { onActionClick(TransactionType.TRANSFER) },
             modifier = Modifier.weight(1f)
         )

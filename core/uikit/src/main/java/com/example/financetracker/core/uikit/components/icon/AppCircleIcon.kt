@@ -5,8 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -15,8 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -59,28 +55,6 @@ fun AppCircleIcon(
 }
 
 /**
- * Перегрузка для системных векторных иконок [ImageVector].
- */
-@Composable
-fun AppCircleIcon(
-    icon: ImageVector,
-    backgroundColor: Color,
-    iconTint: Color,
-    modifier: Modifier = Modifier,
-    size: Dp = 44.dp,
-    iconScale: Float = 0.52f
-) {
-    AppCircleIcon(
-        painter = rememberVectorPainter(image = icon),
-        backgroundColor = backgroundColor,
-        iconTint = iconTint,
-        modifier = modifier,
-        size = size,
-        iconScale = iconScale
-    )
-}
-
-/**
  * Перегрузка для XML-векторов из res/drawable (@DrawableRes).
  */
 @Composable
@@ -106,7 +80,7 @@ fun AppCircleIcon(
 @Composable
 private fun AppCircleIconPreview() {
     AppCircleIcon(
-        icon = Icons.Default.AccountBalanceWallet,
+        iconRes = AppIcons.Wallet,
         backgroundColor = MaterialTheme.appColors.primaryTint,
         iconTint = MaterialTheme.appColors.primaryAccent,
         size = 44.dp
