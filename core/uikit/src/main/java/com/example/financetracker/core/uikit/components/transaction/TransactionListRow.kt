@@ -2,8 +2,6 @@ package com.example.financetracker.core.uikit.components.transaction
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -21,6 +19,7 @@ import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.account.AccountLabel
 import com.example.financetracker.core.uikit.components.account.TransferRouteTitle
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.state.DeletedEntityChip
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
@@ -133,7 +132,7 @@ fun TransactionListRow(
             deletedCategoryName != null -> transaction.categoryIconResSnapshot?.takeIf { it.isNotBlank() } ?: fallbackIconRes
             else -> fallbackIconRes
         },
-        categoryIcon = if (isTransfer) Icons.Default.SwapHoriz else null,
+        categoryIconRes = if (isTransfer) AppIcons.Transfer else null,
         iconBackgroundColor = when {
             isTransfer -> MaterialTheme.appColors.transferContainer
             deletedCategoryName != null -> MaterialTheme.colorScheme.surfaceVariant

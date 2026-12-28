@@ -30,9 +30,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -51,6 +48,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -66,6 +64,7 @@ import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.TransactionType
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.state.AppEmptyStateCard
 import com.example.financetracker.core.uikit.components.text.AmountText
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
@@ -123,7 +122,7 @@ internal fun HomeHistoryHeader(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Default.Search,
+                    painter = painterResource(AppIcons.Search),
                     contentDescription = stringResource(R.string.history_search_cd),
                     tint = if (searchActive) appColors.primaryAccent else colors.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),
@@ -220,7 +219,7 @@ internal fun HomeHistorySearchBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Default.Search,
+                painter = painterResource(AppIcons.Search),
                 contentDescription = null,
                 tint = colors.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
@@ -259,7 +258,7 @@ internal fun HomeHistorySearchBar(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        painter = painterResource(AppIcons.Close),
                         contentDescription = stringResource(R.string.history_search_clear_cd),
                         tint = colors.onSurfaceVariant,
                         modifier = Modifier.size(16.dp),
@@ -450,7 +449,7 @@ private fun HistoryFilterChip(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = Icons.Default.Close,
+                painter = painterResource(AppIcons.Close),
                 contentDescription = stringResource(R.string.history_filter_remove_chip_cd),
                 tint = appColors.primaryAccent,
                 modifier = Modifier.size(14.dp),
@@ -585,7 +584,7 @@ internal fun HomeHistoryEmptySearchCard(
     modifier: Modifier = Modifier,
 ) {
     AppEmptyStateCard(
-        icon = Icons.Default.Search,
+        iconRes = AppIcons.Search,
         title = stringResource(R.string.history_empty_search_title),
         description = stringResource(R.string.history_empty_search_subtitle),
         modifier = modifier.padding(horizontal = horizontalPadding),

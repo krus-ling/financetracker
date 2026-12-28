@@ -48,7 +48,8 @@
 - **`EditCategoryLimitSheet.kt`** (`category/`): модальная шторка установки, редактирования и удаления месячного лимита категории поверх `AppFormBottomSheet` (используется в Аналитике и на экране «Месячные лимиты»).
 - **`AppColorPickerDialog.kt`** (`color/`): нативный HSV-пикер произвольных цветов фона и иконки.
 - **`AppIconStylePanel.kt`** (`color/`): общая сворачиваемая панель цветовых пресетов подложки и штриха иконки (используется и в категориях, и в счетах).
-- **`AppCircleIcon.kt`** (`icon/`) и **`AppPagerIndicator.kt`** (`indicator/`): базовая круглая иконка и индикатор страниц сетки/пейджера.
+- **`AppCircleIcon.kt`** (`icon/`) и **`AppPagerIndicator.kt`** (`indicator/`): базовая круглая иконка (`@DrawableRes` / `Painter`) и индикатор страниц сетки/пейджера.
+- **`AppIcons.kt`** (`icon/`): единый реестр из **51 системной Lucide-иконки** (`ic_ui_*.xml`, `24dp`, `strokeWidth="2"`, `round`, `autoMirrored` для направленных стрелок) и сетка размеров `AppIconSize` (`TopBar`/`NavBar` `24.dp`, `CardAction` `20.dp`, `Inline` `18.dp`). Полностью заменяет Material Icons.
 - **`AppBudgetProgressBar.kt`** (`indicator/`): горизонтальная шкала прогресса месячного лимита (`6.dp`, `CircleShape`, без точки на `0%` и с защитой от `NaN`/`Infinity`) и хелпер цвета светофора `budgetLimitStatusColor`.
 
 ---

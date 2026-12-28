@@ -23,10 +23,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +41,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -58,6 +55,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.feature.analytics.R
@@ -234,7 +232,7 @@ private fun ChartWindowHeader(
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { onPan(-window.scale.visibleCount) }, enabled = window.canPanPrev) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.analytics_detail_chart_previous_cd))
+            Icon(painterResource(AppIcons.ChevronLeft), stringResource(R.string.analytics_detail_chart_previous_cd))
         }
         Row(
             modifier = Modifier
@@ -270,7 +268,7 @@ private fun ChartWindowHeader(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Icon(
-                    imageVector = Icons.Default.Close,
+                    painter = painterResource(AppIcons.Close),
                     contentDescription = stringResource(R.string.analytics_detail_chart_clear_focus_cd),
                     modifier = Modifier.size(14.dp),
                     tint = colors.onSurfaceVariant,
@@ -278,7 +276,7 @@ private fun ChartWindowHeader(
             }
         }
         IconButton(onClick = { onPan(window.scale.visibleCount) }, enabled = window.canPanNext) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.analytics_detail_chart_next_cd))
+            Icon(painterResource(AppIcons.ChevronRight), stringResource(R.string.analytics_detail_chart_next_cd))
         }
     }
 }

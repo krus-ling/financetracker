@@ -13,10 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -30,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -40,6 +37,7 @@ import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.account.AccountLabel
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.transaction.TransactionListRow
 import com.example.financetracker.core.uikit.components.transaction.TransactionTrailingMode
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
@@ -118,7 +116,7 @@ internal fun DeletedTransactionCard(
                 )
 
                 Icon(
-                    imageVector = Icons.Default.KeyboardArrowDown,
+                    painter = painterResource(AppIcons.ChevronDown),
                     contentDescription = if (isExpanded) "Свернуть" else "Развернуть",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
@@ -202,7 +200,7 @@ private fun DeletedTransactionDetailsBox(
                         activeColor = MaterialTheme.colorScheme.onSurface
                     )
                     Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        painter = painterResource(AppIcons.ArrowRight),
                         contentDescription = "в",
                         tint = MaterialTheme.appColors.transfer,
                         modifier = Modifier.size(14.dp)
@@ -307,7 +305,7 @@ private fun DeletedTransactionStatusBanner(text: String) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = Icons.Outlined.Info,
+            painter = painterResource(AppIcons.Info),
             contentDescription = null,
             tint = MaterialTheme.appColors.warn,
             modifier = Modifier.size(16.dp)

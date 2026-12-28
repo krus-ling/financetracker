@@ -1,5 +1,6 @@
 package com.example.financetracker.feature.profile.presentation.trash.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,9 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -22,12 +20,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.feature.profile.R
 
 /**
@@ -52,7 +51,7 @@ internal fun TrashCardActionsRow(
         ) {
             TrashCompactActionButton(
                 text = restoreLabel,
-                icon = Icons.Rounded.Restore,
+                iconRes = AppIcons.Restore,
                 containerColor = colors.primary,
                 contentColor = colors.onPrimary,
                 onClick = onRestore,
@@ -60,7 +59,7 @@ internal fun TrashCardActionsRow(
             )
             TrashCompactActionButton(
                 text = deleteLabel,
-                icon = Icons.Default.DeleteOutline,
+                iconRes = AppIcons.Delete,
                 containerColor = colors.errorContainer,
                 contentColor = colors.onErrorContainer,
                 onClick = onPurge,
@@ -75,7 +74,7 @@ internal fun TrashCardActionsRow(
         ) {
             TrashCompactActionButton(
                 text = restoreLabel,
-                icon = Icons.Rounded.Restore,
+                iconRes = AppIcons.Restore,
                 containerColor = colors.primary,
                 contentColor = colors.onPrimary,
                 onClick = onRestore,
@@ -83,7 +82,7 @@ internal fun TrashCardActionsRow(
             )
             TrashCompactActionButton(
                 text = deleteLabel,
-                icon = Icons.Default.DeleteOutline,
+                iconRes = AppIcons.Delete,
                 containerColor = colors.errorContainer,
                 contentColor = colors.onErrorContainer,
                 onClick = onPurge,
@@ -96,7 +95,7 @@ internal fun TrashCardActionsRow(
 @Composable
 private fun TrashCompactActionButton(
     text: String,
-    icon: ImageVector,
+    @DrawableRes iconRes: Int,
     containerColor: Color,
     contentColor: Color,
     onClick: () -> Unit,
@@ -113,7 +112,7 @@ private fun TrashCompactActionButton(
         modifier = modifier.heightIn(min = 44.dp),
     ) {
         Icon(
-            imageVector = icon,
+            painter = painterResource(iconRes),
             contentDescription = null,
             modifier = Modifier.size(16.dp),
         )

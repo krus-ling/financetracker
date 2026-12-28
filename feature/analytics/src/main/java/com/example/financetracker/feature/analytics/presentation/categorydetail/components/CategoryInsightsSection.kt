@@ -1,5 +1,6 @@
 package com.example.financetracker.feature.analytics.presentation.categorydetail.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,13 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.automirrored.filled.TrendingDown
-import androidx.compose.material.icons.automirrored.filled.TrendingFlat
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -43,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.feature.analytics.R
@@ -196,7 +191,7 @@ fun CategoryInsightMetricsCard(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Icon(
-                                Icons.Default.Close,
+                                painterResource(AppIcons.Close),
                                 stringResource(R.string.analytics_detail_chart_clear_focus_cd),
                                 modifier = Modifier.size(14.dp),
                                 tint = colors.primary,
@@ -338,7 +333,7 @@ private fun ForecastContent(pace: CategoryBottomInsight.PaceForecast, monthName:
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            InsightIndicator(Icons.Default.Speed, tone)
+            InsightIndicator(AppIcons.Speed, tone)
             InsightSummaryText(
                 amount = amount,
                 subtitle = if (exceeded) {
@@ -399,10 +394,10 @@ private fun ComparisonContent(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         InsightIndicator(
-            icon = when {
-                change == null || comparison.diff.isZero -> Icons.AutoMirrored.Filled.TrendingFlat
-                comparison.diff.isPositive -> Icons.AutoMirrored.Filled.TrendingUp
-                else -> Icons.AutoMirrored.Filled.TrendingDown
+            iconRes = when {
+                change == null || comparison.diff.isZero -> AppIcons.TrendingFlat
+                comparison.diff.isPositive -> AppIcons.TrendingUp
+                else -> AppIcons.TrendingDown
             },
             tone = tone,
         )
@@ -432,9 +427,9 @@ private data class InsightTone(val background: Color, val foreground: Color)
 
 /** Круглый индикатор перед суммой. */
 @Composable
-private fun InsightIndicator(icon: ImageVector, tone: InsightTone) {
+private fun InsightIndicator(@DrawableRes iconRes: Int, tone: InsightTone) {
     Box(Modifier.size(36.dp).background(tone.background, CircleShape), contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(19.dp), tint = tone.foreground)
+        Icon(painterResource(iconRes), contentDescription = null, modifier = Modifier.size(19.dp), tint = tone.foreground)
     }
 }
 
@@ -451,7 +446,7 @@ private fun InsightSummaryText(amount: String, subtitle: String, modifier: Modif
 @Composable
 private fun InsightChevron() {
     Icon(
-        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        painterResource(AppIcons.ChevronRight),
         contentDescription = null,
         modifier = Modifier.size(16.dp),
         tint = MaterialTheme.colorScheme.onSurfaceVariant,

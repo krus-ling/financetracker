@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -44,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -53,11 +51,13 @@ import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.components.category.CategoryIcon
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBar
 import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeight
 import com.example.financetracker.core.uikit.components.topbar.rememberTopBarCollapseFraction
 import com.example.financetracker.core.uikit.error.toMessage
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
+import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.core.uikit.util.AmountFormatter
 import com.example.financetracker.feature.profile.R
 import com.example.financetracker.feature.profile.presentation.categories.sheet.AddCategorySheet
@@ -169,11 +169,11 @@ fun CategoriesScreenContent(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddCategorySheet = true },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
+                containerColor = MaterialTheme.appColors.brand,
+                contentColor = MaterialTheme.appColors.onBrand
             ) {
                 Icon(
-                    imageVector = Icons.Filled.Add,
+                    painter = painterResource(AppIcons.Add),
                     contentDescription = "Новая категория"
                 )
             }
@@ -379,7 +379,7 @@ private fun CategoryListItem(
                 }
             }
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+                painter = painterResource(AppIcons.ChevronRight),
                 contentDescription = null,
                 modifier = Modifier.padding(end = 4.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)

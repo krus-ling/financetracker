@@ -19,15 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Savings
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -59,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.financetracker.core.model.AppThemeMode
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.components.icon.AppCircleIcon
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.core.uikit.util.AmountFormatter
@@ -255,7 +247,7 @@ internal fun ProfileScreenContent(
                     ProfileItemCard(
                         title = stringResource(R.string.profile_export_title),
                         subtitle = stringResource(R.string.profile_export_subtitle),
-                        icon = Icons.Outlined.FileDownload,
+                        iconRes = AppIcons.Download,
                         onClick = onOpenExport,
                         iconTint = MaterialTheme.appColors.transfer,
                         iconBackgroundColor = MaterialTheme.appColors.transferContainer,
@@ -327,7 +319,7 @@ private fun ProfileFinanceSection(
         ProfileItemCard(
             title = stringResource(R.string.profile_accounts_title),
             subtitle = stringResource(R.string.profile_accounts_subtitle, accountsLabel, balanceLabel),
-            icon = Icons.Outlined.AccountBalanceWallet,
+            iconRes = AppIcons.Wallet,
             onClick = onOpenAccounts,
             showDivider = true,
         )
@@ -338,7 +330,7 @@ private fun ProfileFinanceSection(
                 uiState.expenseCategoriesCount,
                 uiState.incomeCategoriesCount,
             ),
-            icon = Icons.Filled.Category,
+            iconRes = AppIcons.Categories,
             onClick = onOpenCategories,
             showDivider = true,
         )
@@ -349,14 +341,14 @@ private fun ProfileFinanceSection(
                 uiState.activeLimitsCount,
                 uiState.activeLimitsCount,
             ),
-            icon = Icons.Outlined.Savings,
+            iconRes = AppIcons.Speed,
             onClick = onOpenMonthlyLimits,
             showDivider = true,
         )
         ProfileItemCard(
             title = stringResource(R.string.profile_trash_title),
             subtitle = trashSubtitle,
-            icon = Icons.Filled.DeleteOutline,
+            iconRes = AppIcons.Delete,
             onClick = onOpenTrash,
             iconTint = colors.error,
             iconBackgroundColor = colors.errorContainer,
@@ -383,7 +375,7 @@ private fun ProfileSettingsSection(
         ProfileItemCard(
             title = stringResource(R.string.profile_theme_title),
             subtitle = stringResource(themeMode.titleRes),
-            icon = Icons.Outlined.Palette,
+            iconRes = AppIcons.Palette,
             onClick = onThemeClick,
             iconTint = colors.onSurfaceVariant,
             iconBackgroundColor = colors.surfaceVariant,
@@ -400,7 +392,7 @@ private fun ProfileSettingsSection(
         ProfileItemCard(
             title = stringResource(R.string.profile_about_title),
             subtitle = stringResource(R.string.profile_about_version, appVersionName),
-            icon = Icons.Outlined.Info,
+            iconRes = AppIcons.Info,
             onClick = onAboutClick,
             iconTint = colors.onSurfaceVariant,
             iconBackgroundColor = colors.surfaceVariant,
@@ -451,7 +443,7 @@ private fun HideBalanceOnLaunchRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AppCircleIcon(
-            icon = Icons.Outlined.VisibilityOff,
+            iconRes = AppIcons.EyeOff,
             backgroundColor = colors.surfaceVariant,
             iconTint = colors.onSurfaceVariant,
             size = 42.dp,

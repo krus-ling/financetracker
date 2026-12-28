@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,11 +22,13 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 
 /** Минимальная высота компактной верхней панели. */
@@ -103,7 +102,7 @@ fun CollapsibleTopBar(
                 },
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                painter = painterResource(AppIcons.ChevronLeft),
                 contentDescription = backContentDescription,
                 modifier = Modifier.size(28.dp),
                 tint = MaterialTheme.colorScheme.onBackground,
@@ -197,7 +196,7 @@ private fun CompactTopBarWithActionLightPreview() {
                 actions = {
                     IconButton(onClick = {}, modifier = Modifier.size(48.dp)) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+                            painter = painterResource(AppIcons.Help),
                             contentDescription = "Справка",
                             tint = MaterialTheme.colorScheme.onBackground,
                         )
@@ -224,7 +223,7 @@ private fun CompactTopBarWithActionDarkPreview() {
                 actions = {
                     IconButton(onClick = {}, modifier = Modifier.size(48.dp)) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+                            painter = painterResource(AppIcons.Help),
                             contentDescription = "Справка",
                             tint = MaterialTheme.colorScheme.onBackground,
                         )
@@ -252,7 +251,7 @@ private fun CompactTopBarWithActionFloatingDarkPreview() {
                 actions = {
                     IconButton(onClick = {}, modifier = Modifier.size(48.dp)) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+                            painter = painterResource(AppIcons.Help),
                             contentDescription = "Справка",
                             tint = MaterialTheme.colorScheme.onBackground,
                         )

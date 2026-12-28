@@ -18,11 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -41,8 +36,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.example.financetracker.core.uikit.R as UiKitR
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -204,7 +201,7 @@ internal fun DeletedAccountRestoreSection(
         enabled = false,
         trailingIcon = {
             Icon(
-                imageVector = Icons.Default.Lock,
+                painter = painterResource(AppIcons.Lock),
                 contentDescription = "Заблокировано",
                 modifier = Modifier.size(18.dp)
             )
@@ -220,7 +217,7 @@ internal fun DeletedAccountRestoreSection(
             enabled = false,
             trailingIcon = {
                 Icon(
-                    imageVector = Icons.Default.Lock,
+                    painter = painterResource(AppIcons.Lock),
                     contentDescription = "Заблокировано",
                     modifier = Modifier.size(18.dp)
                 )
@@ -235,7 +232,7 @@ internal fun DeletedAccountRestoreSection(
             enabled = false,
             trailingIcon = {
                 Icon(
-                    imageVector = Icons.Default.Lock,
+                    painter = painterResource(AppIcons.Lock),
                     contentDescription = "Заблокировано",
                     modifier = Modifier.size(18.dp)
                 )
@@ -314,9 +311,9 @@ internal fun DeletedAccountRestoreSection(
                         )
                         Spacer(Modifier.width(4.dp))
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+                            painter = painterResource(AppIcons.ChevronRight),
                             contentDescription = null,
-                            modifier = Modifier.size(12.dp),
+                            modifier = Modifier.size(14.dp),
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -546,7 +543,7 @@ internal fun AccountIconPreviewBadge(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Default.Palette,
+                    painter = painterResource(AppIcons.Palette),
                     contentDescription = stringResource(UiKitR.string.account_icon_show_colors),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(12.dp),
@@ -572,7 +569,7 @@ private fun PurgeDeletedAccountWarningBanner(accountName: String) {
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.DeleteOutline,
+                painter = painterResource(AppIcons.Delete),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(20.dp)

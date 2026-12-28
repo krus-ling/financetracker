@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -20,10 +17,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.components.icon.AppCircleIcon
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 import java.text.SimpleDateFormat
@@ -63,7 +62,7 @@ fun DateTimePickerRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             AppCircleIcon(
-                icon = Icons.Default.DateRange,
+                iconRes = AppIcons.Calendar,
                 backgroundColor = MaterialTheme.appColors.primaryTint,
                 iconTint = MaterialTheme.appColors.primaryAccent,
                 size = 36.dp
@@ -83,7 +82,7 @@ fun DateTimePickerRow(
             }
         }
         Icon(
-            imageVector = Icons.Default.ChevronRight,
+            painter = painterResource(AppIcons.ChevronRight),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )

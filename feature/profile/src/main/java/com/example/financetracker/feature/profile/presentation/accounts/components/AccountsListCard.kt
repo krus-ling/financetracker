@@ -13,9 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -35,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.uikit.components.account.AccountIcon
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.text.AmountText
 import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.feature.profile.R
@@ -151,7 +150,7 @@ private fun DefaultAccountBadge() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = Icons.Filled.Star,
+            painter = painterResource(AppIcons.StarFilled),
             contentDescription = null,
             modifier = Modifier.size(11.dp),
             tint = starColor,
@@ -182,7 +181,7 @@ internal fun DeletedAccountsCard(
         ProfileItemCard(
             title = stringResource(R.string.accounts_deleted_title),
             subtitle = stringResource(R.string.accounts_deleted_subtitle),
-            icon = Icons.Filled.DeleteOutline,
+            iconRes = AppIcons.Delete,
             onClick = onClick,
             iconTint = colors.onSurfaceVariant,
             iconBackgroundColor = colors.surfaceVariant,

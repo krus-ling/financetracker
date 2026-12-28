@@ -25,12 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -53,6 +47,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -65,6 +60,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.feature.analytics.R
@@ -305,7 +301,7 @@ private fun DynamicsScaleDropdownChip(
                     softWrap = false,
                 )
                 Icon(
-                    imageVector = Icons.Default.ArrowDropDown,
+                    painter = painterResource(AppIcons.ChevronDown),
                     contentDescription = stringResource(R.string.analytics_dynamics_scale_select_cd),
                     tint = colors.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),
@@ -332,7 +328,7 @@ private fun DynamicsScaleDropdownChip(
                     trailingIcon = if (selected) {
                         {
                             Icon(
-                                imageVector = Icons.Default.Check,
+                                painter = painterResource(AppIcons.Check),
                                 contentDescription = null,
                                 tint = colors.primary,
                                 modifier = Modifier.size(18.dp),
@@ -385,7 +381,7 @@ private fun DynamicsWindowHeader(
             modifier = Modifier.size(36.dp),
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                painter = painterResource(AppIcons.ChevronLeft),
                 contentDescription = stringResource(R.string.analytics_detail_chart_previous_cd),
                 tint = if (window.canPanPrev) colors.onSurface else colors.onSurfaceVariant.copy(alpha = 0.35f),
             )
@@ -442,7 +438,7 @@ private fun DynamicsWindowHeader(
                     softWrap = false,
                 )
                 Icon(
-                    imageVector = Icons.Default.Close,
+                    painter = painterResource(AppIcons.Close),
                     contentDescription = stringResource(R.string.analytics_dynamics_clear_focus_cd),
                     modifier = Modifier.size(16.dp),
                     tint = colors.onSurfaceVariant,
@@ -456,7 +452,7 @@ private fun DynamicsWindowHeader(
             modifier = Modifier.size(36.dp),
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                painter = painterResource(AppIcons.ChevronRight),
                 contentDescription = stringResource(R.string.analytics_detail_chart_next_cd),
                 tint = if (window.canPanNext) colors.onSurface else colors.onSurfaceVariant.copy(alpha = 0.35f),
             )

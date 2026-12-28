@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -43,6 +41,7 @@ import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.input.AnimatedAmountCalculatorKeyboard
 import com.example.financetracker.core.uikit.components.sheet.AppFormBottomSheet
 import com.example.financetracker.core.uikit.components.selector.TransactionTypeSelector
@@ -454,7 +453,7 @@ private fun EditTransactionHeaderActions(
                 modifier = Modifier.height(34.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.RestartAlt,
+                    painter = painterResource(AppIcons.Reset),
                     contentDescription = "Сбросить изменения",
                     modifier = Modifier.size(16.dp)
                 )
@@ -475,7 +474,7 @@ private fun EditTransactionHeaderActions(
             modifier = Modifier.size(36.dp)
         ) {
             Icon(
-                imageVector = Icons.Outlined.Delete,
+                painter = painterResource(AppIcons.Delete),
                 contentDescription = "Удалить операцию",
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(20.dp)

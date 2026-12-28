@@ -12,13 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,14 +23,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.components.icon.AppCircleIcon
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 
@@ -124,10 +116,10 @@ fun ProfileItemCard(
             }
 
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+                painter = painterResource(AppIcons.ChevronRight),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                modifier = Modifier.size(14.dp)
+                modifier = Modifier.size(16.dp)
             )
         }
 
@@ -139,38 +131,6 @@ fun ProfileItemCard(
             )
         }
     }
-}
-
-/**
- * Перегрузка для системных векторных иконок [ImageVector] (Icons.Default / Icons.Filled).
- */
-@Composable
-fun ProfileItemCard(
-    title: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    iconTint: Color = MaterialTheme.appColors.primaryAccent,
-    iconBackgroundColor: Color = MaterialTheme.appColors.primaryTint,
-    showDivider: Boolean = false,
-    badgeText: String? = null,
-    badgeContainerColor: Color = MaterialTheme.colorScheme.errorContainer,
-    badgeContentColor: Color = MaterialTheme.colorScheme.onErrorContainer,
-) {
-    ProfileItemCard(
-        title = title,
-        subtitle = subtitle,
-        painter = rememberVectorPainter(image = icon),
-        onClick = onClick,
-        modifier = modifier,
-        iconTint = iconTint,
-        iconBackgroundColor = iconBackgroundColor,
-        showDivider = showDivider,
-        badgeText = badgeText,
-        badgeContainerColor = badgeContainerColor,
-        badgeContentColor = badgeContentColor,
-    )
 }
 
 /**
@@ -213,7 +173,7 @@ private fun ProfileItemCategoriesPreview() {
             ProfileItemCard(
                 title = "Категории",
                 subtitle = "Расходы и доходы",
-                icon = Icons.Filled.Category,
+                iconRes = AppIcons.Categories,
                 onClick = {}
             )
         }
@@ -229,7 +189,7 @@ private fun ProfileItemTrashPreview() {
                 title = "Корзина",
                 subtitle = "Счетов: 1 · Операций: 2",
                 badgeText = "3",
-                icon = Icons.Filled.DeleteOutline,
+                iconRes = AppIcons.Delete,
                 iconTint = MaterialTheme.colorScheme.error,
                 iconBackgroundColor = MaterialTheme.colorScheme.errorContainer,
                 onClick = {}
@@ -250,7 +210,7 @@ private fun ProfileItemDarkPreview() {
             ProfileItemCard(
                 title = "Уведомления",
                 subtitle = "Бюджеты, синхронизация, напоминания",
-                icon = Icons.Filled.Notifications,
+                iconRes = AppIcons.Bell,
                 onClick = {}
             )
         }
@@ -274,21 +234,21 @@ private fun ProfileItemGroupPreview() {
                 ProfileItemCard(
                     title = "Счета",
                     subtitle = "4 счёта",
-                    icon = Icons.Filled.AccountBalanceWallet,
+                    iconRes = AppIcons.Wallet,
                     onClick = {},
                     showDivider = true
                 )
                 ProfileItemCard(
                     title = "Категории и бюджеты",
                     subtitle = "Расходы и доходы",
-                    icon = Icons.Filled.Category,
+                    iconRes = AppIcons.Categories,
                     onClick = {},
                     showDivider = true
                 )
                 ProfileItemCard(
                     title = "Экспорт данных",
                     subtitle = "CSV или JSON",
-                    icon = Icons.Filled.Download,
+                    iconRes = AppIcons.Download,
                     onClick = {},
                     showDivider = false
                 )

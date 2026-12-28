@@ -30,9 +30,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Backspace
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +54,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -66,6 +64,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.R
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.core.uikit.util.AmountExpressionEvaluator
@@ -242,7 +241,7 @@ fun AmountCalculatorKeyboard(
                         onLongClick = { onKeyPress(CalculatorKey.Clear) }
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.Backspace,
+                            painter = painterResource(AppIcons.Backspace),
                             contentDescription = stringResource(R.string.calculator_backspace_cd),
                             tint = colors.onSurfaceVariant,
                             modifier = Modifier.size(if (metrics.keyHeight <= 40.dp) 20.dp else 24.dp),
@@ -363,7 +362,7 @@ fun AmountCalculatorKeyboard(
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Rounded.Check,
+                                painter = painterResource(AppIcons.Check),
                                 contentDescription = null,
                                 tint = appColors.onBrand,
                                 modifier = Modifier.size(metrics.checkIconSize),

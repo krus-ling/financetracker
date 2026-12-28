@@ -1,5 +1,6 @@
 package com.example.financetracker.feature.analytics.presentation.categorydetail.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -18,14 +19,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.TouchApp
-import androidx.compose.material.icons.filled.ZoomOutMap
-import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -43,8 +36,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -54,6 +47,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.components.button.AppSecondaryButton
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.feature.analytics.R
@@ -131,7 +125,7 @@ private fun CategoryInfoSheetBody(
             )
             IconButton(onClick = onDismiss) {
                 Icon(
-                    Icons.Default.Close,
+                    painter = painterResource(AppIcons.Close),
                     contentDescription = stringResource(R.string.analytics_detail_sheet_close_cd),
                 )
             }
@@ -211,7 +205,7 @@ fun CategoryPeriodPickerSheet(
                     title = stringResource(R.string.analytics_detail_preset_custom),
                     dates = if (custom) formatCategoryDateRange(activeRange.start, activeRange.endInclusive) else null,
                     selected = custom,
-                    leadingIcon = Icons.Outlined.DateRange,
+                    leadingIconRes = AppIcons.Calendar,
                     opensDialog = true,
                     onClick = { showDatePicker = true },
                 )
@@ -476,25 +470,25 @@ fun CategoryChartHelpSheet(onDismiss: () -> Unit) {
     CategoryDetailInfoSheet(stringResource(R.string.analytics_detail_help_title), onDismiss) {
         SheetGroupCard {
             SheetHelpRow(
-                Icons.Default.SwapHoriz,
+                AppIcons.Transfer,
                 R.string.analytics_detail_help_swipe_title,
                 R.string.analytics_detail_help_swipe_description,
             )
             SheetRowDivider()
             SheetHelpRow(
-                Icons.Default.TouchApp,
+                AppIcons.Touch,
                 R.string.analytics_detail_help_tap_title,
                 R.string.analytics_detail_help_tap_description,
             )
             SheetRowDivider()
             SheetHelpRow(
-                Icons.Default.ZoomOutMap,
+                AppIcons.Zoom,
                 R.string.analytics_detail_help_zoom_title,
                 R.string.analytics_detail_help_zoom_description,
             )
             SheetRowDivider()
             SheetHelpRow(
-                Icons.Default.Close,
+                AppIcons.Close,
                 R.string.analytics_detail_help_reset_title,
                 R.string.analytics_detail_help_reset_description,
             )
@@ -535,7 +529,7 @@ private fun PeriodOptionRow(
     dates: String?,
     selected: Boolean,
     onClick: () -> Unit,
-    leadingIcon: ImageVector? = null,
+    @DrawableRes leadingIconRes: Int? = null,
     opensDialog: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -550,9 +544,9 @@ private fun PeriodOptionRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (leadingIcon != null) {
+        if (leadingIconRes != null) {
             Icon(
-                imageVector = leadingIcon,
+                painter = painterResource(leadingIconRes),
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = if (selected) colors.primary else colors.onSurfaceVariant,
@@ -570,10 +564,10 @@ private fun PeriodOptionRow(
             }
         }
         if (selected) {
-            Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp), tint = colors.primary)
+            Icon(painterResource(AppIcons.Check), contentDescription = null, modifier = Modifier.size(20.dp), tint = colors.primary)
         } else if (opensDialog) {
             Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                painterResource(AppIcons.ChevronRight),
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = colors.onSurfaceVariant,
@@ -628,7 +622,7 @@ internal fun SheetSectionLabel(title: String) {
 
 /** Иконка жеста, заголовок и краткое описание его результата. */
 @Composable
-private fun SheetHelpRow(icon: ImageVector, titleRes: Int, descriptionRes: Int) {
+private fun SheetHelpRow(@DrawableRes iconRes: Int, titleRes: Int, descriptionRes: Int) {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
@@ -644,7 +638,7 @@ private fun SheetHelpRow(icon: ImageVector, titleRes: Int, descriptionRes: Int) 
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = icon,
+                painter = painterResource(iconRes),
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
                 tint = colors.primary,

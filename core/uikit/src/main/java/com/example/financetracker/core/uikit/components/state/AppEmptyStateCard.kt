@@ -1,22 +1,19 @@
 package com.example.financetracker.core.uikit.components.state
 
 import android.content.res.Configuration
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -24,6 +21,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.components.button.AppSecondaryButton
 import com.example.financetracker.core.uikit.components.icon.AppCircleIcon
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 
 /**
@@ -31,7 +29,7 @@ import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
  *
  * Кнопка отображается, только если заданы [actionLabel] и [onActionClick].
  *
- * @param icon Векторная иконка в круглом контейнере.
+ * @param iconRes Идентификатор ресурса иконки из [AppIcons] в круглом контейнере.
  * @param title Заголовок пустого состояния.
  * @param description Пояснение, почему данных нет или что можно сделать дальше.
  * @param modifier Модификатор внешнего контейнера карточки.
@@ -42,7 +40,7 @@ import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
  */
 @Composable
 fun AppEmptyStateCard(
-    icon: ImageVector,
+    @DrawableRes iconRes: Int,
     title: String,
     description: String,
     modifier: Modifier = Modifier,
@@ -67,7 +65,7 @@ fun AppEmptyStateCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             AppCircleIcon(
-                icon = icon,
+                iconRes = iconRes,
                 backgroundColor = MaterialTheme.colorScheme.primaryContainer,
                 iconTint = MaterialTheme.colorScheme.primary,
                 size = iconSize
@@ -105,7 +103,7 @@ private fun AppEmptyStateCardLightPreview() {
     FinancetrackerTheme(darkTheme = false) {
         Surface(color = MaterialTheme.colorScheme.background) {
             AppEmptyStateCard(
-                icon = Icons.Default.ArrowDownward,
+                iconRes = AppIcons.ArrowDown,
                 title = "Нет операций",
                 description = "Операции за выбранный период появятся здесь.",
                 modifier = Modifier.padding(16.dp),
@@ -122,7 +120,7 @@ private fun AppEmptyStateCardDarkPreview() {
     FinancetrackerTheme(darkTheme = true) {
         Surface(color = MaterialTheme.colorScheme.background) {
             AppEmptyStateCard(
-                icon = Icons.Default.Add,
+                iconRes = AppIcons.Add,
                 title = "Нет лимитов",
                 description = "Настройте месячный лимит для категории расходов.",
                 modifier = Modifier.padding(16.dp),

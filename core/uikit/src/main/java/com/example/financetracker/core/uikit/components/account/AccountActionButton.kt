@@ -1,5 +1,6 @@
 package com.example.financetracker.core.uikit.components.account
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,10 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -20,15 +17,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 
 @Composable
 fun AccountActionButton(
     title: String,
-    icon: ImageVector,
+    @DrawableRes iconRes: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -45,7 +43,7 @@ fun AccountActionButton(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Icon(painter = painterResource(iconRes), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(8.dp))
             Text(title, style = MaterialTheme.typography.labelLarge)
         }
@@ -62,17 +60,17 @@ private fun AccountActionButtonLightPreview() {
         ) {
             AccountActionButton(
                 title = "Расход",
-                icon = Icons.Default.ArrowDownward,
+                iconRes = AppIcons.ArrowDown,
                 onClick = {}
             )
             AccountActionButton(
                 title = "Доход",
-                icon = Icons.Default.ArrowUpward,
+                iconRes = AppIcons.ArrowUp,
                 onClick = {}
             )
             AccountActionButton(
                 title = "Перевод",
-                icon = Icons.Default.SwapHoriz,
+                iconRes = AppIcons.Transfer,
                 onClick = {}
             )
         }
@@ -89,17 +87,17 @@ private fun AccountActionButtonDarkPreview() {
         ) {
             AccountActionButton(
                 title = "Расход",
-                icon = Icons.Default.ArrowDownward,
+                iconRes = AppIcons.ArrowDown,
                 onClick = {}
             )
             AccountActionButton(
                 title = "Доход",
-                icon = Icons.Default.ArrowUpward,
+                iconRes = AppIcons.ArrowUp,
                 onClick = {}
             )
             AccountActionButton(
                 title = "Перевод",
-                icon = Icons.Default.SwapHoriz,
+                iconRes = AppIcons.Transfer,
                 onClick = {}
             )
         }

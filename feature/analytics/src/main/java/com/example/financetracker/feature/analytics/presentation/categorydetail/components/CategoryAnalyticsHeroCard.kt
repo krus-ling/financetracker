@@ -13,11 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +22,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -36,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.components.category.CategoryIcon
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.indicator.AppBudgetProgressBar
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
@@ -209,7 +206,7 @@ private fun HeroPeriodChip(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Outlined.DateRange,
+                painter = painterResource(AppIcons.Calendar),
                 contentDescription = null,
                 tint = iconColor,
                 modifier = Modifier.size(15.dp),
@@ -223,7 +220,7 @@ private fun HeroPeriodChip(
                 modifier = Modifier.weight(1f, fill = false),
             )
             Icon(
-                imageVector = if (isFocused) Icons.Default.Close else Icons.Default.KeyboardArrowDown,
+                painter = painterResource(if (isFocused) AppIcons.Close else AppIcons.ChevronDown),
                 contentDescription = if (isFocused) {
                     stringResource(R.string.analytics_detail_chart_clear_focus_cd)
                 } else {
@@ -342,7 +339,7 @@ private fun HeroMonthlyLimit(
 @Composable
 private fun HeroLimitChevron() {
     Icon(
-        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        painter = painterResource(AppIcons.ChevronRight),
         contentDescription = null,
         modifier = Modifier.size(16.dp),
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
