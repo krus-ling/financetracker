@@ -36,10 +36,10 @@
 
 ### 2. `button/` — Фирменные кнопки приложения
 - **`AppButtons.kt`**:
-  - `AppPrimaryButton`: акцентная кнопка (`primary`), поддерживает опциональный `leadingIcon`.
+  - `AppPrimaryButton`: акцентная кнопка (`appColors.brand` / `appColors.onBrand`), поддерживает опциональный `leadingIcon`.
   - `AppSecondaryButton`: вторичная кнопка на `secondaryContainer` / `onSecondaryContainer` (читаемый контраст в обеих темах), поддерживает `leadingIcon`.
   - `AppDangerButton`: семантическая кнопка разрушительных действий (`isFilled = true` → заливка `error`, `isFilled = false` → мягкий `errorContainer`).
-  - `AppMiniActionButton`: компактная инлайн-кнопка подтверждения.
+  - `AppMiniActionButton`: компактная инлайн-кнопка подтверждения (`appColors.brand` / `appColors.onBrand`).
 
 ---
 
@@ -69,7 +69,8 @@
   - безопасный автофокус после завершения анимации открытия шторки;
   - параметр `animateImeResize` включает плавное раскрытие компактной формы при фокусе и изменении высоты клавиатуры. Кнопки остаются над клавиатурой. По умолчанию выключен, используется при создании и редактировании категорий;
   - поддержка слота встроенной клавиатуры (`bottomKeyboardContent`, `isBottomKeyboardVisible`) с перехватом кнопки «Назад» и сохранением фокуса при переключении с системного IME;
-  - поддержка слота оверлея (`overlayContent`) поверх содержимого шторки без прокрутки с формой (используется для `VoiceInputOverlay`).
+  - поддержка слота оверлея (`overlayContent`) поверх содержимого шторки без прокрутки с формой (используется для `VoiceInputOverlay`);
+  - **единое правило `DragHandle`:** компактная ручка `AppFormSheetDragHandle` (`32 × 4 dp`) сохраняется в формах `AppFormBottomSheet` со свайпом за шапку (`allowContentSheetDrag = false`), а в компактных информационных и диалоговых шторках (`ProfileSheet`, `CategoryAnalyticsSheets`) используется `dragHandle = null`.
 
 ---
 

@@ -43,38 +43,28 @@ private val LightColorScheme = lightColorScheme(
 
 private val DarkColorScheme = darkColorScheme(
     primary = PrimaryAccentDark,
-    onPrimary = SurfaceBgDark,
-    primaryContainer = PrimaryStrong,
+    onPrimary = OnPrimaryDark,
+    primaryContainer = PrimaryContainerDark,
     onPrimaryContainer = PrimarySoft,
 
     secondaryContainer = Surface3Dark,
     onSecondaryContainer = InkPrimaryDark,
 
-    background = SurfaceBgDark,         // глубокий темный фон
+    background = SurfaceBgDark,         // глубокий графитовый фон (One UI 9)
     onBackground = InkPrimaryDark,      // светлый текст на фоне
 
-    surface = SurfaceDark,              // темный фон карточек
+    surface = SurfaceDark,              // тёмный фон карточек
     onSurface = InkPrimaryDark,         // светлый текст карточки
-    onSurfaceVariant = InkSecondaryDark,// приглушенный текст в темноте
+    onSurfaceVariant = InkSecondaryDark,// приглушённый текст в темноте
 
     surfaceVariant = Surface2Dark,
     outline = LineDark,
     outlineVariant = LineDark,
 
-    error = Expense,
-    onError = OnPrimary,
-    errorContainer = Expense.copy(alpha = 0.16f),
+    error = ExpenseDark,
+    onError = OnErrorDark,
+    errorContainer = ExpenseDark.copy(alpha = 0.15f),
     onErrorContainer = ExpenseDark,
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
 )
 
 /** Применяет цветовую схему, типографику и дополнительные цвета приложения. */
@@ -149,16 +139,16 @@ private val LightExtendedColors = AppExtendedColors(
 
 private val DarkExtendedColors = AppExtendedColors(
     income = IncomeGreenDark,
-    incomeContainer = IncomeGreenDark.copy(alpha = 0.16f),
+    incomeContainer = IncomeGreenDark.copy(alpha = 0.14f),
     transfer = TransferBlueDark,
-    transferContainer = TransferBlueDark.copy(alpha = 0.16f),
+    transferContainer = TransferBlueDark.copy(alpha = 0.15f),
     warn = WarnDark,
-    warnContainer = WarnDark.copy(alpha = 0.16f),
+    warnContainer = WarnDark.copy(alpha = 0.15f),
     primaryAccent = PrimaryAccentDark,
-    primaryTint = Primary.copy(alpha = 0.22f),
+    primaryTint = PrimaryAccentDark.copy(alpha = 0.14f),
     star = StarGold,
-    brand = Primary,
-    onBrand = OnPrimary,
+    brand = BrandDark,
+    onBrand = OnBrandDark,
     keyboardBackground = SurfaceDark,
     keyboardKey = Surface2Dark,
 )
