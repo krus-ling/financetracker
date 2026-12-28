@@ -447,11 +447,12 @@ internal fun MainScaffoldContent(
         )
     }
 
-    // Перехватываем Back на внутренних экранах поверх predictive-обработчика NavDisplay,
-    // чтобы системный жест/кнопка «Назад» запускал единый One UI-переход horizontalPop
+    // Перехватываем Back только когда вложенный экран зарегистрировал локальное действие
+    // (например, сброс выделенного столбца в CategoryAnalyticsScreen);
+    // во всех остальных случаях возврат идёт через нативный Predictive Back в NavDisplay.
     BackHandler(
-        enabled = navigator.isDetailOpen,
-        onBack = { detailBackOverride?.invoke() ?: navigator.navigateBack() },
+        enabled = navigator.isDetailOpen && detailBackOverride != null,
+        onBack = { detailBackOverride?.invoke() },
     )
 
     if (showQuickAdd) {
