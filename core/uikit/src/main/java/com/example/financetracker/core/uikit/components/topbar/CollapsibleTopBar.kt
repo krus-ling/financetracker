@@ -1,5 +1,6 @@
 package com.example.financetracker.core.uikit.components.topbar
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +30,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.components.icon.AppIcons
+import com.example.financetracker.core.uikit.components.scroll.TopEdgeFade
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 
 /** Минимальная высота компактной верхней панели. */
@@ -83,62 +85,70 @@ fun CollapsibleTopBar(
 ) {
     val floatingBgColor = MaterialTheme.colorScheme.surfaceVariant
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = CompactTopBarHeight)
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(
-            onClick = onBack,
-            modifier = Modifier
-                .size(48.dp)
-                .drawBehind {
-                    val c = collapseFraction().coerceIn(0f, 1f)
-                    if (c > 0f) {
-                        drawCircle(floatingBgColor.copy(alpha = 0.95f * c))
-                    }
-                },
-        ) {
-            Icon(
-                painter = painterResource(AppIcons.ChevronLeft),
-                contentDescription = backContentDescription,
-                modifier = Modifier.size(28.dp),
-                tint = MaterialTheme.colorScheme.onBackground,
-            )
-        }
+    Box(modifier = modifier.fillMaxWidth()) {
 
-        Text(
-            text = title,
-            modifier = Modifier
-                .padding(start = 4.dp, end = if (actions != null) 8.dp else 16.dp)
-                .weight(1f)
-                .graphicsLayer {
-                    val c = collapseFraction().coerceIn(0f, 1f)
-                    alpha = 1f - c
-                },
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        TopEdgeFade(
+            alpha = collapseFraction,
+            height = CompactTopBarHeight + 24.dp
         )
 
-        if (actions != null) {
-            Row(
-                modifier = Modifier.drawBehind {
-                    val c = collapseFraction().coerceIn(0f, 1f)
-                    if (c > 0f) {
-                        drawRoundRect(
-                            color = floatingBgColor.copy(alpha = 0.95f * c),
-                            cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),
-                        )
-                    }
-                },
-                verticalAlignment = Alignment.CenterVertically,
-                content = actions,
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = CompactTopBarHeight)
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier
+                    .size(48.dp)
+                    .drawBehind {
+                        val c = collapseFraction().coerceIn(0f, 1f)
+                        if (c > 0f) {
+                            drawCircle(floatingBgColor.copy(alpha = 0.95f * c))
+                        }
+                    },
+            ) {
+                Icon(
+                    painter = painterResource(AppIcons.ChevronLeft),
+                    contentDescription = backContentDescription,
+                    modifier = Modifier.size(28.dp),
+                    tint = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+
+            Text(
+                text = title,
+                modifier = Modifier
+                    .padding(start = 4.dp, end = if (actions != null) 8.dp else 16.dp)
+                    .weight(1f)
+                    .graphicsLayer {
+                        val c = collapseFraction().coerceIn(0f, 1f)
+                        alpha = 1f - c
+                    },
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
+
+            if (actions != null) {
+                Row(
+                    modifier = Modifier.drawBehind {
+                        val c = collapseFraction().coerceIn(0f, 1f)
+                        if (c > 0f) {
+                            drawRoundRect(
+                                color = floatingBgColor.copy(alpha = 0.95f * c),
+                                cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),
+                            )
+                        }
+                    },
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = actions,
+                )
+            }
         }
     }
 }

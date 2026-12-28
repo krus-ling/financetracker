@@ -42,6 +42,8 @@ import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.components.icon.AppIcons
+import com.example.financetracker.core.uikit.components.scroll.BottomEdgeFade
+import com.example.financetracker.core.uikit.components.scroll.rememberBottomEdgeFadeAlpha
 import com.example.financetracker.core.uikit.components.state.AppEmptyStateCard
 import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBar
 import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeight
@@ -105,6 +107,7 @@ internal fun AccountsScreenContent(
     val colors = MaterialTheme.colorScheme
     val listState = rememberLazyListState()
     val collapseFraction = rememberTopBarCollapseFraction(listState)
+    val bottomFadeAlpha = rememberBottomEdgeFadeAlpha(listState)
     val layoutDirection = LocalLayoutDirection.current
     val addAccountLabel = stringResource(R.string.accounts_add_account)
 
@@ -175,6 +178,12 @@ internal fun AccountsScreenContent(
                     }
                 }
             }
+
+            BottomEdgeFade(
+                alpha = { bottomFadeAlpha.value },
+                height = 92.dp + innerPadding.calculateBottomPadding(),
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
 
             AddAccountFooter(
                 label = addAccountLabel,

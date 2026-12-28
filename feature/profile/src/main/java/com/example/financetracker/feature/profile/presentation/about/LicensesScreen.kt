@@ -42,6 +42,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.financetracker.core.uikit.components.icon.AppIcons
+import com.example.financetracker.core.uikit.components.scroll.BottomEdgeFade
+import com.example.financetracker.core.uikit.components.scroll.rememberBottomEdgeFadeAlpha
 import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBar
 import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeight
 import com.example.financetracker.core.uikit.components.topbar.rememberTopBarCollapseFraction
@@ -122,6 +124,7 @@ fun LicensesScreen(
     val colors = MaterialTheme.colorScheme
     val listState = rememberLazyListState()
     val collapseFraction = rememberTopBarCollapseFraction(listState)
+    val bottomFadeAlpha = rememberBottomEdgeFadeAlpha(listState)
     val layoutDirection = LocalLayoutDirection.current
     var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -173,6 +176,12 @@ fun LicensesScreen(
                     )
                 }
             }
+
+            BottomEdgeFade(
+                alpha = { bottomFadeAlpha.value },
+                height = 64.dp + innerPadding.calculateBottomPadding(),
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
 
             CollapsibleTopBar(
                 title = stringResource(R.string.about_licenses),

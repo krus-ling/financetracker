@@ -52,6 +52,8 @@ import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.components.category.CategoryIcon
 import com.example.financetracker.core.uikit.components.icon.AppIcons
+import com.example.financetracker.core.uikit.components.scroll.BottomEdgeFade
+import com.example.financetracker.core.uikit.components.scroll.rememberBottomEdgeFadeAlpha
 import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBar
 import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeight
 import com.example.financetracker.core.uikit.components.topbar.rememberTopBarCollapseFraction
@@ -127,6 +129,7 @@ fun CategoriesScreenContent(
     val currentType = if (selectedTabIndex == 0) CategoryType.EXPENSE else CategoryType.INCOME
     val listState = rememberLazyListState()
     val collapseFraction = rememberTopBarCollapseFraction(listState)
+    val bottomFadeAlpha = rememberBottomEdgeFadeAlpha(listState)
     val layoutDirection = LocalLayoutDirection.current
 
     val filteredCategories = remember(uiState.categories, currentType) {
@@ -242,6 +245,12 @@ fun CategoriesScreenContent(
                     }
                 }
             }
+
+            BottomEdgeFade(
+                alpha = { bottomFadeAlpha.value },
+                height = 64.dp + innerPadding.calculateBottomPadding(),
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
 
             CollapsibleTopBar(
                 title = stringResource(R.string.profile_categories_title),
