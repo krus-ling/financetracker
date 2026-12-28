@@ -7,7 +7,7 @@
     <string name="category_delete_cancel">Отмена</string>
     <string name="monthly_limits_subtitle">Управление лимитами</string>
     <string name="monthly_limits_back">Назад</string>
-    <string name="monthly_limits_summary">Потрачено по категориям с лимитом</string>
+    <string name="monthly_limits_summary">Потрачено по лимитам</string>
     <string name="monthly_limits_empty_description">Выберите категорию и укажите, сколько готовы тратить в месяц.</string>
     <string name="monthly_limits_with_limit">С лимитом</string>
     <string name="monthly_limits_without_limit">Без лимита</string>
@@ -21,7 +21,8 @@
     <string name="monthly_limits_set">Установить</string>
     <string name="monthly_limits_summary_exceeded">Превышено: %1$d</string>
     <string name="monthly_limits_summary_reached">Достигнуто: %1$d</string>
-    <string name="monthly_limits_summary_warning">Близко к лимиту: %1$d</string>
+    <string name="monthly_limits_summary_warning">Близко: %1$d</string>
+    <string name="monthly_limits_summary_normal">В норме: %1$d</string>
     <string name="monthly_limits_summary_spent">%1$s ₽</string>
     <string name="monthly_limits_summary_limit">из %1$s ₽</string>
     <string name="monthly_limits_update_error">Не удалось изменить лимит. Попробуйте ещё раз.</string>

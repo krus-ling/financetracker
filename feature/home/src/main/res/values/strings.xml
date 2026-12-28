@@ -76,7 +76,10 @@
     <string name="quick_add_selected_account_cd">Выбранный счёт: %1$s. Нажмите, чтобы сменить</string>
     <string name="amount_hidden_placeholder">•••• ₽</string>
 
-    <!-- Секция счетов -->
+    <!-- Секция счетов и карточка баланса -->
+    <string name="home_total_balance_title">Общий баланс</string>
+    <string name="home_show_balance_cd">Показать баланс</string>
+    <string name="home_hide_balance_cd">Скрыть баланс</string>
     <string name="home_my_accounts_title">Мои счета</string>
     <string name="home_all_accounts_action">Все счета</string>
 </resources>

@@ -1,16 +1,18 @@
 package com.example.financetracker.feature.profile.presentation.monthlylimits.components
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -18,9 +20,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -32,6 +36,7 @@ import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.state.AppEmptyStateCard
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
+import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.feature.profile.R
 import com.example.financetracker.feature.profile.presentation.monthlylimits.MonthlyLimitItem
 import com.example.financetracker.feature.profile.presentation.monthlylimits.MonthlyLimitsUiState
@@ -88,7 +93,6 @@ internal fun MonthlyLimitsList(
                     title = stringResource(R.string.monthly_limits_empty),
                     description = stringResource(R.string.monthly_limits_empty_description),
                     iconSize = 64.dp,
-                    showBorder = false,
                 )
             } else {
                 MonthlyLimitsSummaryCard(
@@ -98,6 +102,7 @@ internal fun MonthlyLimitsList(
                     exceededCount = uiState.exceededCount,
                     reachedCount = uiState.reachedCount,
                     warningCount = uiState.warningCount,
+                    normalCount = uiState.normalCount,
                     isBalanceHidden = isBalanceHidden,
                 )
             }
@@ -131,35 +136,40 @@ private fun LazyListScope.monthlyLimitSection(
     item(key = "section-$title", contentType = "section_header") {
         Text(
             text = stringResource(title),
-            modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 8.dp),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(start = 6.dp, top = 18.dp, bottom = 8.dp)
+                .semantics { heading() },
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.appColors.primaryAccent,
         )
     }
 
-    itemsIndexed(
-        items = entries,
-        key = { _, entry -> entry.category.id },
-        contentType = { _, entry -> if (entry.limit != null) "row_with_limit" else "row_without_limit" },
-    ) { index, entry ->
-        val top = if (index == 0) 24.dp else 0.dp
-        val bottom = if (index == entries.lastIndex) 24.dp else 0.dp
-
+    item(key = "section_card-$title", contentType = "section_card") {
+        val colors = MaterialTheme.colorScheme
         Surface(
-            onClick = { onCategoryClick(entry.category.id) },
-            shape = RoundedCornerShape(top, top, bottom, bottom),
-            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.outline),
         ) {
             Column {
-                MonthlyLimitRow(
-                    entry = entry,
-                    isBalanceHidden = isBalanceHidden,
-                )
-                if (index != entries.lastIndex) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = 58.dp, end = 12.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                    )
+                entries.forEachIndexed { index, entry ->
+                    key(entry.category.id) {
+                        MonthlyLimitRow(
+                            entry = entry,
+                            modifier = Modifier.clickable(role = Role.Button) {
+                                onCategoryClick(entry.category.id)
+                            },
+                            isBalanceHidden = isBalanceHidden,
+                        )
+                        if (index < entries.lastIndex) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(start = 58.dp, end = 12.dp),
+                                color = colors.outlineVariant.copy(alpha = 0.5f),
+                            )
+                        }
+                    }
                 }
             }
         }
