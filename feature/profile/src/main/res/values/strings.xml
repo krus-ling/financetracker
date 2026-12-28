@@ -70,6 +70,13 @@
     <string name="profile_trash_subtitle">Удалённые счета и операции</string>
     <string name="trash_action_restore">Восстановить</string>
     <string name="trash_action_delete">Удалить</string>
+    <string name="trash_account_restored">Счёт восстановлен</string>
+    <string name="trash_account_purged">Счёт удалён навсегда</string>
+    <string name="trash_transaction_restored">Операция восстановлена</string>
+    <string name="trash_transaction_purged">Операция удалена навсегда</string>
+    <string name="trash_cleared">Корзина очищена</string>
+    <string name="category_created">Категория создана</string>
+    <string name="category_deleted">Категория «%1$s» удалена</string>
 
     <!-- Настройки и выбор темы -->
     <string name="profile_section_settings">Настройки</string>

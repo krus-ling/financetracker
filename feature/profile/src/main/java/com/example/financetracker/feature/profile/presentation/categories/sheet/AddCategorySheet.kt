@@ -129,6 +129,7 @@ private fun AddCategorySheetContent(
             hasManuallySelectedColor
 
     AppFormBottomSheet(
+        animateImeResize = true,
         title = "Новая категория",
         hasUnsavedChanges = hasUnsavedChanges,
         primaryButtonText = "Создать",

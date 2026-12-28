@@ -189,6 +189,7 @@ private fun EditCategorySheetContent(
     }
 
     AppFormBottomSheet(
+        animateImeResize = true,
         title = "Редактирование",
         hasUnsavedChanges = hasResettableChanges,
         primaryButtonText = "Сохранить",

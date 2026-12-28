@@ -12,7 +12,6 @@
     <string name="history_empty_search_title">Ничего не найдено</string>
     <string name="history_empty_search_subtitle">Попробуйте изменить поисковый запрос или сбросить активные фильтры</string>
     <string name="history_summary_transfers_only">Только переводы</string>
-    <string name="history_summary_amount_separator">·</string>
 
     <string name="history_found_operations_one">Найдена %1$d операция</string>
     <string name="history_found_operations_few">Найдено %1$d операции</string>
@@ -68,4 +67,8 @@
     <string name="transfer_create_account">Создать счёт</string>
     <string name="quick_add_selected_account_cd">Выбранный счёт: %1$s. Нажмите, чтобы сменить</string>
     <string name="amount_hidden_placeholder">•••• ₽</string>
+
+    <!-- Секция счетов -->
+    <string name="home_my_accounts_title">Мои счета</string>
+    <string name="home_all_accounts_action">Все счета</string>
 </resources>

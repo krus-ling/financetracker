@@ -12,11 +12,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -36,12 +39,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -160,6 +167,7 @@ internal fun HomeHistoryHeader(
  * Раскрываемое поле поиска с внешним состоянием [query] и кнопкой очистки.
  * [focusRequester] позволяет перевести фокус в поле после раскрытия.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun HomeHistorySearchBar(
     visible: Boolean,
@@ -169,6 +177,9 @@ internal fun HomeHistorySearchBar(
     onClearQuery: () -> Unit,
     horizontalPadding: Dp,
     modifier: Modifier = Modifier,
+    shouldRequestFocus: Boolean = false,
+    onFocusRequested: () -> Unit = {},
+    onFocusGained: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val focusManager = LocalFocusManager.current
@@ -181,8 +192,20 @@ internal fun HomeHistorySearchBar(
         enter = expandVertically() + fadeIn(),
         exit = shrinkVertically() + fadeOut(),
     ) {
-        LaunchedEffect(Unit) {
-            focusRequester.requestFocus()
+        LaunchedEffect(shouldRequestFocus) {
+            if (shouldRequestFocus) {
+                focusRequester.requestFocus()
+                onFocusRequested()
+            }
+        }
+
+        val isImeVisible = WindowInsets.isImeVisible
+        var wasImeVisible by remember { mutableStateOf(false) }
+        LaunchedEffect(isImeVisible) {
+            if (wasImeVisible && !isImeVisible) {
+                focusManager.clearFocus(force = true)
+            }
+            wasImeVisible = isImeVisible
         }
         Row(
             modifier = Modifier
@@ -207,6 +230,7 @@ internal fun HomeHistorySearchBar(
                 onValueChange = onQueryChange,
                 modifier = Modifier.weight(1f)
                     .focusRequester(focusRequester)
+                    .onFocusChanged { if (it.isFocused) onFocusGained() }
                     .semantics { contentDescription = searchLabel },
                 textStyle = textStyle.copy(color = colors.onSurface),
                 cursorBrush = SolidColor(colors.primary),
@@ -509,31 +533,45 @@ private fun HistorySummaryAmounts(summary: FilteredHistorySummary, isBalanceHidd
             color = colors.onSurfaceVariant,
         )
     } else if (hasExpense || hasIncome) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
             if (hasExpense) {
-                AmountText(
-                    amount = summary.totalExpense,
-                    type = TransactionType.EXPENSE,
-                    style = style,
-                    color = colors.error,
-                    isHidden = isBalanceHidden,
-                )
-            }
-            if (hasExpense && hasIncome) {
-                Text(
-                    text = stringResource(R.string.history_summary_amount_separator),
-                    style = style,
-                    color = colors.onSurfaceVariant,
-                )
+                Box(
+                    modifier = Modifier
+                        .background(
+                            color = colors.error.copy(alpha = 0.10f),
+                            shape = RoundedCornerShape(8.dp),
+                        )
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                ) {
+                    AmountText(
+                        amount = summary.totalExpense,
+                        type = TransactionType.EXPENSE,
+                        style = style,
+                        color = colors.error,
+                        isHidden = isBalanceHidden,
+                    )
+                }
             }
             if (hasIncome) {
-                AmountText(
-                    amount = summary.totalIncome,
-                    type = TransactionType.INCOME,
-                    style = style,
-                    color = MaterialTheme.appColors.income,
-                    isHidden = isBalanceHidden,
-                )
+                Box(
+                    modifier = Modifier
+                        .background(
+                            color = MaterialTheme.appColors.income.copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(8.dp),
+                        )
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                ) {
+                    AmountText(
+                        amount = summary.totalIncome,
+                        type = TransactionType.INCOME,
+                        style = style,
+                        color = MaterialTheme.appColors.income,
+                        isHidden = isBalanceHidden,
+                    )
+                }
             }
         }
     }
