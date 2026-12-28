@@ -18,6 +18,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -54,10 +56,19 @@ fun AccountBalanceCard(
     expenseAmount: Money? = null,
 ) {
     val colors = MaterialTheme.appColors
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val cardShape = RoundedCornerShape(24.dp)
 
     Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 12.dp,
+                shape = cardShape,
+                ambientColor = colors.brand.copy(alpha = if (isDark) 0.45f else 0.30f),
+                spotColor = colors.brand.copy(alpha = if (isDark) 0.50f else 0.36f),
+            ),
+        shape = cardShape,
         colors = CardDefaults.cardColors(
             containerColor = colors.brand,
             contentColor = colors.onBrand

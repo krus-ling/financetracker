@@ -82,4 +82,21 @@
     <string name="home_hide_balance_cd">Скрыть баланс</string>
     <string name="home_my_accounts_title">Мои счета</string>
     <string name="home_all_accounts_action">Все счета</string>
+
+    <!-- Шторка создания и восстановления счёта -->
+    <string name="account_sheet_title_new">Новый счёт</string>
+    <string name="account_sheet_title_found_in_trash">Счёт найден в корзине</string>
+    <string name="account_sheet_back_cd">Назад</string>
+    <string name="account_sheet_cancel">Отмена</string>
+    <string name="account_sheet_create">Создать счёт</string>
+    <string name="account_sheet_back_to_account">Назад к счёту</string>
+    <string name="account_sheet_mode_restore">Восстановить старый</string>
+    <string name="account_sheet_mode_create_new">Создать новый</string>
+    <string name="account_sheet_primary_restore">Восстановить счёт</string>
+    <string name="account_sheet_primary_replace">Удалить старый и создать</string>
+    <string name="account_deleted_subtitle_with_date">%1$s · удалён %2$s</string>
+    <string name="account_recent_transactions_title">Последние операции</string>
+    <string name="account_recent_transactions_empty">Операций по счёту не найдено</string>
+    <string name="account_all_transactions_button">Все операции (%1$d)</string>
+    <string name="account_purge_warning">Старый счёт «%1$s» и его привязка к корзине будут удалены безвозвратно.</string>
 </resources>

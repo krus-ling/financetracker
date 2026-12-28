@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Account
@@ -29,6 +30,7 @@ import com.example.financetracker.core.uikit.components.sheet.AppFormBottomSheet
 import com.example.financetracker.core.uikit.components.sheet.LocalAppFormSheetDismiss
 import com.example.financetracker.core.uikit.components.selector.AppSegmentedControl
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
+import com.example.financetracker.feature.home.R
 
 // =========================================================================
 // ОСНОВНЫЕ КОМПОНЕНТЫ ЭКРАНА (ENTRY POINTS)
@@ -41,8 +43,8 @@ import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
  * Поддерживает три режима:
  * 1. **Создание счёта** — ввод названия (до 30 символов), выбор типа, начального баланса и флага
  *    «по умолчанию»;
- * 2. **Режим «Дежавю»** — если в корзине найден удалённый счёт с тем же именем, предлагает
- *    восстановить его (с предпросмотром операций) либо безвозвратно заменить новым;
+ * 2. **Счёт найден в корзине** — если в корзине найден удалённый счёт с тем же именем, предлагает
+ *    восстановить его (с предпросмотром последних операций) либо безвозвратно заменить новым;
  * 3. **Просмотр операций** — полная история операций удалённого счёта с группировкой по дням.
  *
  * @param onDismiss Закрытие шторки.
@@ -133,8 +135,8 @@ private fun AddAccountBottomSheetContent(
     AppFormBottomSheet(
         title = when {
             state.isViewingAllTransactions && currentDeleted != null -> currentDeleted.name
-            currentDeleted != null -> "Кажется, такой счёт уже был 🤔"
-            else -> "Новый счёт"
+            currentDeleted != null -> stringResource(R.string.account_sheet_title_found_in_trash)
+            else -> stringResource(R.string.account_sheet_title_new)
         },
         hasUnsavedChanges = state.hasUnsavedChanges,
         titleLeadingContent = if (state.isViewingAllTransactions) {
@@ -145,7 +147,7 @@ private fun AddAccountBottomSheetContent(
                 ) {
                     Icon(
                         painter = painterResource(AppIcons.ArrowLeft),
-                        contentDescription = "Назад",
+                        contentDescription = stringResource(R.string.account_sheet_back_cd),
                         tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)
                     )
@@ -159,11 +161,13 @@ private fun AddAccountBottomSheetContent(
             MaterialTheme.colorScheme.surface
         },
         primaryButtonText = when {
-            state.isViewingAllTransactions -> "Назад к счёту"
-            currentDeleted == null -> "Создать счёт"
-            else -> "Готово"
+            state.isViewingAllTransactions -> stringResource(R.string.account_sheet_back_to_account)
+            currentDeleted == null -> stringResource(R.string.account_sheet_create)
+            state.isRestoreSelected -> stringResource(R.string.account_sheet_primary_restore)
+            state.isReplacingDeletedAccount -> stringResource(R.string.account_sheet_primary_replace)
+            else -> stringResource(R.string.account_sheet_create)
         },
-        cancelButtonText = if (state.isViewingAllTransactions) null else "Отмена",
+        cancelButtonText = if (state.isViewingAllTransactions) null else stringResource(R.string.account_sheet_cancel),
         isPrimaryEnabled = !state.isSubmitting && when {
             state.isViewingAllTransactions -> true
             currentDeleted != null && !state.isRestoreSelected -> state.isNameValid && state.isBalanceValid
@@ -212,11 +216,13 @@ private fun AddAccountBottomSheetContent(
         } else {
             // Переключатель режима (только если счёт найден в корзине)
             if (currentDeleted != null) {
+                val restoreLabel = stringResource(R.string.account_sheet_mode_restore)
+                val createNewLabel = stringResource(R.string.account_sheet_mode_create_new)
                 AppSegmentedControl(
                     items = remember { listOf(true, false) },
                     selectedItem = state.isRestoreSelected,
                     onItemSelected = { state.isRestoreSelected = it },
-                    label = { if (it) "Восстановить старый" else "Создать новый" }
+                    label = { if (it) restoreLabel else createNewLabel }
                 )
             }
 
@@ -311,6 +317,33 @@ private val previewTransactions = listOf(
         targetAccountId = "del_1",
         dateTime = System.currentTimeMillis() - 86400000L * 2,
         note = "Снятие наличных"
+    ),
+    Transaction(
+        id = "tx4",
+        amount = Money(390_00L),
+        type = TransactionType.EXPENSE,
+        categoryId = "cat1",
+        accountId = "del_1",
+        dateTime = System.currentTimeMillis() - 86400000L * 3,
+        note = "Кофейня"
+    ),
+    Transaction(
+        id = "tx5",
+        amount = Money(1_200_00L),
+        type = TransactionType.EXPENSE,
+        categoryId = "cat2",
+        accountId = "del_1",
+        dateTime = System.currentTimeMillis() - 86400000L * 4,
+        note = "Куртка"
+    ),
+    Transaction(
+        id = "tx6",
+        amount = Money(700_00L),
+        type = TransactionType.EXPENSE,
+        categoryId = "cat1",
+        accountId = "del_1",
+        dateTime = System.currentTimeMillis() - 86400000L * 5,
+        note = "Продукты"
     )
 )
 
@@ -358,9 +391,45 @@ private fun AddAccountBottomSheetValidationErrorsPreview() {
 
 /** Предложение восстановить счёт с расходами и переводами. */
 @OptIn(ExperimentalMaterial3Api::class)
-@Preview(name = "4. Дежавю: Восстановить (с операциями)", showBackground = true)
+@Preview(name = "4. Найден в корзине: Восстановить (с операциями)", showBackground = true)
 @Composable
-private fun AddAccountBottomSheetDejaVuPreview() {
+private fun AddAccountBottomSheetFoundInTrashPreview() {
+    FinancetrackerTheme(darkTheme = false) {
+        AddAccountBottomSheetContent(
+            onDismiss = {},
+            onAddClick = { _, _, _, _, _ -> },
+            initialDeletedAccount = previewDeletedAccount,
+            initialDeletedTransactions = previewTransactions,
+            categories = previewCategories,
+            accounts = listOf(previewActiveAccount),
+            onGetAccountTransactions = { previewTransactions }
+        )
+    }
+}
+
+/** Предложение восстановить счёт в тёмной теме. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Preview(name = "4б. Найден в корзине: Восстановить — Тёмная", showBackground = true)
+@Composable
+private fun AddAccountBottomSheetFoundInTrashDarkPreview() {
+    FinancetrackerTheme(darkTheme = true) {
+        AddAccountBottomSheetContent(
+            onDismiss = {},
+            onAddClick = { _, _, _, _, _ -> },
+            initialDeletedAccount = previewDeletedAccount,
+            initialDeletedTransactions = previewTransactions,
+            categories = previewCategories,
+            accounts = listOf(previewActiveAccount),
+            onGetAccountTransactions = { previewTransactions }
+        )
+    }
+}
+
+/** Предложение восстановить счёт при крупном системном шрифте. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Preview(name = "4в. Найден в корзине: Крупный шрифт", widthDp = 360, fontScale = 1.3f, showBackground = true)
+@Composable
+private fun AddAccountBottomSheetFoundInTrashLargeFontPreview() {
     FinancetrackerTheme(darkTheme = false) {
         AddAccountBottomSheetContent(
             onDismiss = {},
@@ -376,9 +445,9 @@ private fun AddAccountBottomSheetDejaVuPreview() {
 
 /** Предложение восстановить счёт без истории операций. */
 @OptIn(ExperimentalMaterial3Api::class)
-@Preview(name = "5. Дежавю: Восстановить (пусто)", showBackground = true)
+@Preview(name = "5. Найден в корзине: Восстановить (пусто)", showBackground = true)
 @Composable
-private fun AddAccountBottomSheetDejaVuEmptyPreview() {
+private fun AddAccountBottomSheetFoundInTrashEmptyPreview() {
     FinancetrackerTheme(darkTheme = false) {
         AddAccountBottomSheetContent(
             onDismiss = {},
@@ -393,9 +462,9 @@ private fun AddAccountBottomSheetDejaVuEmptyPreview() {
 
 /** Предупреждение при создании нового счёта с именем удалённого. */
 @OptIn(ExperimentalMaterial3Api::class)
-@Preview(name = "6. Дежавю: Перезапись (баннер)", showBackground = true)
+@Preview(name = "6. Найден в корзине: Перезапись (баннер)", showBackground = true)
 @Composable
-private fun AddAccountBottomSheetDejaVuOverwritePreview() {
+private fun AddAccountBottomSheetOverwritePreview() {
     FinancetrackerTheme(darkTheme = false) {
         AddAccountBottomSheetContent(
             onDismiss = {},

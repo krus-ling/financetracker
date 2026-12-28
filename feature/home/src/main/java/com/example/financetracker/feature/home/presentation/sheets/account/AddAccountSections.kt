@@ -1,5 +1,6 @@
 package com.example.financetracker.feature.home.presentation.sheets.account
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,17 +10,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -29,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,11 +35,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.example.financetracker.core.uikit.R as UiKitR
 import com.example.financetracker.core.uikit.components.icon.AppIcons
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
@@ -58,9 +59,11 @@ import com.example.financetracker.core.uikit.components.account.DefaultAccountSw
 import com.example.financetracker.core.uikit.components.account.DeletedAccountBanner
 import com.example.financetracker.core.uikit.components.input.AmountInputField
 import com.example.financetracker.core.uikit.components.input.AppTextField
+import com.example.financetracker.core.uikit.components.text.AmountText
 import com.example.financetracker.core.uikit.components.transaction.TransactionListRow
 import com.example.financetracker.core.uikit.components.transaction.TransactionTrailingMode
-import com.example.financetracker.core.uikit.util.AmountFormatter
+import com.example.financetracker.core.uikit.theme.appColors
+import com.example.financetracker.feature.home.R
 import com.example.financetracker.feature.home.presentation.components.TransactionDayGroupView
 import com.example.financetracker.feature.home.util.groupTransactionByDay
 import java.time.Instant
@@ -186,61 +189,71 @@ internal fun DeletedAccountRestoreSection(
     onViewAllTransactions: () -> Unit,
     isBalanceHidden: Boolean = false,
 ) {
-    val formattedBalance = remember(account.balance) {
-        AmountFormatter.formatForInput(account.balance)
-    }
+    val colors = MaterialTheme.colorScheme
+    val appColors = MaterialTheme.appColors
     val recentTransactions = remember(transactions) {
         transactions.take(RecentDeletedTransactionsLimit)
     }
-    // Заблокированное название
-    AppTextField(
-        value = account.name,
-        onValueChange = {},
-        label = "Название счёта",
-        readOnly = true,
-        enabled = false,
-        trailingIcon = {
-            Icon(
-                painter = painterResource(AppIcons.Lock),
-                contentDescription = "Заблокировано",
-                modifier = Modifier.size(18.dp)
-            )
+    val deletedDateText = remember(account.deletedAt) {
+        account.deletedAt?.let { millis ->
+            Instant.ofEpochMilli(millis)
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate()
+                .format(DeletedAccountDateFormatter)
         }
-    )
-    // Заблокированный баланс из корзины
-    if (isBalanceHidden) {
-        AppTextField(
-            value = "•••• ₽",
-            onValueChange = {},
-            label = "Баланс из корзины",
-            readOnly = true,
-            enabled = false,
-            trailingIcon = {
-                Icon(
-                    painter = painterResource(AppIcons.Lock),
-                    contentDescription = "Заблокировано",
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        )
+    }
+    val summarySubtitle = if (deletedDateText != null) {
+        stringResource(R.string.account_deleted_subtitle_with_date, account.type.title, deletedDateText)
     } else {
-        AmountInputField(
-            value = formattedBalance,
-            onValueChange = {},
-            label = "Баланс из корзины",
-            readOnly = true,
-            enabled = false,
-            trailingIcon = {
-                Icon(
-                    painter = painterResource(AppIcons.Lock),
-                    contentDescription = "Заблокировано",
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        )
+        account.type.title
     }
 
-    Spacer(modifier = Modifier.height(4.dp))
+    // Сводная карточка найденного в корзине счёта
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = colors.surfaceVariant,
+        border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.5f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AccountIcon(
+                iconRes = account.iconRes,
+                accountType = account.type,
+                size = 46.dp,
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = account.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = summarySubtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            AmountText(
+                amount = account.balance,
+                type = null,
+                isHidden = isBalanceHidden,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = colors.onSurface,
+            )
+        }
+    }
 
     when {
         isLoadingTransactions -> {
@@ -253,69 +266,78 @@ internal fun DeletedAccountRestoreSection(
                 CircularProgressIndicator(
                     modifier = Modifier.size(24.dp),
                     strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.primary
+                    color = colors.primary
                 )
             }
         }
         transactions.isEmpty() -> {
             Text(
-                text = "Операций по счёту не найдено",
+                text = stringResource(R.string.account_recent_transactions_empty),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = colors.onSurfaceVariant,
             )
         }
         else -> {
-            Text(
-                text = "Последние операции:",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Card(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Column {
-                    recentTransactions.forEach { tx ->
-                        TransactionListRow(
-                            transaction = tx,
-                            category = categoriesMap[tx.categoryId],
-                            account = accountsMap[tx.accountId] ?: account,
-                            targetAccount = accountsMap[tx.targetAccountId],
-                            trailingMode = TransactionTrailingMode.DATE,
-                            onClick = null,
-                            isAmountHidden = isBalanceHidden,
-                        )
-                    }
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(onClick = onViewAllTransactions)
-                            .padding(vertical = 12.dp, horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Все операции (${transactions.size})",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Icon(
-                            painter = painterResource(AppIcons.ChevronRight),
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
+                Text(
+                    text = stringResource(R.string.account_recent_transactions_title),
+                    modifier = Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onSurface,
+                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = colors.surface,
+                    border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.5f)),
+                ) {
+                    Column {
+                        recentTransactions.forEachIndexed { index, tx ->
+                            key(tx.id) {
+                                TransactionListRow(
+                                    transaction = tx,
+                                    category = categoriesMap[tx.categoryId],
+                                    account = accountsMap[tx.accountId] ?: account,
+                                    targetAccount = accountsMap[tx.targetAccountId],
+                                    trailingMode = TransactionTrailingMode.DATE,
+                                    onClick = null,
+                                    isAmountHidden = isBalanceHidden,
+                                )
+                                if (index < recentTransactions.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                        color = colors.outlineVariant.copy(alpha = 0.35f),
+                                    )
+                                }
+                            }
+                        }
+                        HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.5f))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(role = Role.Button, onClick = onViewAllTransactions)
+                                .padding(vertical = 13.dp, horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.account_all_transactions_button, transactions.size),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = appColors.primaryAccent,
+                            )
+                            Icon(
+                                painter = painterResource(AppIcons.ChevronRight),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = appColors.primaryAccent,
+                            )
+                        }
                     }
                 }
             }
@@ -559,12 +581,12 @@ internal fun AccountIconPreviewBadge(
 @Composable
 private fun PurgeDeletedAccountWarningBanner(accountName: String) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.errorContainer,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -575,9 +597,10 @@ private fun PurgeDeletedAccountWarningBanner(accountName: String) {
                 modifier = Modifier.size(20.dp)
             )
             Text(
-                text = "Старый счёт «$accountName» будет безвозвратно удалён из корзины",
+                text = stringResource(R.string.account_purge_warning, accountName),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onErrorContainer
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.error,
             )
         }
     }
