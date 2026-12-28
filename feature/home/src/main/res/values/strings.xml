@@ -25,23 +25,23 @@
     <string name="history_found_operations_few">Найдено %1$d операции</string>
     <string name="history_found_operations_many">Найдено %1$d операций</string>
 
-    <string name="history_filter_sheet_title">Фильтры операций</string>
-    <string name="history_filter_clear">Очистить</string>
+    <string name="history_filter_sheet_title">Фильтры</string>
+    <string name="history_filter_clear">Сбросить</string>
     <string name="history_filter_apply">Показать (%1$d)</string>
     <string name="history_filter_type_label">Тип операции</string>
     <string name="history_filter_type_all">Все</string>
-    <string name="history_filter_type_expense">Расходы</string>
-    <string name="history_filter_type_income">Доходы</string>
-    <string name="history_filter_type_transfer">Переводы</string>
+    <string name="history_filter_type_expense">Расход</string>
+    <string name="history_filter_type_income">Доход</string>
+    <string name="history_filter_type_transfer">Перевод</string>
     <string name="history_filter_period_label">Период</string>
     <string name="history_filter_period_all">Всё время</string>
-    <string name="history_filter_period_week">Неделя</string>
-    <string name="history_filter_period_month">Месяц</string>
-    <string name="history_filter_period_year">Год</string>
+    <string name="history_filter_period_week">7 дней</string>
+    <string name="history_filter_period_month">Этот месяц</string>
+    <string name="history_filter_period_year">Этот год</string>
     <string name="history_filter_accounts_label">Счета</string>
     <string name="history_filter_categories_label">Категории</string>
-    <string name="history_filter_categories_expense">Расходы</string>
-    <string name="history_filter_categories_income">Доходы</string>
+    <string name="history_filter_categories_more">Ещё %1$d</string>
+    <string name="history_filter_categories_collapse">Свернуть</string>
     <string name="history_filter_amount_label">Сумма, ₽</string>
     <string name="history_filter_amount_from">От</string>
     <string name="history_filter_amount_to">До</string>
@@ -55,8 +55,8 @@
     <string name="history_filter_sort_label">Сортировка</string>
     <string name="history_filter_sort_newest">Сначала новые</string>
     <string name="history_filter_sort_oldest">Сначала старые</string>
-    <string name="history_filter_sort_amount_desc">Крупнее</string>
-    <string name="history_filter_sort_amount_asc">Мельче</string>
+    <string name="history_filter_sort_amount_desc">По убыванию суммы</string>
+    <string name="history_filter_sort_amount_asc">По возрастанию суммы</string>
     <string name="history_filter_remove_chip_cd">Убрать фильтр</string>
 
     <!-- Подписи распознанных полей голосового ввода -->

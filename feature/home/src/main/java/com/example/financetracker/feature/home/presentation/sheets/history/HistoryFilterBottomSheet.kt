@@ -2,6 +2,7 @@ package com.example.financetracker.feature.home.presentation.sheets.history
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
@@ -14,9 +15,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,7 +32,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,6 +49,7 @@ import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.account.AccountIcon
 import com.example.financetracker.core.uikit.components.category.CategoryIcon
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.input.AmountInputField
 import com.example.financetracker.core.uikit.components.selector.AppSegmentedControl
 import com.example.financetracker.core.uikit.components.sheet.AppFormBottomSheet
@@ -53,6 +61,68 @@ import com.example.financetracker.feature.home.R
 import com.example.financetracker.feature.home.domain.history.HistoryPeriodFilter
 import com.example.financetracker.feature.home.domain.history.HistorySortOrder
 import com.example.financetracker.feature.home.domain.history.TransactionHistoryFilter
+
+internal const val MAX_COLLAPSED_FILTER_CATEGORIES = 6
+
+/**
+ * Результат отбора категорий для отображения в шторке фильтров.
+ *
+ * @property visible Категории, отображаемые в текущем состоянии секции.
+ * @property hiddenCount Сколько категорий скрыто в свёрнутом режиме.
+ * @property canCollapse Можно ли свернуть раскрытый список обратно.
+ */
+internal data class VisibleFilterCategories(
+    val visible: List<Category>,
+    val hiddenCount: Int,
+    val canCollapse: Boolean,
+)
+
+/**
+ * Отбирает категории для фильтра истории с учётом типа операции и текущего выбора.
+ * В свёрнутом состоянии оставляет первые [maxCollapsed] категорий (в порядке частоты из UI State)
+ * и все уже выбранные, чтобы активные условия не скрывались от пользователя.
+ */
+internal fun resolveVisibleFilterCategories(
+    categories: List<Category>,
+    selectedType: TransactionType?,
+    selectedCategoryIds: Set<String>,
+    expanded: Boolean,
+    maxCollapsed: Int = MAX_COLLAPSED_FILTER_CATEGORIES,
+): VisibleFilterCategories {
+    if (selectedType == TransactionType.TRANSFER) {
+        return VisibleFilterCategories(visible = emptyList(), hiddenCount = 0, canCollapse = false)
+    }
+
+    val categoryType = selectedType.toCategoryType()
+    val allowed = if (categoryType == null) {
+        categories
+    } else {
+        categories.filter { it.type == categoryType }
+    }
+
+    val collapsedIds = buildSet {
+        allowed.take(maxCollapsed).forEach { add(it.id) }
+        allowed.forEach { category ->
+            if (category.id in selectedCategoryIds) add(category.id)
+        }
+    }
+    val collapsedList = allowed.filter { it.id in collapsedIds }
+    val collapsibleCount = allowed.size - collapsedList.size
+
+    return if (expanded) {
+        VisibleFilterCategories(
+            visible = allowed,
+            hiddenCount = 0,
+            canCollapse = collapsibleCount > 0,
+        )
+    } else {
+        VisibleFilterCategories(
+            visible = collapsedList,
+            hiddenCount = collapsibleCount,
+            canCollapse = false,
+        )
+    }
+}
 
 private val HistoryFilterSaver = listSaver<TransactionHistoryFilter, Any?>(
     save = { f ->
@@ -116,6 +186,7 @@ internal fun HistoryFilterBottomSheet(
     var maxAmountText by rememberSaveable {
         mutableStateOf(initialFilter.maxAmount?.let(AmountFormatter::formatForInput).orEmpty())
     }
+    var isCategoriesExpanded by rememberSaveable { mutableStateOf(false) }
 
     val minAmount = draft.minAmount
     val maxAmount = draft.maxAmount
@@ -135,6 +206,7 @@ internal fun HistoryFilterBottomSheet(
             draft = TransactionHistoryFilter(query = initialFilter.query)
             minAmountText = ""
             maxAmountText = ""
+            isCategoriesExpanded = false
         },
         onApply = { onApply(draft) },
         onDismiss = onDismiss,
@@ -145,8 +217,15 @@ internal fun HistoryFilterBottomSheet(
             categories = categories,
             minAmountText = minAmountText,
             maxAmountText = maxAmountText,
+            isCategoriesExpanded = isCategoriesExpanded,
             isAmountRangeInvalid = isAmountRangeInvalid,
-            onDraftChange = { draft = it },
+            onDraftChange = { nextDraft ->
+                if (nextDraft.type != draft.type) {
+                    isCategoriesExpanded = false
+                }
+                draft = nextDraft
+            },
+            onToggleCategoriesExpanded = { isCategoriesExpanded = !isCategoriesExpanded },
             onMinAmountChange = { value ->
                 minAmountText = value
                 draft = draft.copy(minAmount = value.toMoneyOrNull()?.takeIf { it.isPositive || it.isZero })
@@ -221,7 +300,9 @@ private fun HistoryFilterSections(
     categories: List<Category>,
     minAmountText: String,
     maxAmountText: String,
+    isCategoriesExpanded: Boolean,
     onDraftChange: (TransactionHistoryFilter) -> Unit,
+    onToggleCategoriesExpanded: () -> Unit,
     onMinAmountChange: (String) -> Unit,
     onMaxAmountChange: (String) -> Unit,
     onAmountDone: () -> Unit,
@@ -267,43 +348,42 @@ private fun HistoryFilterSections(
         }
     }
 
-    val categoryType = draft.type.toCategoryType()
-    if (draft.type != TransactionType.TRANSFER && categories.isNotEmpty()) {
-        if (categoryType == null) {
-            val expenseCategories = categories.filter { it.type == CategoryType.EXPENSE }
-            val incomeCategories = categories.filter { it.type == CategoryType.INCOME }
-            HistoryFilterSection(title = stringResource(R.string.history_filter_categories_label)) {
-                if (expenseCategories.isNotEmpty()) {
-                    HistoryCategoryGroup(
-                        subtitle = stringResource(R.string.history_filter_categories_expense),
-                        categories = expenseCategories,
-                        selectedCategoryIds = draft.categoryIds,
-                        onToggleCategory = { id ->
-                            onDraftChange(draft.copy(categoryIds = draft.categoryIds.toggle(id)))
-                        },
+    val visibleCategories = remember(categories, draft.type, draft.categoryIds, isCategoriesExpanded) {
+        resolveVisibleFilterCategories(
+            categories = categories,
+            selectedType = draft.type,
+            selectedCategoryIds = draft.categoryIds,
+            expanded = isCategoriesExpanded,
+        )
+    }
+    if (visibleCategories.visible.isNotEmpty()) {
+        HistoryFilterSection(title = stringResource(R.string.history_filter_categories_label)) {
+            FlowRow(
+                modifier = Modifier.animateContentSize(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                visibleCategories.visible.forEach { category ->
+                    HistoryFilterOption(
+                        label = category.name,
+                        selected = category.id in draft.categoryIds,
+                        onClick = { onDraftChange(draft.copy(categoryIds = draft.categoryIds.toggle(category.id))) },
+                        leadingIcon = { CategoryIcon(iconRes = category.iconRes, size = 20.dp) },
                     )
                 }
-                if (incomeCategories.isNotEmpty()) {
-                    HistoryCategoryGroup(
-                        subtitle = stringResource(R.string.history_filter_categories_income),
-                        categories = incomeCategories,
-                        selectedCategoryIds = draft.categoryIds,
-                        onToggleCategory = { id ->
-                            onDraftChange(draft.copy(categoryIds = draft.categoryIds.toggle(id)))
-                        },
-                    )
-                }
-            }
-        } else {
-            val visibleCategories = categories.filter { it.type == categoryType }
-            if (visibleCategories.isNotEmpty()) {
-                HistoryFilterOptions(title = stringResource(R.string.history_filter_categories_label)) {
-                    visibleCategories.forEach { category ->
-                        HistoryFilterOption(
-                            label = category.name,
-                            selected = category.id in draft.categoryIds,
-                            onClick = { onDraftChange(draft.copy(categoryIds = draft.categoryIds.toggle(category.id))) },
-                            leadingIcon = { CategoryIcon(iconRes = category.iconRes, size = 20.dp) },
+                when {
+                    visibleCategories.hiddenCount > 0 -> {
+                        HistoryCategoryToggleChip(
+                            label = stringResource(R.string.history_filter_categories_more, visibleCategories.hiddenCount),
+                            iconRes = AppIcons.ChevronDown,
+                            onClick = onToggleCategoriesExpanded,
+                        )
+                    }
+                    visibleCategories.canCollapse -> {
+                        HistoryCategoryToggleChip(
+                            label = stringResource(R.string.history_filter_categories_collapse),
+                            iconRes = AppIcons.ChevronUp,
+                            onClick = onToggleCategoriesExpanded,
                         )
                     }
                 }
@@ -359,8 +439,9 @@ private fun HistoryFilterSection(title: String, content: @Composable () -> Unit)
     ) {
         Text(
             text = title,
+            modifier = Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
         )
         content()
     }
@@ -379,34 +460,37 @@ private fun HistoryFilterOptions(title: String, content: @Composable () -> Unit)
     }
 }
 
-/** Подписанная подгруппа категорий («Расходы» / «Доходы») при выбранном типе «Все». */
+/** Кнопка раскрытия и сворачивания списка категорий в единой высоте с чипами фильтра. */
 @Composable
-private fun HistoryCategoryGroup(
-    subtitle: String,
-    categories: List<Category>,
-    selectedCategoryIds: Set<String>,
-    onToggleCategory: (String) -> Unit,
+private fun HistoryCategoryToggleChip(
+    label: String,
+    iconRes: Int,
+    onClick: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            categories.forEach { category ->
-                HistoryFilterOption(
-                    label = category.name,
-                    selected = category.id in selectedCategoryIds,
-                    onClick = { onToggleCategory(category.id) },
-                    leadingIcon = { CategoryIcon(iconRes = category.iconRes, size = 20.dp) },
-                )
-            }
-        }
-    }
+    val appColors = MaterialTheme.appColors
+    FilterChip(
+        selected = false,
+        onClick = onClick,
+        label = { Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        trailingIcon = {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = appColors.primaryAccent,
+                modifier = Modifier.size(16.dp),
+            )
+        },
+        shape = CircleShape,
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = Color.Transparent,
+            labelColor = appColors.primaryAccent,
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = false,
+            borderColor = appColors.primaryAccent.copy(alpha = 0.7f),
+        ),
+    )
 }
 
 /** Показывает вариант фильтра и его состояние выбора. */
@@ -434,7 +518,7 @@ private fun HistoryFilterOption(
         border = FilterChipDefaults.filterChipBorder(
             enabled = true,
             selected = selected,
-            borderColor = colors.outline.copy(alpha = 0.5f),
+            borderColor = colors.outline,
             selectedBorderColor = appColors.primaryAccent,
         ),
     )
@@ -527,11 +611,64 @@ private fun HistoryFilterBottomSheetDarkPreview() {
     )
 }
 
+/** Показывает ошибку при обратном диапазоне сумм и все раскрытые категории. */
+@Preview(
+    name = "Фильтры — неверный диапазон",
+    widthDp = 360,
+    heightDp = 900,
+    locale = "ru",
+)
+@Composable
+private fun HistoryFilterBottomSheetInvalidRangePreview() {
+    HistoryFilterBottomSheetPreviewContent(
+        filter = TransactionHistoryFilter(
+            minAmount = Money.ofMajor(5_000),
+            maxAmount = Money.ofMajor(1_000),
+        ),
+        matchingCount = 0,
+        categoriesExpanded = true,
+    )
+}
+
+/** Проверяет перенос чипов и кнопок при крупном системном шрифте. */
+@Preview(
+    name = "Фильтры — крупный шрифт",
+    widthDp = 360,
+    heightDp = 960,
+    locale = "ru",
+    fontScale = 1.3f,
+)
+@Composable
+private fun HistoryFilterBottomSheetLargeFontPreview() {
+    HistoryFilterBottomSheetPreviewContent(
+        filter = TransactionHistoryFilter(
+            period = HistoryPeriodFilter.MONTH,
+            accountIds = setOf("bank"),
+            categoryIds = setOf("food"),
+        ),
+        matchingCount = 12,
+    )
+}
+
+private val previewFilterCategories = listOf(
+    Category(id = "food", name = "Продукты", type = CategoryType.EXPENSE, iconRes = "ic_category_groceries"),
+    Category(id = "cafe", name = "Кафе", type = CategoryType.EXPENSE, iconRes = "ic_category_cafe"),
+    Category(id = "transport", name = "Транспорт", type = CategoryType.EXPENSE, iconRes = "ic_category_transport"),
+    Category(id = "home", name = "Дом", type = CategoryType.EXPENSE, iconRes = "ic_category_home"),
+    Category(id = "health", name = "Здоровье", type = CategoryType.EXPENSE, iconRes = "ic_category_health"),
+    Category(id = "clothing", name = "Одежда", type = CategoryType.EXPENSE, iconRes = "ic_category_clothing"),
+    Category(id = "fun", name = "Досуг", type = CategoryType.EXPENSE, iconRes = "ic_category_entertainment"),
+    Category(id = "subs", name = "Подписки", type = CategoryType.EXPENSE, iconRes = "ic_category_subscriptions"),
+    Category(id = "salary", name = "Зарплата", type = CategoryType.INCOME, iconRes = "ic_category_salary"),
+    Category(id = "cashback", name = "Кэшбэк", type = CategoryType.INCOME, iconRes = "ic_category_cashback"),
+)
+
 /** Подставляет счета, категории и количество совпадений для превью. */
 @Composable
 private fun HistoryFilterBottomSheetPreviewContent(
     filter: TransactionHistoryFilter,
     matchingCount: Int,
+    categoriesExpanded: Boolean = false,
 ) {
     val isInvalidRange = filter.minAmount != null &&
         filter.maxAmount != null &&
@@ -551,37 +688,17 @@ private fun HistoryFilterBottomSheetPreviewContent(
                     Account(id = "bank", name = "Т-Банк", balance = Money.ZERO, iconRes = "ic_bank_tbank"),
                     Account(id = "cash", name = "Наличные", balance = Money.ZERO, type = AccountType.CASH),
                 ),
-                categories = listOf(
-                    Category(id = "cafe", name = "Кафе", type = CategoryType.EXPENSE, iconRes = "ic_category_cafe"),
-                    Category(id = "food", name = "Продукты", type = CategoryType.EXPENSE, iconRes = "ic_category_groceries"),
-                    Category(id = "salary", name = "Зарплата", type = CategoryType.INCOME, iconRes = "ic_category_salary"),
-                ),
+                categories = previewFilterCategories,
                 minAmountText = filter.minAmount?.let(AmountFormatter::formatForInput).orEmpty(),
                 maxAmountText = filter.maxAmount?.let(AmountFormatter::formatForInput).orEmpty(),
+                isCategoriesExpanded = categoriesExpanded,
                 isAmountRangeInvalid = isInvalidRange,
                 onDraftChange = {},
+                onToggleCategoriesExpanded = {},
                 onMinAmountChange = {},
                 onMaxAmountChange = {},
                 onAmountDone = clearFocus,
             )
         }
     }
-}
-
-/** Показывает ошибку при обратном диапазоне сумм и разделённые группы категорий. */
-@Preview(
-    name = "Фильтры — неверный диапазон",
-    widthDp = 360,
-    heightDp = 900,
-    locale = "ru",
-)
-@Composable
-private fun HistoryFilterBottomSheetInvalidRangePreview() {
-    HistoryFilterBottomSheetPreviewContent(
-        filter = TransactionHistoryFilter(
-            minAmount = Money.ofMajor(5_000),
-            maxAmount = Money.ofMajor(1_000),
-        ),
-        matchingCount = 0,
-    )
 }
