@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.financetracker.core.model.AppThemeMode
 import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.model.QuickAddDefaultMode
 import com.example.financetracker.core.uikit.components.icon.AppCircleIcon
 import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
@@ -64,7 +65,9 @@ import com.example.financetracker.feature.profile.presentation.export.ExportData
 import com.example.financetracker.feature.profile.presentation.export.ExportEvent
 import com.example.financetracker.feature.profile.presentation.profile.components.ProfileHeroCard
 import com.example.financetracker.feature.profile.presentation.profile.components.ProfileItemCard
+import com.example.financetracker.feature.profile.presentation.profile.sheets.QuickAddSettingsSheet
 import com.example.financetracker.feature.profile.presentation.profile.sheets.ThemePickerSheet
+import com.example.financetracker.feature.profile.presentation.profile.sheets.quickAddSubtitle
 import com.example.financetracker.feature.profile.presentation.profile.sheets.titleRes
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -154,6 +157,8 @@ fun ProfileScreen(
         onOpenExport = { showExportSheet = true },
         onOpenAbout = onOpenAbout,
         onThemeSelected = viewModel::setThemeMode,
+        onQuickAddModeSelected = viewModel::setQuickAddDefaultMode,
+        onQuickAddLongPressVoiceChange = viewModel::setQuickAddLongPressVoice,
         onToggleHideBalanceOnLaunch = viewModel::setHideBalanceOnLaunch,
         snackbarHostState = snackbarHostState,
         modifier = modifier,
@@ -182,6 +187,8 @@ fun ProfileScreen(
     }
 }
 
+private enum class SettingsSheet { THEME, QUICK_ADD }
+
 /** Отображает профиль и передаёт действия владельцу состояния. */
 @Composable
 internal fun ProfileScreenContent(
@@ -194,6 +201,8 @@ internal fun ProfileScreenContent(
     onOpenExport: () -> Unit,
     onOpenAbout: () -> Unit,
     onThemeSelected: (AppThemeMode) -> Unit,
+    onQuickAddModeSelected: (QuickAddDefaultMode) -> Unit,
+    onQuickAddLongPressVoiceChange: (Boolean) -> Unit,
     onToggleHideBalanceOnLaunch: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
@@ -201,7 +210,7 @@ internal fun ProfileScreenContent(
     listState: LazyListState = rememberLazyListState(),
     isBalanceHidden: Boolean = false,
 ) {
-    var showThemeSheet by rememberSaveable { mutableStateOf(false) }
+    var settingsSheet by rememberSaveable { mutableStateOf<SettingsSheet?>(null) }
     val layoutDirection = LocalLayoutDirection.current
     val listPadding = PaddingValues(
         start = contentPadding.calculateStartPadding(layoutDirection) + 16.dp,
@@ -262,10 +271,10 @@ internal fun ProfileScreenContent(
             }
             item(key = "profile_settings") {
                 ProfileSettingsSection(
-                    themeMode = uiState.themeMode,
+                    uiState = uiState,
                     appVersionName = appVersionName,
-                    hideBalanceOnLaunch = uiState.hideBalanceOnLaunch,
-                    onThemeClick = { showThemeSheet = true },
+                    onThemeClick = { settingsSheet = SettingsSheet.THEME },
+                    onQuickAddClick = { settingsSheet = SettingsSheet.QUICK_ADD },
                     onAboutClick = onOpenAbout,
                     onToggleHideBalanceOnLaunch = onToggleHideBalanceOnLaunch,
                 )
@@ -280,12 +289,20 @@ internal fun ProfileScreenContent(
         )
     }
 
-    if (showThemeSheet) {
-        ThemePickerSheet(
+    when (settingsSheet) {
+        SettingsSheet.THEME -> ThemePickerSheet(
             selectedMode = uiState.themeMode,
             onThemeSelected = onThemeSelected,
-            onDismiss = { showThemeSheet = false },
+            onDismiss = { settingsSheet = null },
         )
+        SettingsSheet.QUICK_ADD -> QuickAddSettingsSheet(
+            selectedMode = uiState.quickAddDefaultMode,
+            longPressVoice = uiState.quickAddLongPressVoice,
+            onModeSelected = onQuickAddModeSelected,
+            onLongPressVoiceChange = onQuickAddLongPressVoiceChange,
+            onDismiss = { settingsSheet = null },
+        )
+        null -> Unit
     }
 }
 
@@ -363,13 +380,13 @@ private fun ProfileFinanceSection(
     }
 }
 
-/** Показывает тему, настройку скрытия баланса при запуске и версию приложения. */
+/** Показывает тему, поведение кнопки добавления, видимость баланса при запуске и версию. */
 @Composable
 private fun ProfileSettingsSection(
-    themeMode: AppThemeMode,
+    uiState: ProfileUiState,
     appVersionName: String,
-    hideBalanceOnLaunch: Boolean,
     onThemeClick: () -> Unit,
+    onQuickAddClick: () -> Unit,
     onAboutClick: () -> Unit,
     onToggleHideBalanceOnLaunch: (Boolean) -> Unit,
 ) {
@@ -380,15 +397,28 @@ private fun ProfileSettingsSection(
     ) {
         ProfileItemCard(
             title = stringResource(R.string.profile_theme_title),
-            subtitle = stringResource(themeMode.titleRes),
+            subtitle = stringResource(uiState.themeMode.titleRes),
             iconRes = AppIcons.Palette,
             onClick = onThemeClick,
             iconTint = colors.onSurfaceVariant,
             iconBackgroundColor = colors.surfaceVariant,
             showDivider = true,
         )
+        ProfileItemCard(
+            title = stringResource(R.string.profile_quick_add_title),
+            subtitle = quickAddSubtitle(uiState.quickAddDefaultMode, uiState.quickAddLongPressVoice),
+            iconRes = if (uiState.quickAddDefaultMode == QuickAddDefaultMode.VOICE) {
+                AppIcons.Mic
+            } else {
+                AppIcons.Add
+            },
+            onClick = onQuickAddClick,
+            iconTint = MaterialTheme.appColors.onBrand,
+            iconBackgroundColor = MaterialTheme.appColors.brand,
+            showDivider = true,
+        )
         HideBalanceOnLaunchRow(
-            checked = hideBalanceOnLaunch,
+            checked = uiState.hideBalanceOnLaunch,
             onCheckedChange = onToggleHideBalanceOnLaunch,
         )
         HorizontalDivider(
@@ -426,7 +456,7 @@ private fun ProfileSection(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(22.dp),
             color = colors.surface,
-            border = BorderStroke(1.dp, colors.outline),
+            border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.5f)),
         ) {
             Column(content = content)
         }
@@ -518,6 +548,8 @@ private fun ProfileScreenPreview() {
                 onOpenExport = {},
                 onOpenAbout = {},
                 onThemeSelected = {},
+                onQuickAddModeSelected = {},
+                onQuickAddLongPressVoiceChange = {},
                 onToggleHideBalanceOnLaunch = {},
                 isBalanceHidden = isDark,
             )

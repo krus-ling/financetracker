@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.example.financetracker.core.database.preferences.appPreferencesDataStore
 import com.example.financetracker.core.model.AppSettings
 import com.example.financetracker.core.model.AppThemeMode
+import com.example.financetracker.core.model.QuickAddDefaultMode
 import com.example.financetracker.core.model.repository.AppSettingsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -30,9 +31,14 @@ class AppSettingsRepositoryImpl(
                 val mode = prefs[KEY_THEME_MODE]
                     ?.let { name -> AppThemeMode.entries.firstOrNull { it.name == name } }
                     ?: AppThemeMode.SYSTEM
+                val quickAddMode = prefs[KEY_QUICK_ADD_DEFAULT_MODE]
+                    ?.let { name -> QuickAddDefaultMode.entries.firstOrNull { it.name == name } }
+                    ?: QuickAddDefaultMode.MANUAL
                 AppSettings(
                     themeMode = mode,
-                    hideBalanceOnLaunch = prefs[KEY_HIDE_BALANCE_ON_LAUNCH] ?: false
+                    hideBalanceOnLaunch = prefs[KEY_HIDE_BALANCE_ON_LAUNCH] ?: false,
+                    quickAddDefaultMode = quickAddMode,
+                    quickAddLongPressVoice = prefs[KEY_QUICK_ADD_LONG_PRESS_VOICE] ?: true,
                 )
             }
 
@@ -48,8 +54,22 @@ class AppSettingsRepositoryImpl(
         }
     }
 
+    override suspend fun setQuickAddDefaultMode(mode: QuickAddDefaultMode) {
+        context.appPreferencesDataStore.edit { prefs ->
+            prefs[KEY_QUICK_ADD_DEFAULT_MODE] = mode.name
+        }
+    }
+
+    override suspend fun setQuickAddLongPressVoice(enabled: Boolean) {
+        context.appPreferencesDataStore.edit { prefs ->
+            prefs[KEY_QUICK_ADD_LONG_PRESS_VOICE] = enabled
+        }
+    }
+
     private companion object {
         val KEY_THEME_MODE = stringPreferencesKey("app_theme_mode")
         val KEY_HIDE_BALANCE_ON_LAUNCH = booleanPreferencesKey("hide_balance_on_launch")
+        val KEY_QUICK_ADD_DEFAULT_MODE = stringPreferencesKey("quick_add_default_mode")
+        val KEY_QUICK_ADD_LONG_PRESS_VOICE = booleanPreferencesKey("quick_add_long_press_voice")
     }
 }

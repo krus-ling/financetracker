@@ -55,7 +55,7 @@ internal fun ProfileHeroCard(
     Surface(
         modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
         shape = RoundedCornerShape(22.dp),
-        border = BorderStroke(1.dp, colors.outline),
+        border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.5f)),
         color = colors.surface,
     ) {
         Row(

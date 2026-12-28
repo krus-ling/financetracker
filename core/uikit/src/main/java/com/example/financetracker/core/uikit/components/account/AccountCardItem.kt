@@ -71,7 +71,7 @@ fun AccountCardItem(
         border = if (isSelected) {
             BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
         } else {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
         }
     ) {
         Column(

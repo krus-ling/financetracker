@@ -18,13 +18,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -38,6 +41,7 @@ import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.model.QuickAddDefaultMode
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.account.AccountIcon
 import com.example.financetracker.core.uikit.components.account.AccountStyleRegistry
@@ -73,6 +77,7 @@ import com.example.financetracker.feature.home.presentation.sheets.transaction.v
  * @param onDismiss Закрытие шторки.
  * @param onAddNewAccount Переход к созданию нового счёта при нажатии на карточку «+».
  * @param initialType Начальный тип операции при открытии шторки.
+ * @param initialLaunchMode Режим нового ввода. Восстановление черновика не запускает диктовку повторно.
  * @param initialAccountId Предвыбранный счёт (например, при открытии с детального экрана счёта).
  * @param onAddClick Колбэк сохранения новой операции с валидированными полями.
  * @param onLearnFromFastInput Обратная связь обучения после сохранения операции, заполненной через быстрый ввод.
@@ -111,6 +116,7 @@ fun QuickAddTransactionSheet(
     onParseFastInput: (suspend (text: String, defaultAccountId: String?) -> ParsedTransactionDraft)? = null,
     recentFastInputPhrases: List<String> = emptyList(),
     onClearFastInputHistory: () -> Unit = {},
+    initialLaunchMode: QuickAddDefaultMode = QuickAddDefaultMode.MANUAL,
 ) {
     QuickAddTransactionContent(
         categories = categories,
@@ -118,6 +124,7 @@ fun QuickAddTransactionSheet(
         onDismiss = onDismiss,
         onAddNewAccount = onAddNewAccount,
         initialType = initialType,
+        initialLaunchMode = initialLaunchMode,
         initialAccountId = initialAccountId,
         preferredAccountSlot = preferredAccountSlot,
         restoredDraft = restoredDraft,
@@ -168,7 +175,7 @@ private fun QuickAddTransactionContent(
     initialAmountText: String = "",
     initialNote: String = "",
     initialSubmitted: Boolean = false,
-    initialFastInputExpanded: Boolean = false,
+    initialLaunchMode: QuickAddDefaultMode = QuickAddDefaultMode.MANUAL,
     initialSelectedCategoryId: String? = null,
 ) {
 
@@ -182,7 +189,7 @@ private fun QuickAddTransactionContent(
         initialAmountText = initialAmountText,
         initialNote = initialNote,
         initialSubmitted = initialSubmitted,
-        initialFastInputExpanded = initialFastInputExpanded,
+        initialFastInputExpanded = initialLaunchMode != QuickAddDefaultMode.MANUAL,
         initialSelectedCategoryId = initialSelectedCategoryId,
         onAddClick = onAddClick,
         onLearnFromFastInput = onLearnFromFastInput
@@ -199,6 +206,13 @@ private fun QuickAddTransactionContent(
         onParseFastInput = onParseFastInput,
         onFinalResult = { spokenText -> state.fastInputText = spokenText }
     )
+
+    val fastInputFocusRequester = remember { FocusRequester() }
+    var sheetOpened by remember { mutableStateOf(false) }
+    // Черновик содержит состояние панели. При повороте сохраняем факт обработки запуска.
+    var pendingLaunch by rememberSaveable {
+        mutableStateOf(initialLaunchMode.takeIf { restoredDraft == null && it != QuickAddDefaultMode.MANUAL })
+    }
 
     val chipAlpha by animateFloatAsState(
         targetValue = if (state.isFastInputExpanded) 0f else 1f,
@@ -237,6 +251,7 @@ private fun QuickAddTransactionContent(
         onPrimaryClick = { state.submit() },
         onDismiss = onDismiss,
         onSheetOpened = {
+            sheetOpened = true
             if (!state.isFastInputExpanded) {
                 state.amountFocusRequester.requestFocus()
             }
@@ -261,6 +276,18 @@ private fun QuickAddTransactionContent(
         isBottomKeyboardVisible = showCalculator,
     ) { clearFocus ->
 
+        LaunchedEffect(sheetOpened) {
+            if (!sheetOpened) return@LaunchedEffect
+            val mode = pendingLaunch ?: return@LaunchedEffect
+            pendingLaunch = null
+            if (!state.isFastInputExpanded || voiceState.isActive) return@LaunchedEffect
+            when (mode) {
+                QuickAddDefaultMode.FAST_TEXT -> fastInputFocusRequester.requestFocus()
+                QuickAddDefaultMode.VOICE -> voiceState.start(clearFocus)
+                QuickAddDefaultMode.MANUAL -> Unit
+            }
+        }
+
         // последний активный BackHandler перехватывает событие первым
         BackHandler(enabled = state.isFastInputExpanded) {
             clearFocus()
@@ -275,6 +302,11 @@ private fun QuickAddTransactionContent(
         Column(
             modifier = Modifier.fillMaxWidth()
         ) {
+            TransactionTypeSelector(
+                selectedType = state.selectedType,
+                onTypeSelected = { state.selectedType = it }
+            )
+
             FastInputSection(
                 isExpanded = state.isFastInputExpanded,
                 onExpandedChange = { expanded ->
@@ -287,15 +319,11 @@ private fun QuickAddTransactionContent(
                 categories = categories,
                 defaultAccountId = state.effectiveDefaultAccountId,
                 onDraftParsed = state::applyFastInputDraft,
-                bottomSpacing = 12.dp,
+                topSpacing = 12.dp,
+                inputFocusRequester = fastInputFocusRequester,
                 onParseFastInput = onParseFastInput,
                 recentPhrases = recentFastInputPhrases,
                 onClearHistory = onClearFastInputHistory,
-            )
-
-            TransactionTypeSelector(
-                selectedType = state.selectedType,
-                onTypeSelected = { state.selectedType = it }
             )
         }
 
@@ -566,7 +594,7 @@ private fun QuickAddFastInputExpandedPreview() {
             initialType = TransactionType.EXPENSE,
             initialAmountText = "450",
             initialNote = "Капучино",
-            initialFastInputExpanded = true,
+            initialLaunchMode = QuickAddDefaultMode.FAST_TEXT,
             initialSelectedCategoryId = "cat2",
             onDismiss = {},
             onAddClick = { _, _, _, _, _, _, _, _ -> },
@@ -645,7 +673,7 @@ private fun QuickAddFastInputErrorsDarkPreview() {
             initialType = TransactionType.EXPENSE,
             initialAmountText = "0",
             initialSubmitted = true,
-            initialFastInputExpanded = true,
+            initialLaunchMode = QuickAddDefaultMode.FAST_TEXT,
             onDismiss = {},
             onAddClick = { _, _, _, _, _, _, _, _ -> },
             onAddNewAccount = { _, _ -> }

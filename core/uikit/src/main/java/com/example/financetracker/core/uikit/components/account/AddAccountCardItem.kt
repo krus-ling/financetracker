@@ -41,7 +41,7 @@ fun AddAccountCardItem(
     title: String = "Добавить счёт",
     @DrawableRes accountIconRes: Int = AppIcons.Add,
     containerColor: Color = MaterialTheme.colorScheme.surface,
-    border: BorderStroke? = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
+    border: BorderStroke? = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
     onClick: () -> Unit
 ) {
     Card(

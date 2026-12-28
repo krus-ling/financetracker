@@ -7,10 +7,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -18,13 +18,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.TransactionType
+import com.example.financetracker.core.uikit.R
 import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.text.AmountText
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
@@ -42,6 +46,7 @@ fun AccountBalanceCard(
     title: String,
     balance: Money,
     modifier: Modifier = Modifier,
+    periodBadge: String? = null,
     trailingContent: (@Composable () -> Unit)? = null,
     isHidden: Boolean = false,
     subtitle: String? = null,
@@ -51,10 +56,19 @@ fun AccountBalanceCard(
     expenseAmount: Money? = null,
 ) {
     val colors = MaterialTheme.appColors
-    
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val cardShape = RoundedCornerShape(24.dp)
+
     Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 12.dp,
+                shape = cardShape,
+                ambientColor = colors.brand.copy(alpha = if (isDark) 0.45f else 0.30f),
+                spotColor = colors.brand.copy(alpha = if (isDark) 0.50f else 0.36f),
+            ),
+        shape = cardShape,
         colors = CardDefaults.cardColors(
             containerColor = colors.brand,
             contentColor = colors.onBrand
@@ -63,26 +77,48 @@ fun AccountBalanceCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .padding(horizontal = 20.dp, vertical = 18.dp)
         ) {
-            // Верхняя строка: заголовок и действие/статус
+            // Верхняя строка: заголовок, пилюля периода и действие/статус
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = title,
-                    color = colors.onBrand.copy(alpha = 0.8f),
-                    style = MaterialTheme.typography.titleMedium,
+                Row(
                     modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = title,
+                        color = colors.onBrand.copy(alpha = 0.86f),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f, fill = false),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (!periodBadge.isNullOrBlank()) {
+                        Surface(
+                            shape = CircleShape,
+                            color = colors.onBrand.copy(alpha = 0.14f),
+                        ) {
+                            Text(
+                                text = periodBadge,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.onBrand,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                            )
+                        }
+                    }
+                }
                 trailingContent?.invoke()
             }
 
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(6.dp))
 
             // Основная сумма
             AmountText(
@@ -98,70 +134,76 @@ fun AccountBalanceCard(
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = subtitle,
-                    color = colors.onBrand.copy(alpha = 0.7f),
+                    color = colors.onBrand.copy(alpha = 0.72f),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
 
-            // Разделитель и доходы/расходы за месяц
+            // Плитки доходов и расходов за месяц
             val showStats = incomeAmount != null || expenseAmount != null
             if (showStats) {
-                Spacer(Modifier.height(10.dp))
-                HorizontalDivider(
-                    color = colors.onBrand.copy(alpha = 0.2f),
-                    thickness = 1.dp
-                )
-                Spacer(Modifier.height(10.dp))
-
+                Spacer(Modifier.height(14.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Доходы за месяц
                     if (incomeAmount != null) {
-                        Column(
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = incomeTitle ?: "Доходы",
-                                color = colors.onBrand.copy(alpha = 0.7f),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            AmountText(
-                                amount = incomeAmount,
-                                type = TransactionType.INCOME,
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = colors.onBrand,
-                                isHidden = isHidden
-                            )
-                        }
-                    }
-
-                    // Расходы за месяц
-                    if (expenseAmount != null) {
-                        Column(
+                        BalanceStatTile(
+                            title = incomeTitle ?: stringResource(R.string.account_summary_income),
+                            amount = incomeAmount,
+                            type = TransactionType.INCOME,
+                            isHidden = isHidden,
                             modifier = Modifier.weight(1f),
-                            horizontalAlignment = Alignment.Start
-                        ) {
-                            Text(
-                                text = expenseTitle ?: "Расходы",
-                                color = colors.onBrand.copy(alpha = 0.7f),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            AmountText(
-                                amount = expenseAmount,
-                                type = TransactionType.EXPENSE,
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = colors.onBrand,
-                                isHidden = isHidden
-                            )
-                        }
+                        )
+                    }
+                    if (expenseAmount != null) {
+                        BalanceStatTile(
+                            title = expenseTitle ?: stringResource(R.string.account_summary_expense),
+                            amount = expenseAmount,
+                            type = TransactionType.EXPENSE,
+                            isHidden = isHidden,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun BalanceStatTile(
+    title: String,
+    amount: Money,
+    type: TransactionType,
+    isHidden: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.appColors
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = colors.onBrand.copy(alpha = 0.12f),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = title,
+                color = colors.onBrand.copy(alpha = 0.80f),
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            AmountText(
+                amount = amount,
+                type = type,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = colors.onBrand,
+                isHidden = isHidden,
+            )
         }
     }
 }
@@ -173,18 +215,16 @@ private fun AccountBalanceCardHomePreview() {
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.padding(16.dp)) {
             AccountBalanceCard(
                 title = "Общий баланс",
+                periodBadge = "Декабрь",
                 balance = Money(440_293_00L),
-                subtitle = "Валютные счета пересчитаны по демо-курсу",
                 trailingContent = {
                     Icon(
                         painter = painterResource(AppIcons.Eye),
                         contentDescription = "Скрыть баланс",
-                        tint = MaterialTheme.appColors.onBrand.copy(alpha = 0.8f)
+                        tint = MaterialTheme.appColors.onBrand
                     )
                 },
-                incomeTitle = "Доходы за май",
                 incomeAmount = Money(76_625_00L),
-                expenseTitle = "Расходы за май",
                 expenseAmount = Money(69_830_00L)
             )
         }
@@ -241,19 +281,40 @@ private fun AccountBalanceCardHomeDarkPreview() {
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.padding(16.dp)) {
             AccountBalanceCard(
                 title = "Общий баланс",
+                periodBadge = "Декабрь",
                 balance = Money(440_293_00L),
-                subtitle = "Валютные счета пересчитаны по демо-курсу",
                 trailingContent = {
                     Icon(
                         painter = painterResource(AppIcons.Eye),
                         contentDescription = "Скрыть баланс",
-                        tint = MaterialTheme.appColors.onBrand.copy(alpha = 0.8f)
+                        tint = MaterialTheme.appColors.onBrand
                     )
                 },
-                incomeTitle = "Доходы за май",
                 incomeAmount = Money(76_625_00L),
-                expenseTitle = "Расходы за май",
                 expenseAmount = Money(69_830_00L)
+            )
+        }
+    }
+}
+
+@Preview(name = "5. Главный экран — крупный шрифт", widthDp = 360, fontScale = 1.3f, showBackground = true)
+@Composable
+private fun AccountBalanceCardHomeLargeFontPreview() {
+    FinancetrackerTheme(darkTheme = false) {
+        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.padding(16.dp)) {
+            AccountBalanceCard(
+                title = "Общий баланс",
+                periodBadge = "Декабрь",
+                balance = Money(5_359_805_00L),
+                trailingContent = {
+                    Icon(
+                        painter = painterResource(AppIcons.Eye),
+                        contentDescription = "Скрыть баланс",
+                        tint = MaterialTheme.appColors.onBrand
+                    )
+                },
+                incomeAmount = Money(142_000_00L),
+                expenseAmount = Money(54_320_00L)
             )
         }
     }

@@ -151,19 +151,20 @@ class MonthlyLimitsViewModelTest {
                 awaitItem()
                 awaitItem()
 
-                suspend fun checkCounters(spent: Long, warning: Int, reached: Int, exceeded: Int) {
+                suspend fun checkCounters(spent: Long, normal: Int, warning: Int, reached: Int, exceeded: Int) {
                     transactions.setTransactions(listOf(expense("1", "food", Money(spent))))
                     val state = awaitItem()
+                    assertEquals("normal at $spent", normal, state.normalCount)
                     assertEquals("warning at $spent", warning, state.warningCount)
                     assertEquals("reached at $spent", reached, state.reachedCount)
                     assertEquals("exceeded at $spent", exceeded, state.exceededCount)
                 }
 
-                checkCounters(7_999, warning = 0, reached = 0, exceeded = 0)
-                checkCounters(8_000, warning = 1, reached = 0, exceeded = 0)
-                checkCounters(9_999, warning = 1, reached = 0, exceeded = 0)
-                checkCounters(10_000, warning = 0, reached = 1, exceeded = 0)
-                checkCounters(10_001, warning = 0, reached = 0, exceeded = 1)
+                checkCounters(7_999, normal = 1, warning = 0, reached = 0, exceeded = 0)
+                checkCounters(8_000, normal = 0, warning = 1, reached = 0, exceeded = 0)
+                checkCounters(9_999, normal = 0, warning = 1, reached = 0, exceeded = 0)
+                checkCounters(10_000, normal = 0, warning = 0, reached = 1, exceeded = 0)
+                checkCounters(10_001, normal = 0, warning = 0, reached = 0, exceeded = 1)
             }
         }
 

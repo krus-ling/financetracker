@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.components.indicator.AppBudgetProgressBar
@@ -43,6 +44,7 @@ internal fun MonthlyLimitProgress(
     modifier: Modifier = Modifier,
     showRemaining: Boolean = false,
     isBalanceHidden: Boolean = false,
+    barHeight: Dp = 6.dp,
     headerContent: @Composable () -> Unit,
 ) {
     val ratio = if (limit.isPositive) {
@@ -75,7 +77,8 @@ internal fun MonthlyLimitProgress(
 
         AppBudgetProgressBar(
             progress = ratio,
-            fillColor = color
+            fillColor = color,
+            height = barHeight,
         )
 
         if (showRemaining) {

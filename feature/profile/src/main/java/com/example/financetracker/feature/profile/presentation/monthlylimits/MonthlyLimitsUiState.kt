@@ -54,4 +54,8 @@ data class MonthlyLimitsUiState(
     val warningCount: Int = 0,
     val error: UiError? = null,
     val isLimitUpdateFailed: Boolean = false,
-)
+) {
+    /** Количество категорий с лимитом, укладывающихся в норму (ниже порога предупреждения). */
+    val normalCount: Int
+        get() = (withLimit.size - exceededCount - reachedCount - warningCount).coerceAtLeast(0)
+}

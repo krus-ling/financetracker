@@ -63,7 +63,7 @@ internal fun AccountsListCard(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(22.dp),
             color = colors.surface,
-            border = BorderStroke(1.dp, colors.outline),
+            border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.5f)),
         ) {
             Column {
                 accounts.forEachIndexed { index, account ->
@@ -176,7 +176,7 @@ internal fun DeletedAccountsCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         color = colors.surface,
-        border = BorderStroke(1.dp, colors.outline),
+        border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.5f)),
     ) {
         ProfileItemCard(
             title = stringResource(R.string.accounts_deleted_title),

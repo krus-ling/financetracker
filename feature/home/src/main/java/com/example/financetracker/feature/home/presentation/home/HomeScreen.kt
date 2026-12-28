@@ -3,6 +3,7 @@ package com.example.financetracker.feature.home.presentation.home
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -25,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -79,6 +81,7 @@ import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.account.AccountBalanceCard
 import com.example.financetracker.core.uikit.components.account.AddAccountCardItem
+import com.example.financetracker.core.uikit.components.icon.AppIconSize
 import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.transaction.TransactionListRow
 import com.example.financetracker.core.uikit.components.transaction.TransactionTrailingMode
@@ -105,6 +108,7 @@ import com.example.financetracker.feature.home.presentation.sheets.history.Histo
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.androidx.compose.koinViewModel
+import java.util.Locale
 
 /** Горизонтальный отступ контента от краёв экрана */
 private val HomeScreenHorizontalPadding = 20.dp
@@ -366,8 +370,12 @@ fun HomeScreenContent(
 
                     // Общий баланс
                     item {
+                        val periodBadge = uiState.currentMonthName
+                            .takeIf { it.isNotBlank() }
+                            ?.replaceFirstChar { it.titlecase(Locale.forLanguageTag("ru")) }
                         AccountBalanceCard(
-                            title = "Общий баланс",
+                            title = stringResource(R.string.home_total_balance_title),
+                            periodBadge = periodBadge,
                             balance = uiState.totalBalance,
                             isHidden = uiState.isBalanceHidden,
                             modifier = Modifier
@@ -376,25 +384,30 @@ fun HomeScreenContent(
                             trailingContent = {
                                 IconButton(
                                     onClick = onToggleBalanceVisibility,
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .background(
+                                            MaterialTheme.appColors.onBrand.copy(alpha = 0.14f),
+                                            CircleShape,
+                                        )
                                 ) {
                                     Icon(
                                         painter = painterResource(
                                             if (uiState.isBalanceHidden) AppIcons.EyeOff else AppIcons.Eye
                                         ),
-                                        contentDescription = if (uiState.isBalanceHidden) {
-                                            "Показать баланс"
-                                        } else {
-                                            "Скрыть баланс"
-                                        },
-                                        tint = MaterialTheme.appColors.onBrand.copy(alpha = 0.8f)
+                                        contentDescription = stringResource(
+                                            if (uiState.isBalanceHidden) {
+                                                R.string.home_show_balance_cd
+                                            } else {
+                                                R.string.home_hide_balance_cd
+                                            }
+                                        ),
+                                        modifier = Modifier.size(AppIconSize.CardAction),
+                                        tint = MaterialTheme.appColors.onBrand
                                     )
                                 }
                             },
-                            incomeTitle = "Доходы за ${uiState.currentMonthName.ifEmpty { "месяц" }}",
                             incomeAmount = uiState.monthlyIncome,
-                            expenseTitle = "Расходы за ${uiState.currentMonthName.ifEmpty { "месяц" }}",
-
                             expenseAmount = uiState.monthlyExpense
                         )
                     }

@@ -6,6 +6,7 @@ import com.example.financetracker.core.model.AppThemeMode
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.model.QuickAddDefaultMode
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.feature.profile.testing.FakeAccountRepository
@@ -137,6 +138,41 @@ class ProfileViewModelTest {
             val updated = expectMostRecentItem()
             assertEquals(AppThemeMode.DARK, updated.themeMode)
             assertTrue(updated.hideBalanceOnLaunch)
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /**
+     * Проверяет обновление настроек быстрого добавления и сохранение выбора удержания
+     * при переключении короткого нажатия на голосовой ввод и обратно.
+     */
+    @Test
+    fun setQuickAddSettings_updatesUiStateAndPreservesLongPressVoice() = runTest(mainDispatcherRule.testDispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.uiState.test {
+            awaitItem()
+            advanceUntilIdle()
+
+            val initial = expectMostRecentItem()
+            assertEquals(QuickAddDefaultMode.MANUAL, initial.quickAddDefaultMode)
+            assertTrue(initial.quickAddLongPressVoice)
+
+            viewModel.setQuickAddDefaultMode(QuickAddDefaultMode.VOICE)
+            advanceUntilIdle()
+
+            val voiceState = expectMostRecentItem()
+            assertEquals(QuickAddDefaultMode.VOICE, voiceState.quickAddDefaultMode)
+            assertTrue(voiceState.quickAddLongPressVoice)
+
+            viewModel.setQuickAddLongPressVoice(false)
+            viewModel.setQuickAddDefaultMode(QuickAddDefaultMode.FAST_TEXT)
+            advanceUntilIdle()
+
+            val textState = expectMostRecentItem()
+            assertEquals(QuickAddDefaultMode.FAST_TEXT, textState.quickAddDefaultMode)
+            assertFalse(textState.quickAddLongPressVoice)
 
             cancelAndIgnoreRemainingEvents()
         }
