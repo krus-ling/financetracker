@@ -30,7 +30,7 @@ import java.util.Locale
 
 private val TransactionTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 private val TransactionShortDateFormatter: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("d MMM", Locale("ru"))
+    DateTimeFormatter.ofPattern("d MMM", Locale.forLanguageTag("ru"))
 
 /**
  * Режим подписи справа под суммой в [TransactionListRow].

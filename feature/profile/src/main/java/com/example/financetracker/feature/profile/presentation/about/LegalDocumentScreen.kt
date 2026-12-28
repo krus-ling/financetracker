@@ -25,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -35,6 +36,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.financetracker.core.uikit.components.scroll.BottomEdgeFade
+import com.example.financetracker.core.uikit.components.scroll.rememberBottomEdgeFadeAlpha
 import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBar
 import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeight
 import com.example.financetracker.core.uikit.components.topbar.rememberTopBarCollapseFraction
@@ -97,6 +100,7 @@ fun LegalDocumentScreen(
     val colors = MaterialTheme.colorScheme
     val listState = rememberLazyListState()
     val collapseFraction = rememberTopBarCollapseFraction(listState)
+    val bottomFadeAlpha = rememberBottomEdgeFadeAlpha(listState)
     val layoutDirection = LocalLayoutDirection.current
 
     val titleRes = when (documentType) {
@@ -146,6 +150,12 @@ fun LegalDocumentScreen(
                     LegalSectionCard(section = section)
                 }
             }
+
+            BottomEdgeFade(
+                alpha = { bottomFadeAlpha.value },
+                height = 64.dp + innerPadding.calculateBottomPadding(),
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
 
             CollapsibleTopBar(
                 title = stringResource(titleRes),

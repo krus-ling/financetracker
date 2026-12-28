@@ -96,9 +96,8 @@
 
 ### 8. `state/` и `topbar/` — Пустые состояния и верхние панели
 - **`AppEmptyStateCard.kt`** (`state/`): универсальная карточка пустого состояния поверх `AppCircleIcon` (настраиваемый `iconSize`, опциональная обводка `showBorder` и опциональная кнопка действия `AppSecondaryButton`).
-- **`CollapsibleTopBar.kt`**, **`CollapsibleTopBarState.kt`**, **`CollapsibleTopBarScrollConnection.kt`** (`topbar/`): верхняя панель в стиле Samsung One UI с дефёррингом анимации в Layout/Draw-фазы (`Modifier.layout`, `Modifier.graphicsLayer`, `Modifier.drawBehind`) и неблокирующей пружиной прокрутки. Поддерживает:
-  - 3-состоящий режим со `state` и `maxExpansionHeight` (компактная → раскрытая → плавающая кнопка «Назад», используется на `MonthlyLimitsScreen`);
-  - компактную перегрузку без большого раскрытого заголовка (компактная → плавающие круглые кнопки, используется на `CategoryAnalyticsScreen`);
+- **`CollapsibleTopBar.kt`** (`topbar/`): верхняя панель с плавным переходом в плавающие круглые кнопки при скролле в Draw-фазе (`Modifier.drawBehind`). Поддерживает:
+  - компактную верхнюю панель с автоскладыванием заголовка при скролле;
   - опциональный слот правых действий `actions` с плавающей круглой/капсульной подложкой (`drawRoundRect`);
   - общий хелпер `rememberTopBarCollapseFraction(listState)` и константу `CompactTopBarCollapseDistance = 18.dp`.
 
@@ -107,3 +106,25 @@
 ### 9. `voice/` — Минималистичный голосовой ввод
 - **`VoiceInputModels.kt`**: иммутабельные модели `VoiceInputUiState`, `VoiceParsedChip` и `VoiceChipKind` без привязки к Android-сервисам.
 - **`VoiceInputOverlay.kt`**, **`VoiceControlPill.kt`**, **`VoiceTranscriptBubble.kt`**: парящая панель голосового ввода с градиентным затемнением фона (тап отменяет запись), 11-полосным симметричным `Canvas`-эквалайзером и двойным ореолом микрофона в Draw-фазе, всплывающим облачком расшифровки (подсветка последнего слова, курсор в `drawBehind`, многострочный `FlowRow` живых чипов) и спокойным состоянием отсутствия доступа к микрофону.
+
+---
+
+### 10. `scroll/` — Градиенты у краёв списка
+
+[`ScrollEdgeFade.kt`](../core/uikit/src/main/java/com/example/financetracker/core/uikit/components/scroll/ScrollEdgeFade.kt) содержит два зеркальных градиента на основе `MaterialTheme.colorScheme.background`. Размещайте их в `Box` поверх `LazyColumn` с обычным направлением прокрутки, под кнопками и панелями. Градиенты не перехватывают касания.
+
+- `TopEdgeFade` и `BottomEdgeFade` принимают высоту слоя `height` и лямбду `alpha`. Непрозрачность цвета меняется от края к центру по ступеням 1 → 0,96 → 0,72 → 0,25 → 0.
+- `rememberTopEdgeFadeAlpha` усиливает верхний градиент с начала прокрутки. `rememberBottomEdgeFadeAlpha` ослабляет нижний при приближении к концу с учётом нижнего `contentPadding`. Если весь список помещается на экране, оба слоя прозрачны.
+- `fadeDistance` задаёт расстояние прокрутки для перехода, по умолчанию `32.dp`. Читайте `State.value` внутри переданной лямбды, чтобы при прокрутке обновлялась только Draw-фаза (`drawBehind`) градиента.
+
+```kotlin
+val listState = rememberLazyListState()
+val top = rememberTopEdgeFadeAlpha(listState)
+val bottom = rememberBottomEdgeFadeAlpha(listState)
+
+Box(Modifier.fillMaxSize()) {
+    LazyColumn(state = listState) { /* элементы списка */ }
+    TopEdgeFade({ top.value }, 64.dp, Modifier.align(Alignment.TopCenter))
+    BottomEdgeFade({ bottom.value }, 64.dp, Modifier.align(Alignment.BottomCenter))
+}
+```

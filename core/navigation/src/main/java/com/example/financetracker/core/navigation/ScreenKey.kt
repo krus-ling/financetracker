@@ -21,10 +21,6 @@ sealed interface ScreenKey : NavKey {
     @Serializable
     data object Categories : ScreenKey
 
-    /** Экран настройки и управления месячными лимитами бюджета. */
-    @Serializable
-    data object MonthlyLimits : ScreenKey
-
     /** Корзина удалённых счетов и транзакций. */
     @Serializable
     data object Trash : ScreenKey

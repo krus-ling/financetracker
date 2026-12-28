@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -91,6 +93,7 @@ fun ProfileScreen(
     onOpenAccounts: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(),
+    listState: LazyListState = rememberLazyListState(),
     isBalanceHidden: Boolean = false,
     viewModel: ProfileViewModel = koinViewModel(),
     exportViewModel: DataExportViewModel = koinViewModel(),
@@ -155,6 +158,7 @@ fun ProfileScreen(
         snackbarHostState = snackbarHostState,
         modifier = modifier,
         contentPadding = contentPadding,
+        listState = listState,
         isBalanceHidden = isBalanceHidden,
     )
 
@@ -194,6 +198,7 @@ internal fun ProfileScreenContent(
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     contentPadding: PaddingValues = PaddingValues(),
+    listState: LazyListState = rememberLazyListState(),
     isBalanceHidden: Boolean = false,
 ) {
     var showThemeSheet by rememberSaveable { mutableStateOf(false) }
@@ -208,6 +213,7 @@ internal fun ProfileScreenContent(
         modifier = modifier.fillMaxSize(),
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = listPadding,
         ) {

@@ -4,12 +4,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,9 +29,6 @@ import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.components.category.EditCategoryLimitSheet
-import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBar
-import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeight
-import com.example.financetracker.core.uikit.components.topbar.rememberTopBarCollapseFraction
 import com.example.financetracker.core.uikit.error.toMessage
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.profile.R
@@ -44,15 +42,17 @@ import java.time.YearMonth
  * Получает актуальное состояние из [MonthlyLimitsViewModel]
  * и передаёт пользовательские действия для обработки во ViewModel.
  *
- * @param onBack Возвращает на предыдущий экран.
  * @param modifier Модификатор корневого контейнера экрана.
- * @param viewModel Источник состояния и обработчик изменения лимитов.
+ * @param contentPadding Отступы от системных панелей и нижней навигации.
+ * @param listState Состояние прокрутки списка лимитов.
  * @param isBalanceHidden Признак скрытия денежных сумм на экране.
+ * @param viewModel Источник состояния и обработчик изменения лимитов.
  */
 @Composable
 fun MonthlyLimitsScreen(
-    onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
+    listState: LazyListState = rememberLazyListState(),
     isBalanceHidden: Boolean = false,
     viewModel: MonthlyLimitsViewModel = koinViewModel(),
 ) {
@@ -60,8 +60,9 @@ fun MonthlyLimitsScreen(
 
     MonthlyLimitsScreenContent(
         uiState = uiState,
-        onBack = onBack,
         modifier = modifier,
+        contentPadding = contentPadding,
+        listState = listState,
         onUpdateBudgetLimit = viewModel::updateBudgetLimit,
         onLimitUpdateErrorShown = viewModel::onLimitUpdateErrorShown,
         isBalanceHidden = isBalanceHidden,
@@ -76,25 +77,25 @@ fun MonthlyLimitsScreen(
  * сохраняя доступ к содержимому экрана.
  *
  * @param uiState Актуальное состояние экрана.
- * @param onBack Обработчик возврата на предыдущий экран.
  * @param onUpdateBudgetLimit Сохраняет новый лимит категории или удаляет его,
  * если передано значение null.
  * @param onLimitUpdateErrorShown Уведомляет об обработке ошибки изменения лимита.
  * @param modifier Модификатор корневого контейнера экрана.
+ * @param contentPadding Отступы от системных панелей и нижней навигации.
+ * @param listState Состояние прокрутки списка лимитов.
  * @param isBalanceHidden Признак скрытия денежных сумм на экране.
  */
 @Composable
 internal fun MonthlyLimitsScreenContent(
     uiState: MonthlyLimitsUiState,
-    onBack: () -> Unit,
     onUpdateBudgetLimit: (String, Money?) -> Unit,
     onLimitUpdateErrorShown: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
+    listState: LazyListState = rememberLazyListState(),
     isBalanceHidden: Boolean = false,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val listState = rememberLazyListState()
-    val collapseFractionState = rememberTopBarCollapseFraction(listState)
 
     var selectedCategoryId by rememberSaveable {
         mutableStateOf<String?>(null)
@@ -115,56 +116,46 @@ internal fun MonthlyLimitsScreenContent(
         }
     }
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState)
-        },
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
-            val error = uiState.error
+    Box(modifier = modifier.fillMaxSize()) {
+        val error = uiState.error
 
-            when {
-
-                uiState.isLoading -> Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator()
-                }
-
-                error != null -> Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(stringResource(error.toMessage()))
-                }
-
-                else -> MonthlyLimitsList(
-                    uiState = uiState,
-                    listState = listState,
-                    isBalanceHidden = isBalanceHidden,
-                    contentPadding = PaddingValues(top = CompactTopBarHeight),
-                    onCategoryClick = { categoryId ->
-                        selectedCategoryId = categoryId
-                    },
-                )
+        when {
+            uiState.isLoading -> Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(contentPadding),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator()
             }
 
-            CollapsibleTopBar(
-                title = stringResource(R.string.monthly_limits_title),
-                backContentDescription = stringResource(R.string.monthly_limits_back),
-                onBack = onBack,
-                collapseFraction = { collapseFractionState.value },
+            error != null -> Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(contentPadding)
+                    .padding(16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(stringResource(error.toMessage()))
+            }
+
+            else -> MonthlyLimitsList(
+                uiState = uiState,
+                listState = listState,
+                isBalanceHidden = isBalanceHidden,
+                contentPadding = contentPadding,
+                onCategoryClick = { categoryId ->
+                    selectedCategoryId = categoryId
+                },
             )
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = contentPadding.calculateBottomPadding() + 12.dp),
+        )
     }
 
     selectedEntry?.let { entry ->
@@ -232,12 +223,13 @@ private val sampleMonthlyLimitsUiState = MonthlyLimitsUiState(
 @Composable
 private fun MonthlyLimitsScreenLightPreview() {
     FinancetrackerTheme(darkTheme = false) {
-        MonthlyLimitsScreenContent(
-            uiState = sampleMonthlyLimitsUiState,
-            onBack = {},
-            onUpdateBudgetLimit = { _, _ -> },
-            onLimitUpdateErrorShown = {},
-        )
+        Surface(color = MaterialTheme.colorScheme.background) {
+            MonthlyLimitsScreenContent(
+                uiState = sampleMonthlyLimitsUiState,
+                onUpdateBudgetLimit = { _, _ -> },
+                onLimitUpdateErrorShown = {},
+            )
+        }
     }
 }
 
@@ -245,13 +237,14 @@ private fun MonthlyLimitsScreenLightPreview() {
 @Composable
 private fun MonthlyLimitsScreenDarkPreview() {
     FinancetrackerTheme(darkTheme = true) {
-        MonthlyLimitsScreenContent(
-            uiState = sampleMonthlyLimitsUiState,
-            isBalanceHidden = true,
-            onBack = {},
-            onUpdateBudgetLimit = { _, _ -> },
-            onLimitUpdateErrorShown = {},
-        )
+        Surface(color = MaterialTheme.colorScheme.background) {
+            MonthlyLimitsScreenContent(
+                uiState = sampleMonthlyLimitsUiState,
+                isBalanceHidden = true,
+                onUpdateBudgetLimit = { _, _ -> },
+                onLimitUpdateErrorShown = {},
+            )
+        }
     }
 }
 
@@ -259,16 +252,17 @@ private fun MonthlyLimitsScreenDarkPreview() {
 @Composable
 private fun MonthlyLimitsScreenEmptyDarkPreview() {
     FinancetrackerTheme(darkTheme = true) {
-        MonthlyLimitsScreenContent(
-            uiState = sampleMonthlyLimitsUiState.copy(
-                withLimit = emptyList(),
-                totalSpent = Money.ZERO,
-                totalLimit = Money.ZERO,
-                exceededCount = 0,
-            ),
-            onBack = {},
-            onUpdateBudgetLimit = { _, _ -> },
-            onLimitUpdateErrorShown = {},
-        )
+        Surface(color = MaterialTheme.colorScheme.background) {
+            MonthlyLimitsScreenContent(
+                uiState = sampleMonthlyLimitsUiState.copy(
+                    withLimit = emptyList(),
+                    totalSpent = Money.ZERO,
+                    totalLimit = Money.ZERO,
+                    exceededCount = 0,
+                ),
+                onUpdateBudgetLimit = { _, _ -> },
+                onLimitUpdateErrorShown = {},
+            )
+        }
     }
 }

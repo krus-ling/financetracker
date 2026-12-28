@@ -49,6 +49,8 @@ import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.icon.AppIcons
+import com.example.financetracker.core.uikit.components.scroll.BottomEdgeFade
+import com.example.financetracker.core.uikit.components.scroll.rememberBottomEdgeFadeAlpha
 import com.example.financetracker.core.uikit.components.selector.AppSegmentedControl
 import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBar
 import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeight
@@ -154,7 +156,7 @@ private fun TrashScreenContent(
     val accountsMap = remember(uiState.allAccounts) { uiState.allAccounts.associateBy { it.id } }
 
     val dateFormat = remember {
-        SimpleDateFormat("d MMMM yyyy, HH:mm", Locale("ru"))
+        SimpleDateFormat("d MMMM yyyy, HH:mm", Locale.forLanguageTag("ru"))
     }
 
     var selectedTab by rememberSaveable { mutableStateOf(initialTab) }
@@ -164,6 +166,7 @@ private fun TrashScreenContent(
     val transactionsListState = rememberLazyListState()
     val activeListState = if (selectedTab == TrashTab.ACCOUNTS) accountsListState else transactionsListState
     val collapseFraction = rememberTopBarCollapseFraction(activeListState)
+    val bottomFadeAlpha = rememberBottomEdgeFadeAlpha(activeListState)
     val layoutDirection = LocalLayoutDirection.current
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -329,6 +332,12 @@ private fun TrashScreenContent(
                     }
                 }
             }
+
+            BottomEdgeFade(
+                alpha = { bottomFadeAlpha.value },
+                height = 64.dp + innerPadding.calculateBottomPadding(),
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
 
             CollapsibleTopBar(
                 title = "Корзина",

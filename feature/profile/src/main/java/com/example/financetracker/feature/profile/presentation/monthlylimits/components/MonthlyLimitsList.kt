@@ -21,6 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Category
@@ -62,14 +65,26 @@ internal fun MonthlyLimitsList(
         contentPadding = PaddingValues(
             start = contentPadding.calculateStartPadding(layoutDirection) + 16.dp,
             end = contentPadding.calculateEndPadding(layoutDirection) + 16.dp,
-            top = contentPadding.calculateTopPadding(),
+            top = contentPadding.calculateTopPadding() + 14.dp,
             bottom = contentPadding.calculateBottomPadding() + 24.dp,
         ),
     ) {
+        item(key = "monthly_limits_header", contentType = "header") {
+            Text(
+                text = stringResource(R.string.monthly_limits_title),
+                modifier = Modifier
+                    .padding(start = 4.dp, bottom = 12.dp)
+                    .semantics { heading() },
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+
         item(key = "summary", contentType = "summary") {
             if (uiState.withLimit.isEmpty()) {
                 AppEmptyStateCard(
-                    iconRes = AppIcons.Savings,
+                    iconRes = AppIcons.Speed,
                     title = stringResource(R.string.monthly_limits_empty),
                     description = stringResource(R.string.monthly_limits_empty_description),
                     iconSize = 64.dp,

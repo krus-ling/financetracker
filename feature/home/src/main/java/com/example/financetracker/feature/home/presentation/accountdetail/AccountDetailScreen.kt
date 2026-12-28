@@ -43,6 +43,8 @@ import com.example.financetracker.core.model.MonthlySummary
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.account.DeletedAccountBanner
+import com.example.financetracker.core.uikit.components.scroll.BottomEdgeFade
+import com.example.financetracker.core.uikit.components.scroll.rememberBottomEdgeFadeAlpha
 import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeight
 import com.example.financetracker.core.uikit.components.topbar.rememberTopBarCollapseFraction
 import com.example.financetracker.core.uikit.components.transaction.TransactionTrailingMode
@@ -199,6 +201,7 @@ fun AccountDetailScreenContent(
 
     val listState = rememberLazyListState()
     val collapseFraction = rememberTopBarCollapseFraction(listState)
+    val bottomFadeAlpha = rememberBottomEdgeFadeAlpha(listState)
     val layoutDirection = LocalLayoutDirection.current
 
     /** Хост для показа всплывающих уведомлений об ошибках */
@@ -342,6 +345,12 @@ fun AccountDetailScreenContent(
                     }
                 }
             }
+
+            BottomEdgeFade(
+                alpha = { bottomFadeAlpha.value },
+                height = 64.dp + innerPadding.calculateBottomPadding(),
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
 
             AccountDetailTopBar(
                 accountName = account.name,
