@@ -1,44 +1,36 @@
 package com.example.financetracker.navigation
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.FabPosition
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.example.financetracker.R
+import androidx.compose.ui.util.lerp
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
-import com.example.financetracker.core.uikit.components.icon.AppIcons
-import com.example.financetracker.core.uikit.theme.appColors
+import com.example.financetracker.core.uikit.components.scroll.BottomEdgeFade
+import com.example.financetracker.core.uikit.components.scroll.TopEdgeFade
+import com.example.financetracker.core.uikit.components.scroll.rememberBottomEdgeFadeAlpha
+import com.example.financetracker.core.uikit.components.scroll.rememberTopEdgeFadeAlpha
 import com.example.financetracker.feature.home.presentation.home.HomeHistoryFilterActions
 import com.example.financetracker.feature.home.presentation.home.HomeScreenContent
 import com.example.financetracker.feature.home.presentation.home.HomeUiState
@@ -53,29 +45,11 @@ private val TabScrollSpec = tween<Float>(
 
 /**
  * Контент контейнера главных вкладок приложения с горизонтальным пейджером ([HorizontalPager])
- * и нижней панелью навигации ([BottomNavBar]).
+ * и парящей нижней панелью навигации ([BottomNavBar]).
  *
- * Управляет плавной анимацией прокрутки страниц на основе [NavigationTransitions.OneUiEasing]
- * и обработкой системной кнопки «Назад» для возврата на первую вкладку (Главную).
- *
- * @param homeUiState Состояние UI для экрана «Главная».
- * @param isBackHandlerEnabled Флаг активности перехвата кнопки «Назад» (отключается во время открытых деталей).
- * @param onCreateAccount Колбэк создания нового счёта.
- * @param onAccountClick Колбэк клика по счёту.
- * @param onCheckDeletedAccount Поиск удалённого счёта по имени.
- * @param onRestoreAccount Восстановление счёта из корзины.
- * @param onPurgeAccount Окончательное удаление счёта.
- * @param onGetAccountTransactions Подгрузка операций счёта.
- * @param onLoadMore Подгрузка следующей страницы операций.
- * @param onClearError Сброс состояния ошибки.
- * @param onOpenCategories Переход к экрану категорий.
- * @param onOpenTrash Переход в корзину.
- * @param onOpenCategoryDetail Переход в аналитику конкретной категории.
- * @param onAddTransactionClick Открытие шторки быстрого добавления транзакции.
- * @param onTransactionClick Клике по строке транзакции.
- * @param onToggleBalanceVisibility Переключение скрытия баланса.
- * @param analyticsContent Composable-контент вкладки «Аналитика».
- * @param onOpenMonthlyLimits Вызывается при переходе на экран «Месячные лимиты».
+ * Управляет плавной анимацией прокрутки страниц на основе [NavigationTransitions.OneUiEasing],
+ * динамическими градиентами краёв ([TopEdgeFade], [BottomEdgeFade]) и обработкой системной
+ * кнопки «Назад» для возврата на первую вкладку (Главную).
  */
 @Composable
 internal fun MainTabsContent(
@@ -95,28 +69,52 @@ internal fun MainTabsContent(
     onAddTransactionClick: () -> Unit,
     onTransactionClick: (Transaction) -> Unit,
     onToggleBalanceVisibility: () -> Unit,
+    limitsContent: @Composable (
+        contentPadding: PaddingValues,
+        isBalanceHidden: Boolean,
+        listState: LazyListState,
+    ) -> Unit,
     analyticsContent: @Composable (
         contentPadding: PaddingValues,
         isBalanceHidden: Boolean,
         isAnalyticsBackEnabled: Boolean,
+        listState: LazyListState,
         onOpenMonthlyLimits: () -> Unit,
         onOpenCategoryDetail: OnOpenCategoryDetail,
     ) -> Unit,
-    onOpenMonthlyLimits: () -> Unit,
     historyFilterActions: HomeHistoryFilterActions = HomeHistoryFilterActions(),
     onOpenAccounts: () -> Unit,
     onOpenAbout: () -> Unit = {},
 ) {
-    // Пейджер для горизонтального свайпа между тремя вкладками
+    // Пейджер для горизонтального свайпа между четырьмя вкладками
     val pagerState = rememberPagerState(
         initialPage = 0,
         pageCount = { NavTab.entries.size }
     )
     val coroutineScope = rememberCoroutineScope()
 
+    val homeListState = rememberLazyListState()
+    val limitsListState = rememberLazyListState()
+    val analyticsListState = rememberLazyListState()
+    val profileListState = rememberLazyListState()
+
+    val topFades = listOf(
+        rememberTopEdgeFadeAlpha(homeListState),
+        rememberTopEdgeFadeAlpha(limitsListState),
+        rememberTopEdgeFadeAlpha(analyticsListState),
+        rememberTopEdgeFadeAlpha(profileListState),
+    )
+    val bottomFades = listOf(
+        rememberBottomEdgeFadeAlpha(homeListState),
+        rememberBottomEdgeFadeAlpha(limitsListState),
+        rememberBottomEdgeFadeAlpha(analyticsListState),
+        rememberBottomEdgeFadeAlpha(profileListState),
+    )
+
     // Активная вкладка синхронизирована с целевой страницей свайпа
     val currentTabIndex by remember(pagerState) { derivedStateOf { pagerState.targetPage } }
     val currentTab = NavTab.entries[currentTabIndex]
+    val isPagerDragged by pagerState.interactionSource.collectIsDraggedAsState()
 
     val selectTab: (Int) -> Unit = { targetPage ->
         coroutineScope.launch {
@@ -124,7 +122,7 @@ internal fun MainTabsContent(
         }
     }
 
-    // Нажатие Назад на Аналитике или Профиле возвращает на Главную
+    // Нажатие Назад на Лимитах, Аналитике или Профиле возвращает на Главную
     BackHandler(enabled = isBackHandlerEnabled && currentTabIndex != 0) {
         selectTab(0)
     }
@@ -133,33 +131,18 @@ internal fun MainTabsContent(
         bottomBar = {
             BottomNavBar(
                 currentTab = currentTab,
-                onTabSelected = { tab -> selectTab(tab.ordinal) }
+                onTabSelected = { tab -> selectTab(tab.ordinal) },
+                onAddClick = onAddTransactionClick,
+                pagerPosition = {
+                    (pagerState.currentPage + pagerState.currentPageOffsetFraction)
+                        .coerceIn(0f, (NavTab.entries.size - 1).toFloat())
+                },
+                isPagerDragged = isPagerDragged,
             )
         },
-        floatingActionButton = {
-            // Кнопка + плавно появляется только на Главной странице
-            AnimatedVisibility(
-                visible = currentTabIndex == 0,
-                enter = scaleIn() + fadeIn(),
-                exit = scaleOut() + fadeOut()
-            ) {
-                FloatingActionButton(
-                    onClick = onAddTransactionClick,
-                    containerColor = MaterialTheme.appColors.brand,
-                    contentColor = MaterialTheme.appColors.onBrand
-                ) {
-                    Icon(
-                        painter = painterResource(AppIcons.Add),
-                        contentDescription = stringResource(R.string.add_transaction_cd),
-                    )
-                }
-            }
-        },
-        floatingActionButtonPosition = FabPosition.Center,
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         val statusBarTop = innerPadding.calculateTopPadding()
-        val backgroundColor = MaterialTheme.colorScheme.background
 
         Box(modifier = Modifier.fillMaxSize()) {
             HorizontalPager(
@@ -172,6 +155,7 @@ internal fun MainTabsContent(
                     0 -> HomeScreenContent(
                         uiState = homeUiState,
                         contentPadding = innerPadding,
+                        listState = homeListState,
                         onAddAccount = onCreateAccount,
                         onAccountClick = onAccountClick,
                         onCheckDeletedAccount = onCheckDeletedAccount,
@@ -187,19 +171,27 @@ internal fun MainTabsContent(
                         onOpenAccounts = onOpenAccounts,
                     )
 
-                    1 -> analyticsContent(
+                    1 -> limitsContent(
+                        innerPadding,
+                        homeUiState.isBalanceHidden,
+                        limitsListState,
+                    )
+
+                    2 -> analyticsContent(
                         innerPadding,
                         homeUiState.isBalanceHidden,
                         isBackHandlerEnabled && currentTab == NavTab.ANALYTICS,
-                        onOpenMonthlyLimits,
+                        analyticsListState,
+                        { selectTab(NavTab.LIMITS.ordinal) },
                         onOpenCategoryDetail,
                     )
 
-                    2 -> ProfileScreen(
+                    3 -> ProfileScreen(
                         contentPadding = innerPadding,
+                        listState = profileListState,
                         onOpenCategories = onOpenCategories,
                         onOpenTrash = onOpenTrash,
-                        onOpenMonthlyLimits = onOpenMonthlyLimits,
+                        onOpenMonthlyLimits = { selectTab(NavTab.LIMITS.ordinal) },
                         isBalanceHidden = homeUiState.isBalanceHidden,
                         onOpenAccounts = onOpenAccounts,
                         onOpenAbout = onOpenAbout,
@@ -207,21 +199,34 @@ internal fun MainTabsContent(
                 }
             }
 
-            if (statusBarTop > 0.dp) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(statusBarTop + 8.dp)
-                        .align(Alignment.TopCenter)
-                        .background(
-                            Brush.verticalGradient(
-                                0f to backgroundColor,
-                                0.78f to backgroundColor.copy(alpha = 0.94f),
-                                1f to Color.Transparent,
-                            )
-                        )
-                )
-            }
+            TopEdgeFade(
+                alpha = { interpolatePagerAlpha(pagerState, topFades) },
+                height = statusBarTop + 44.dp,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+
+            BottomEdgeFade(
+                alpha = { interpolatePagerAlpha(pagerState, bottomFades) },
+                height = innerPadding.calculateBottomPadding() + 44.dp,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
     }
+}
+
+private fun interpolatePagerAlpha(
+    pagerState: PagerState,
+    alphas: List<State<Float>>,
+): Float {
+    val page = pagerState.currentPage.coerceIn(0, alphas.lastIndex)
+    val offset = pagerState.currentPageOffsetFraction
+    val current = alphas[page].value
+    if (offset == 0f) return current
+
+    val targetPage = if (offset > 0f) {
+        (page + 1).coerceAtMost(alphas.lastIndex)
+    } else {
+        (page - 1).coerceAtLeast(0)
+    }
+    return lerp(current, alphas[targetPage].value, kotlin.math.abs(offset).coerceIn(0f, 1f))
 }

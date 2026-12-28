@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -112,10 +113,10 @@ private val HomeScreenHorizontalPadding = 20.dp
 private val AccountCardSpacing = 12.dp
 
 /** Дополнительный нижний отступ контента под системный бар и плавающий BottomBar */
-private val ContentBottomClearance = 88.dp
+private val ContentBottomClearance = 24.dp
 
 /** Нижний отступ всплывающего Snackbar над BottomBar */
-private val SnackbarBottomClearance = 80.dp
+private val SnackbarBottomClearance = 16.dp
 
 /** Индекс заголовка «История» в LazyColumn главного экрана (0: Header, 1: Balance, 2: Accounts, 3: History) */
 private const val HISTORY_HEADER_ITEM_INDEX = 3
@@ -204,6 +205,7 @@ fun HomeScreenContent(
     uiState: HomeUiState,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    listState: LazyListState = rememberLazyListState(),
     onAddAccount: (name: String, initialBalance: Money, isDefault: Boolean, type: AccountType, iconRes: String?) -> Unit = { _, _, _, _, _ -> },
     onAccountClick: (String) -> Unit = {},
     onTransactionsClick: (Transaction) -> Unit = {},
@@ -249,9 +251,6 @@ fun HomeScreenContent(
             historyFilterActions.onSearchQueryChange(newQuery)
         }
     }
-
-    /** Состояние прокрутки основного вертикального списка экрана */
-    val listState = rememberLazyListState()
 
     val prefetchDistancePx = with(LocalDensity.current) { TransactionHistoryPrefetchDistance.roundToPx() }
     val canLoadMore = uiState.hasMoreTransactions && !uiState.isLoadingMore &&

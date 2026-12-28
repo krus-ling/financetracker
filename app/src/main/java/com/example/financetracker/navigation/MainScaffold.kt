@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -81,7 +81,6 @@ fun MainScaffold(
 ) {
 
     val homeUiState by homeViewModel.uiState.collectAsStateWithLifecycle()
-    val analyticsListState = rememberLazyListState()
 
     MainScaffoldContent(
         homeUiState = homeUiState,
@@ -141,12 +140,19 @@ fun MainScaffold(
         onClearError = {
             homeViewModel.clearError()
         },
-        analyticsContent = { padding, isBalanceHidden, isAnalyticsBackEnabled, onOpenMonthlyLimits, onOpenCategoryDetail ->
+        limitsContent = { padding, isBalanceHidden, listState ->
+            MonthlyLimitsScreen(
+                contentPadding = padding,
+                listState = listState,
+                isBalanceHidden = isBalanceHidden,
+            )
+        },
+        analyticsContent = { padding, isBalanceHidden, isAnalyticsBackEnabled, listState, onOpenMonthlyLimits, onOpenCategoryDetail ->
             AnalyticsScreen(
                 contentPadding = padding,
                 isBalanceHidden = isBalanceHidden,
                 isBackHandlerEnabled = isAnalyticsBackEnabled,
-                listState = analyticsListState,
+                listState = listState,
                 onOpenMonthlyLimits = onOpenMonthlyLimits,
                 onOpenCategoryDetail = onOpenCategoryDetail
             )
@@ -182,13 +188,19 @@ internal fun MainScaffoldContent(
     onLearnFromFastInput: (String, String?, String?, Boolean, Boolean) -> Unit = { _, _, _, _, _ -> },
     onParseFastInput: (suspend (text: String, defaultAccountId: String?) -> ParsedTransactionDraft)? = null,
     onToggleBalanceVisibility: () -> Unit = {},
+    limitsContent: @Composable (
+        contentPadding: PaddingValues,
+        isBalanceHidden: Boolean,
+        listState: LazyListState,
+    ) -> Unit = { _, _, _ -> },
     analyticsContent: @Composable (
         contentPadding: PaddingValues,
         isBalanceHidden: Boolean,
         isAnalyticsBackEnabled: Boolean,
+        listState: LazyListState,
         onOpenMonthlyLimits: () -> Unit,
         onOpenCategoryDetail: OnOpenCategoryDetail,
-    ) -> Unit = { padding, isBalanceHidden, _, _, _ ->
+    ) -> Unit = { padding, isBalanceHidden, _, listState, _, _ ->
         AnalyticsScreenContent(
             uiState = AnalyticsUiState(
                 periodStartDate = LocalDate.of(2026, 5, 1),
@@ -197,6 +209,7 @@ internal fun MainScaffoldContent(
             ),
             isBalanceHidden = isBalanceHidden,
             contentPadding = padding,
+            listState = listState,
         )
     },
     recentFastInputPhrases: List<String> = emptyList(),
@@ -309,10 +322,8 @@ internal fun MainScaffoldContent(
                     },
                     onTransactionClick = { editingTransaction = it },
                     onToggleBalanceVisibility = onToggleBalanceVisibility,
+                    limitsContent = limitsContent,
                     analyticsContent = analyticsContent,
-                    onOpenMonthlyLimits = {
-                        navigator.navigateTo(ScreenKey.MonthlyLimits)
-                    },
                     historyFilterActions = historyFilterActions,
                     onOpenAccounts = { navigator.navigateTo(ScreenKey.Accounts) },
                     onOpenAbout = { navigator.navigateTo(ScreenKey.About) },
@@ -351,13 +362,6 @@ internal fun MainScaffoldContent(
             entry<ScreenKey.Categories> { key ->
                 CategoriesScreen(
                     onBack = { navigator.popScreen(key) },
-                )
-            }
-
-            entry<ScreenKey.MonthlyLimits> { key ->
-                MonthlyLimitsScreen(
-                    onBack = { navigator.popScreen(key) },
-                    isBalanceHidden = currentHomeUiState.isBalanceHidden,
                 )
             }
 
@@ -439,7 +443,7 @@ internal fun MainScaffoldContent(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = if (navigator.isDetailOpen) 16.dp else 92.dp),
+                .padding(bottom = if (navigator.isDetailOpen) 16.dp else 96.dp),
         )
     }
 
