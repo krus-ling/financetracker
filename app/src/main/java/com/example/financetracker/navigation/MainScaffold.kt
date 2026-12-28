@@ -36,9 +36,12 @@ import androidx.navigation3.ui.NavDisplay
 import com.example.financetracker.R
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
+import com.example.financetracker.core.model.AppSettings
 import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.model.QuickAddDefaultMode
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
+import com.example.financetracker.core.model.repository.AppSettingsRepository
 import com.example.financetracker.core.navigation.ScreenKey
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.analytics.presentation.AnalyticsScreen
@@ -66,6 +69,7 @@ import com.example.financetracker.feature.profile.presentation.monthlylimits.Mon
 import com.example.financetracker.feature.profile.presentation.trash.TrashScreen
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 import java.time.LocalDate
 
 internal typealias OnOpenCategoryDetail = (
@@ -77,13 +81,17 @@ internal typealias OnOpenCategoryDetail = (
 
 @Composable
 fun MainScaffold(
-    homeViewModel: HomeViewModel = koinViewModel()
+    homeViewModel: HomeViewModel = koinViewModel(),
+    appSettingsRepository: AppSettingsRepository = koinInject(),
 ) {
-
     val homeUiState by homeViewModel.uiState.collectAsStateWithLifecycle()
+    val settingsFlow = remember(appSettingsRepository) { appSettingsRepository.observeSettings() }
+    val settings by settingsFlow.collectAsStateWithLifecycle(initialValue = AppSettings())
 
     MainScaffoldContent(
         homeUiState = homeUiState,
+        quickAddDefaultMode = settings.quickAddDefaultMode,
+        quickAddLongPressVoice = settings.quickAddLongPressVoice,
         onAddTransaction = { amount, categoryId, accountId, targetAccountId, type, note, dateTime, onSaved ->
             homeViewModel.addTransaction(
                 amount = amount,
@@ -215,7 +223,9 @@ internal fun MainScaffoldContent(
     recentFastInputPhrases: List<String> = emptyList(),
     onClearFastInputHistory: () -> Unit = {},
     historyFilterActions: HomeHistoryFilterActions = HomeHistoryFilterActions(),
-    onClearError: () -> Unit = {}
+    onClearError: () -> Unit = {},
+    quickAddDefaultMode: QuickAddDefaultMode = QuickAddDefaultMode.MANUAL,
+    quickAddLongPressVoice: Boolean = true,
 ) {
 
     // Стек навигации Navigation 3 для детальных экранов (автоматически переживает поворот экрана и смерть процесса)
@@ -226,6 +236,8 @@ internal fun MainScaffoldContent(
     val currentIsDetailOpen by rememberUpdatedState(navigator.isDetailOpen)
 
     var showQuickAdd by rememberSaveable { mutableStateOf(false) }
+    // Фиксируем режим для конкретного открытия, даже если настройки изменятся позже.
+    var quickAddLaunchMode by rememberSaveable { mutableStateOf(QuickAddDefaultMode.MANUAL) }
     var quickAddType by rememberSaveable { mutableStateOf(TransactionType.EXPENSE) }
     var quickAddAccountId by rememberSaveable { mutableStateOf<String?>(null) }
     var quickAddAccountSlot by rememberSaveable { mutableStateOf(QuickAddAccountSlot.SOURCE) }
@@ -313,7 +325,10 @@ internal fun MainScaffoldContent(
                             )
                         )
                     },
-                    onAddTransactionClick = {
+                    quickAddDefaultMode = quickAddDefaultMode,
+                    quickAddLongPressVoice = quickAddLongPressVoice,
+                    onAddTransactionClick = { mode ->
+                        quickAddLaunchMode = mode
                         quickAddType = TransactionType.EXPENSE
                         quickAddAccountId = null
                         quickAddAccountSlot = QuickAddAccountSlot.SOURCE
@@ -337,6 +352,7 @@ internal fun MainScaffoldContent(
                     isBalanceHidden = currentHomeUiState.isBalanceHidden,
                     onToggleBalanceVisibility = onToggleBalanceVisibility,
                     onActionClick = { type ->
+                        quickAddLaunchMode = QuickAddDefaultMode.MANUAL
                         quickAddType = type
                         quickAddAccountId = key.accountId
                         quickAddAccountSlot = QuickAddAccountSlot.SOURCE
@@ -460,6 +476,7 @@ internal fun MainScaffoldContent(
             categories = homeUiState.categories,
             accounts = homeUiState.accounts,
             initialType = quickAddType,
+            initialLaunchMode = quickAddLaunchMode,
             initialAccountId = quickAddAccountId,
             preferredAccountSlot = quickAddAccountSlot,
             restoredDraft = quickAddDraft,

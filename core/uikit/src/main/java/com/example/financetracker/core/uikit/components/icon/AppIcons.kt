@@ -83,11 +83,12 @@ object AppIcons {
     @DrawableRes val Licenses: Int = R.drawable.ic_ui_licenses
     @DrawableRes val ShieldCheck: Int = R.drawable.ic_ui_shield_check
 
-    // Подсказки (6)
+    // Подсказки (7)
     @DrawableRes val Info: Int = R.drawable.ic_ui_info
     @DrawableRes val Help: Int = R.drawable.ic_ui_help
     @DrawableRes val Warning: Int = R.drawable.ic_ui_warning
     @DrawableRes val Speed: Int = R.drawable.ic_ui_speed
+    @DrawableRes val Sparkle: Int = R.drawable.ic_ui_sparkle
     @DrawableRes val Touch: Int = R.drawable.ic_ui_touch
     @DrawableRes val Zoom: Int = R.drawable.ic_ui_zoom
 }
@@ -150,6 +151,7 @@ private val PreviewAllIcons = listOf(
     "Help" to AppIcons.Help,
     "Warning" to AppIcons.Warning,
     "Speed" to AppIcons.Speed,
+    "Sparkle" to AppIcons.Sparkle,
     "Touch" to AppIcons.Touch,
     "Zoom" to AppIcons.Zoom,
 )

@@ -4,7 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,7 +47,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativePaint
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -61,11 +63,13 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.example.financetracker.R
+import com.example.financetracker.core.model.QuickAddDefaultMode
 import com.example.financetracker.core.uikit.components.icon.AppIconSize
 import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 import android.content.res.Configuration
+import com.example.financetracker.feature.home.R as HomeR
 import androidx.compose.material3.Surface
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -88,6 +92,8 @@ fun BottomNavBar(
     modifier: Modifier = Modifier,
     pagerPosition: (() -> Float)? = null,
     isPagerDragged: Boolean = false,
+    quickAddDefaultMode: QuickAddDefaultMode = QuickAddDefaultMode.MANUAL,
+    onAddLongClick: (() -> Unit)? = null,
 ) {
     val maxIndex = (NavTab.entries.size - 1).toFloat()
     val indicatorPosition = remember { Animatable(currentTab.ordinal.toFloat()) }
@@ -179,7 +185,9 @@ fun BottomNavBar(
 
         BottomNavAddButton(
             progress = splitProgress,
+            voiceMode = quickAddDefaultMode == QuickAddDefaultMode.VOICE,
             onClick = onAddClick,
+            onLongClick = onAddLongClick,
         )
     }
 }
@@ -245,7 +253,8 @@ private fun BottomNavTabItem(
 }
 
 /**
- * Центральная кнопка добавления операции.
+ * Центральная кнопка добавления операции. В режиме [voiceMode] показывает микрофон.
+ * Если [onLongClick] отсутствует, удержание не запускает отдельное действие.
  *
  * Синхронизирует появление, масштаб и вертикальное смещение
  * с анимацией разделения нижней панели навигации.
@@ -253,7 +262,9 @@ private fun BottomNavTabItem(
 @Composable
 private fun BottomNavAddButton(
     progress: State<Float>,
+    voiceMode: Boolean,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val appColors = MaterialTheme.appColors
@@ -267,6 +278,8 @@ private fun BottomNavAddButton(
     if (!isVisible) return
 
     val brandColor = appColors.brand
+    val haptic = LocalHapticFeedback.current
+    val voiceLabel = stringResource(HomeR.string.fast_input_voice_cd)
 
     Box(
         modifier = modifier
@@ -293,17 +306,25 @@ private fun BottomNavAddButton(
                 spotShadowColor = brandColor
             }
             .background(brandColor)
-            .clickable(
+            .combinedClickable(
                 role = Role.Button,
                 onClick = onClick,
+                onLongClickLabel = if (onLongClick != null) voiceLabel else null,
+                hapticFeedbackEnabled = false,
+                onLongClick = onLongClick?.let { launchVoice ->
+                    {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        launchVoice()
+                    }
+                },
             ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            painter = painterResource(AppIcons.Add),
-            contentDescription = stringResource(R.string.add_transaction_cd),
+            painter = painterResource(if (voiceMode) AppIcons.Mic else AppIcons.Add),
+            contentDescription = if (voiceMode) voiceLabel else stringResource(R.string.add_transaction_cd),
             tint = appColors.onBrand,
-            modifier = Modifier.size(28.dp),
+            modifier = Modifier.size(if (voiceMode) 24.dp else 28.dp),
         )
     }
 }
@@ -458,6 +479,7 @@ private annotation class BottomNavBarPreviews
 @Composable
 private fun BottomNavBarPreviewContent(
     currentTab: NavTab,
+    mode: QuickAddDefaultMode = QuickAddDefaultMode.MANUAL,
 ) {
     FinancetrackerTheme {
         Surface(
@@ -467,6 +489,7 @@ private fun BottomNavBarPreviewContent(
                 currentTab = currentTab,
                 onTabSelected = {},
                 onAddClick = {},
+                quickAddDefaultMode = mode,
             )
         }
     }
@@ -478,6 +501,12 @@ private fun BottomNavBarHomePreview() {
     BottomNavBarPreviewContent(
         currentTab = NavTab.HOME,
     )
+}
+
+@Preview(name = "Voice", widthDp = 360, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun BottomNavBarVoicePreview() {
+    BottomNavBarPreviewContent(NavTab.HOME, QuickAddDefaultMode.VOICE)
 }
 
 @BottomNavBarPreviews

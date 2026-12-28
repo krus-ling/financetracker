@@ -26,6 +26,7 @@ import androidx.compose.ui.util.lerp
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.model.QuickAddDefaultMode
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.uikit.components.scroll.BottomEdgeFade
 import com.example.financetracker.core.uikit.components.scroll.TopEdgeFade
@@ -66,7 +67,9 @@ internal fun MainTabsContent(
     onOpenCategories: () -> Unit,
     onOpenTrash: () -> Unit,
     onOpenCategoryDetail: OnOpenCategoryDetail,
-    onAddTransactionClick: () -> Unit,
+    quickAddDefaultMode: QuickAddDefaultMode,
+    quickAddLongPressVoice: Boolean,
+    onAddTransactionClick: (QuickAddDefaultMode) -> Unit,
     onTransactionClick: (Transaction) -> Unit,
     onToggleBalanceVisibility: () -> Unit,
     limitsContent: @Composable (
@@ -132,7 +135,13 @@ internal fun MainTabsContent(
             BottomNavBar(
                 currentTab = currentTab,
                 onTabSelected = { tab -> selectTab(tab.ordinal) },
-                onAddClick = onAddTransactionClick,
+                quickAddDefaultMode = quickAddDefaultMode,
+                onAddClick = { onAddTransactionClick(quickAddDefaultMode) },
+                onAddLongClick = if (quickAddLongPressVoice && quickAddDefaultMode != QuickAddDefaultMode.VOICE) {
+                    { onAddTransactionClick(QuickAddDefaultMode.VOICE) }
+                } else {
+                    null
+                },
                 pagerPosition = {
                     (pagerState.currentPage + pagerState.currentPageOffsetFraction)
                         .coerceIn(0f, (NavTab.entries.size - 1).toFloat())

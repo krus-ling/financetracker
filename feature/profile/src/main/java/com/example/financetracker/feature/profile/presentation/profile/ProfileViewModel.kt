@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.financetracker.core.model.AppSettings
 import com.example.financetracker.core.model.AppThemeMode
 import com.example.financetracker.core.model.CategoryType
+import com.example.financetracker.core.model.QuickAddDefaultMode
 import com.example.financetracker.core.model.repository.AccountRepository
 import com.example.financetracker.core.model.repository.AppSettingsRepository
 import com.example.financetracker.core.model.repository.CategoryRepository
@@ -62,7 +63,9 @@ class ProfileViewModel(
             deletedAccountsCount = deletedAccountsCount,
             deletedTransactionsCount = deletedTransactionsCount,
             themeMode = settings.themeMode,
-            hideBalanceOnLaunch = settings.hideBalanceOnLaunch
+            hideBalanceOnLaunch = settings.hideBalanceOnLaunch,
+            quickAddDefaultMode = settings.quickAddDefaultMode,
+            quickAddLongPressVoice = settings.quickAddLongPressVoice,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -74,6 +77,20 @@ class ProfileViewModel(
     fun setThemeMode(mode: AppThemeMode) {
         viewModelScope.launch(errorHandler) {
             appSettingsRepository.setThemeMode(mode)
+        }
+    }
+
+    /** Задаёт способ ввода при нажатии на «+» независимо от настройки удержания. */
+    fun setQuickAddDefaultMode(mode: QuickAddDefaultMode) {
+        viewModelScope.launch(errorHandler) {
+            appSettingsRepository.setQuickAddDefaultMode(mode)
+        }
+    }
+
+    /** Задаёт запуск голосового ввода при удержании кнопки добавления. */
+    fun setQuickAddLongPressVoice(enabled: Boolean) {
+        viewModelScope.launch(errorHandler) {
+            appSettingsRepository.setQuickAddLongPressVoice(enabled)
         }
     }
 

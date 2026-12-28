@@ -2,6 +2,7 @@ package com.example.financetracker.feature.profile.testing
 
 import com.example.financetracker.core.model.AppSettings
 import com.example.financetracker.core.model.AppThemeMode
+import com.example.financetracker.core.model.QuickAddDefaultMode
 import com.example.financetracker.core.model.repository.AppSettingsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,5 +21,13 @@ class FakeAppSettingsRepository : AppSettingsRepository {
 
     override suspend fun setHideBalanceOnLaunch(hide: Boolean) {
         settings.update { it.copy(hideBalanceOnLaunch = hide) }
+    }
+
+    override suspend fun setQuickAddDefaultMode(mode: QuickAddDefaultMode) {
+        settings.update { it.copy(quickAddDefaultMode = mode) }
+    }
+
+    override suspend fun setQuickAddLongPressVoice(enabled: Boolean) {
+        settings.update { it.copy(quickAddLongPressVoice = enabled) }
     }
 }

@@ -2,6 +2,7 @@ package com.example.financetracker.feature.profile.presentation.profile
 
 import com.example.financetracker.core.model.AppThemeMode
 import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.model.QuickAddDefaultMode
 
 data class ProfileUiState(
     val isLoading: Boolean = true,
@@ -15,6 +16,9 @@ data class ProfileUiState(
     val deletedTransactionsCount: Int = 0,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val hideBalanceOnLaunch: Boolean = false,
+    val quickAddDefaultMode: QuickAddDefaultMode = QuickAddDefaultMode.MANUAL,
+    /** Сохранённый выбор пользователя, в том числе при голосовом вводе по нажатию. */
+    val quickAddLongPressVoice: Boolean = true,
 ) {
     val totalCategoriesCount: Int
         get() = expenseCategoriesCount + incomeCategoriesCount

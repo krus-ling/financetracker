@@ -1,4 +1,12 @@
 <resources>
+    <!-- Быстрый ввод операции -->
+    <string name="fast_input_title">Быстрый ввод</string>
+    <string name="fast_input_hide_cd">Скрыть быстрый ввод</string>
+    <string name="fast_input_voice_cd">Добавить операцию голосом</string>
+    <string name="fast_input_placeholder">Например: кофе 390 т-банк</string>
+    <string name="fast_input_example">%1$s %2$d</string>
+    <string name="fast_input_example_cash">%1$s %2$d наличка</string>
+    <string name="fast_input_example_income">Зарплата 50000</string>
     <string name="fast_input_clear_history">Очистить</string>
 
     <!-- Поиск и фильтры истории операций -->
