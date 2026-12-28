@@ -98,6 +98,7 @@ val LocalAppFormSheetDismiss = staticCompositionLocalOf<() -> Unit> { {} }
  *   Свайп за порог [dismissThresholdFraction] и явное закрытие остаются доступны.
  * @param fillMaxHeight Если `true`, шторка занимает всю доступную высоту, а кнопки
  *   располагаются внизу над встроенной клавиатурой. Иначе высота зависит от содержимого.
+ * @param animateImeResize Плавно изменяет высоту компактной формы при открытии и закрытии клавиатуры.
  * @param isBottomKeyboardVisible Признак отображения встроенной клавиатуры.
  *   Позволяет сохранить фокус поля при скрытии системной клавиатуры.
  * @param bottomKeyboardContent Встроенная клавиатура под кнопками формы. Ей доступна
@@ -126,6 +127,7 @@ fun AppFormBottomSheet(
     allowContentSheetDrag: Boolean = false,
     hasUnsavedChanges: Boolean = false,
     fillMaxHeight: Boolean = false,
+    animateImeResize: Boolean = false,
     isBottomKeyboardVisible: Boolean = false,
     bottomKeyboardContent: (@Composable (clearFocus: () -> Unit) -> Unit)? = null,
     overlayContent: (@Composable BoxScope.() -> Unit)? = null,
@@ -407,6 +409,7 @@ fun AppFormBottomSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f, fill = fillMaxHeight)
+                                .animateSheetViewport(enabled = animateImeResize && !fillMaxHeight)
                                 .nestedScroll(nestedScrollConnection)
                                 .verticalScroll(scrollState),
                             verticalArrangement = Arrangement.spacedBy(formItemSpacing)

@@ -180,7 +180,8 @@ internal fun MainTabsContent(
                         onTransactionsClick = onTransactionClick,
                         onToggleBalanceVisibility = onToggleBalanceVisibility,
                         onProfileClick = { selectTab(NavTab.PROFILE.ordinal) },
-                        historyFilterActions = historyFilterActions
+                        historyFilterActions = historyFilterActions,
+                        onOpenAccounts = onOpenAccounts,
                     )
 
                     1 -> analyticsContent(

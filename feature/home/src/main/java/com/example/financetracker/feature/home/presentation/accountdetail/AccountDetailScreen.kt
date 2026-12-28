@@ -96,6 +96,7 @@ fun AccountDetailScreen(
     onToggleBalanceVisibility: () -> Unit = {},
     onActionClick: (TransactionType) -> Unit = {},
     onTransactionClick: (Transaction) -> Unit = {},
+    onAccountDeleted: (accountId: String, accountName: String) -> Unit = { _, _ -> },
     viewModel: AccountDetailViewModel = koinViewModel(key = accountId) { parametersOf(accountId) },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -114,6 +115,7 @@ fun AccountDetailScreen(
                 onDelete = { deletedTransactions ->
                     frozenAccount = displayAccount
                     viewModel.deleteAccount(deletedTransactions)
+                    onAccountDeleted(displayAccount.id, displayAccount.name)
                     onBack()
                 },
                 onToggleDefaultAccount = viewModel::setDefaultAccount,

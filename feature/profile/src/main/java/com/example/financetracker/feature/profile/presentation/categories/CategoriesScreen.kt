@@ -37,11 +37,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -60,6 +62,7 @@ import com.example.financetracker.core.uikit.util.AmountFormatter
 import com.example.financetracker.feature.profile.R
 import com.example.financetracker.feature.profile.presentation.categories.sheet.AddCategorySheet
 import com.example.financetracker.feature.profile.presentation.categories.sheet.EditCategorySheet
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 
@@ -131,6 +134,17 @@ fun CategoriesScreenContent(
     }
 
     val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarScope = rememberCoroutineScope()
+    val resources = LocalResources.current
+    val showCategoryMessage: (String) -> Unit = { message ->
+        snackbarScope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(
+                message = message,
+                duration = SnackbarDuration.Short,
+            )
+        }
+    }
 
     var editingCategory by remember { mutableStateOf<Category?>(null) }
     var categoryToDelete by remember { mutableStateOf<Category?>(null) }
@@ -268,6 +282,7 @@ fun CategoriesScreenContent(
                 TextButton(
                     onClick = {
                         onDeleteCategory(category.id)
+                        showCategoryMessage(resources.getString(R.string.category_deleted, category.name))
                         categoryToDelete = null
                     }
                 ) {
@@ -293,6 +308,7 @@ fun CategoriesScreenContent(
             onDismiss = { showAddCategorySheet = false },
             onAddCategory = { name, type, iconRes, budgetLimit ->
                 onCreateCategory(name, type, iconRes, budgetLimit)
+                showCategoryMessage(resources.getString(R.string.category_created))
                 showAddCategorySheet = false
             }
         )

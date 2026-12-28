@@ -29,11 +29,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -53,9 +55,11 @@ import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeig
 import com.example.financetracker.core.uikit.components.topbar.rememberTopBarCollapseFraction
 import com.example.financetracker.core.uikit.error.toMessage
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
+import com.example.financetracker.feature.profile.R
 import com.example.financetracker.feature.profile.presentation.trash.components.DeletedAccountCard
 import com.example.financetracker.feature.profile.presentation.trash.components.DeletedTransactionCard
 import com.example.financetracker.feature.profile.presentation.trash.components.PurgeConfirmDialog
+import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -170,6 +174,18 @@ private fun TrashScreenContent(
         TrashTab.TRANSACTIONS -> uiState.deletedTransactions.isNotEmpty()
     }
 
+    val snackbarScope = rememberCoroutineScope()
+    val resources = LocalResources.current
+    val showTrashMessage: (Int) -> Unit = { messageRes ->
+        snackbarScope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(
+                message = resources.getString(messageRes),
+                duration = SnackbarDuration.Short,
+            )
+        }
+    }
+
     val errorText = uiState.error?.let { stringResource(it.toMessage()) }
 
     LaunchedEffect(uiState.isLoading, uiState.deletedAccounts.isEmpty(), uiState.deletedTransactions.isEmpty()) {
@@ -265,7 +281,10 @@ private fun TrashScreenContent(
                                     onToggleExpand = {
                                         expandedAccountId = if (isExpanded) null else account.id
                                     },
-                                    onRestore = { onRestoreAccount(account.id) },
+                                    onRestore = {
+                                        onRestoreAccount(account.id)
+                                        showTrashMessage(R.string.trash_account_restored)
+                                    },
                                     onPurge = { accountToPurge = account },
                                     onGetAccountTransactions = onGetAccountTransactions,
                                     onOpenAccountDetails = onOpenAccountDetails,
@@ -298,7 +317,10 @@ private fun TrashScreenContent(
                                     onToggleExpand = {
                                         expandedTransactionId = if (isExpanded) null else transaction.id
                                     },
-                                    onRestore = { onRestoreTransaction(transaction.id) },
+                                    onRestore = {
+                                        onRestoreTransaction(transaction.id)
+                                        showTrashMessage(R.string.trash_transaction_restored)
+                                    },
                                     onPurge = { transactionToPurge = transaction },
                                     isBalanceHidden = isBalanceHidden,
                                 )
@@ -342,6 +364,7 @@ private fun TrashScreenContent(
             onDismiss = { accountToPurge = null },
             onConfirm = {
                 onPurgeAccount(account.id)
+                showTrashMessage(R.string.trash_account_purged)
                 accountToPurge = null
             }
         )
@@ -355,6 +378,7 @@ private fun TrashScreenContent(
             onDismiss = { transactionToPurge = null },
             onConfirm = {
                 onPurgeTransaction(transaction.id)
+                showTrashMessage(R.string.trash_transaction_purged)
                 transactionToPurge = null
             }
         )
@@ -372,6 +396,7 @@ private fun TrashScreenContent(
                         onPurgeAllAccounts()
                         expandedAccountId = null
                         showPurgeAllDialog = false
+                        showTrashMessage(R.string.trash_cleared)
                     }
                 )
             }
@@ -386,6 +411,7 @@ private fun TrashScreenContent(
                         onPurgeAllTransactions()
                         expandedTransactionId = null
                         showPurgeAllDialog = false
+                        showTrashMessage(R.string.trash_cleared)
                     }
                 )
             }

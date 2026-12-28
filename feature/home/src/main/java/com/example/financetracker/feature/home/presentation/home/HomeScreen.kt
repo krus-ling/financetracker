@@ -1,15 +1,22 @@
 package com.example.financetracker.feature.home.presentation.home
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,6 +26,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
@@ -36,20 +44,32 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.financetracker.core.model.Account
@@ -67,6 +87,7 @@ import com.example.financetracker.core.uikit.error.toMessage
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.core.uikit.util.rememberHalfWidth
+import com.example.financetracker.feature.home.R
 import com.example.financetracker.feature.home.domain.history.TransactionHistoryFilter
 import com.example.financetracker.feature.home.domain.history.TransactionHistoryFilterEngine
 import com.example.financetracker.feature.home.presentation.home.components.HomeAccountCard
@@ -82,6 +103,8 @@ import com.example.financetracker.feature.home.presentation.home.components.Home
 import com.example.financetracker.feature.home.presentation.home.components.HomeHistoryResultsSummary
 import com.example.financetracker.feature.home.presentation.home.components.HomeHistorySearchBar
 import com.example.financetracker.feature.home.presentation.sheets.history.HistoryFilterBottomSheet
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.androidx.compose.koinViewModel
 
 /** Горизонтальный отступ контента от краёв экрана */
@@ -122,6 +145,7 @@ data class HomeHistoryFilterActions(
  * @param modifier Модификатор контейнера.
  * @param contentPadding Внешние отступы (например, от системных баров или Scaffold).
  * @param onTransactionsClick Вызывается при нажатии на строку операции в ленте.
+ * @param onOpenAccounts Открывает экран со списком всех счетов.
  * @param viewModel Экземпляр [HomeViewModel], по умолчанию предоставляется через Koin.
  */
 @Composable
@@ -131,6 +155,7 @@ fun HomeScreen(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     onTransactionsClick: (Transaction) -> Unit = {},
     onProfileClick: () -> Unit = {},
+    onOpenAccounts: () -> Unit = {},
     viewModel: HomeViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -150,6 +175,7 @@ fun HomeScreen(
         onGetAccountTransactions = { id -> viewModel.getAccountTransactions(id, 100) },
         onToggleBalanceVisibility = { viewModel.toggleBalanceVisibility() },
         onProfileClick = onProfileClick,
+        onOpenAccounts = onOpenAccounts,
         onClearError = { viewModel.clearError() },
         onLoadMore = { viewModel.loadMoreTransactions() },
         historyFilterActions = remember(viewModel) {
@@ -172,6 +198,8 @@ fun HomeScreen(
  * 3. Горизонтальную карусель счетов пользователя с кнопкой добавления счёта ([HomeAccountsSection]);
  * 4. Сгруппированную по дням ленту последних операций с поддержкой бесконечной пагинации;
  * 5. Всплывающую шторку создания счёта ([AddAccountBottomSheet]).
+ *
+ * @param onOpenAccounts Открывает экран со списком всех счетов после снятия фокуса.
  */
 @Composable
 fun HomeScreenContent(
@@ -187,6 +215,7 @@ fun HomeScreenContent(
     onGetAccountTransactions: (suspend (String) -> List<Transaction>)? = null,
     onToggleBalanceVisibility: () -> Unit = {},
     onProfileClick: () -> Unit = {},
+    onOpenAccounts: () -> Unit = {},
     onClearError: () -> Unit = {},
     onLoadMore: () -> Unit = {},
     historyFilterActions: HomeHistoryFilterActions = HomeHistoryFilterActions()
@@ -198,6 +227,10 @@ fun HomeScreenContent(
     var searchQuery by rememberSaveable { mutableStateOf(uiState.historyFilter.query) }
     var showFilterSheet by rememberSaveable { mutableStateOf(false) }
     val searchFocusRequester = remember { FocusRequester() }
+    var shouldAutoFocusSearch by remember { mutableStateOf(false) }
+    var searchScrollTrigger by remember { mutableIntStateOf(0) }
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val parsedQueryAmount = remember(searchQuery) {
         TransactionHistoryFilterEngine.parseNumericSearchQuery(searchQuery)
     }
@@ -205,9 +238,8 @@ fun HomeScreenContent(
         uiState.historyFilter.minAmount == parsedQueryAmount &&
         uiState.historyFilter.maxAmount == parsedQueryAmount
     val updateSearchQuery: (String) -> Unit = { newQuery ->
-        val hadMatchingExactFilter = isExactAmountActive
         searchQuery = newQuery
-        if (hadMatchingExactFilter) {
+        if (isExactAmountActive) {
             historyFilterActions.onUpdateFilter(
                 uiState.historyFilter.copy(
                     query = newQuery,
@@ -251,11 +283,8 @@ fun HomeScreenContent(
         spacing = AccountCardSpacing
     )
     val density = LocalDensity.current
-    val viewportHeightDp = with(density) {
-        (listState.layoutInfo.viewportEndOffset - listState.layoutInfo.viewportStartOffset)
-            .coerceAtLeast(0)
-            .toDp()
-    }
+    val imeBottomDp = with(density) { WindowInsets.ime.getBottom(this).toDp() }
+    val currentImeBottomDp by rememberUpdatedState(imeBottomDp)
 
     // Триггер фоновой дозагрузки истории при достижении конца списка
     LaunchedEffect(shouldLoadMore) {
@@ -275,9 +304,20 @@ fun HomeScreenContent(
         }
     }
 
-    // Автоскролл и фокус только при открытии поиска
-    LaunchedEffect(isSearchVisible, uiState.isLoading) {
-        if (isSearchVisible && !uiState.isLoading) {
+    // Плавный автоскролл только при получении фокуса полем поиска (открытие или явный тап)
+    LaunchedEffect(searchScrollTrigger) {
+        if (searchScrollTrigger == 0 || uiState.isLoading) return@LaunchedEffect
+        withTimeoutOrNull(220L) {
+            snapshotFlow { currentImeBottomDp > 0.dp }.first { it }
+        }
+        val headerInfo = listState.layoutInfo.visibleItemsInfo
+            .firstOrNull { it.index == HISTORY_HEADER_ITEM_INDEX }
+        if (headerInfo != null) {
+            listState.animateScrollBy(
+                value = headerInfo.offset.toFloat(),
+                animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
+            )
+        } else {
             listState.animateScrollToItem(index = HISTORY_HEADER_ITEM_INDEX)
         }
     }
@@ -297,7 +337,18 @@ fun HomeScreenContent(
         }
 
         else -> {
-            Box(modifier = modifier.fillMaxSize()) {
+            Box(
+                modifier = modifier
+                    .fillMaxSize()
+                    .pointerInput(isSearchVisible) {
+                        if (isSearchVisible) {
+                            detectTapGestures(onTap = {
+                                focusManager.clearFocus(force = true)
+                                keyboardController?.hide()
+                            })
+                        }
+                    }
+            ) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
@@ -363,6 +414,10 @@ fun HomeScreenContent(
                             onAccountClick = onAccountClick,
                             onAddAccountClick = { showAddAccountSheet = true },
                             isBalanceHidden = uiState.isBalanceHidden,
+                            onOpenAccounts = {
+                                focusManager.clearFocus(force = true)
+                                onOpenAccounts()
+                            },
                         )
                     }
 
@@ -374,11 +429,15 @@ fun HomeScreenContent(
                             activeFilterCount = uiState.historyFilter.activeFilterCount,
                             onToggleSearch = {
                                 if (isSearchVisible) {
+                                    shouldAutoFocusSearch = false
+                                    focusManager.clearFocus(force = true)
+                                    keyboardController?.hide()
                                     isSearchVisible = false
                                     if (searchQuery.isNotEmpty()) {
                                         updateSearchQuery("")
                                     }
                                 } else {
+                                    shouldAutoFocusSearch = true
                                     isSearchVisible = true
                                 }
                             },
@@ -397,30 +456,25 @@ fun HomeScreenContent(
                             onQueryChange = updateSearchQuery,
                             onClearQuery = { updateSearchQuery("") },
                             horizontalPadding = HomeScreenHorizontalPadding,
+                            shouldRequestFocus = shouldAutoFocusSearch,
+                            onFocusRequested = { shouldAutoFocusSearch = false },
+                            onFocusGained = { searchScrollTrigger++ },
                         )
                     }
 
                     // Быстрый фильтр «Ровно N ₽» при поиске по числу
-                    if (isSearchVisible && parsedQueryAmount != null) {
+                    if (isSearchVisible && parsedQueryAmount != null && !isExactAmountActive) {
                         item(key = "history_exact_amount_chip") {
                             HomeHistoryExactAmountQuickChip(
                                 queryAmount = parsedQueryAmount,
-                                isExactActive = isExactAmountActive,
+                                isExactActive = false,
                                 onToggle = {
                                     historyFilterActions.onUpdateFilter(
-                                        if (isExactAmountActive) {
-                                            uiState.historyFilter.copy(
-                                                query = searchQuery,
-                                                minAmount = null,
-                                                maxAmount = null,
-                                            )
-                                        } else {
-                                            uiState.historyFilter.copy(
-                                                query = searchQuery,
-                                                minAmount = parsedQueryAmount,
-                                                maxAmount = parsedQueryAmount,
-                                            )
-                                        }
+                                        uiState.historyFilter.copy(
+                                            query = searchQuery,
+                                            minAmount = parsedQueryAmount,
+                                            maxAmount = parsedQueryAmount,
+                                        )
                                     )
                                 },
                                 horizontalPadding = HomeScreenHorizontalPadding,
@@ -500,7 +554,10 @@ fun HomeScreenContent(
                                         account = accountsMap[tx.accountId],
                                         targetAccount = accountsMap[tx.targetAccountId],
                                         trailingMode = TransactionTrailingMode.DATE,
-                                        onClick = { onTransactionsClick(tx) },
+                                        onClick = {
+                                            onTransactionsClick(tx)
+                                            focusManager.clearFocus(force = true)
+                                        },
                                         isAmountHidden = uiState.isBalanceHidden,
                                     )
                                 }
@@ -513,7 +570,10 @@ fun HomeScreenContent(
                                     dayGroup = dayGroup,
                                     categoriesMap = categoriesMap,
                                     accountsMap = accountsMap,
-                                    onTransactionClick = onTransactionsClick,
+                                    onTransactionClick = { tx ->
+                                        onTransactionsClick(tx)
+                                        focusManager.clearFocus(force = true)
+                                    },
                                     itemHorizontalPadding = HomeScreenHorizontalPadding,
                                     isAmountHidden = uiState.isBalanceHidden,
                                 )
@@ -527,20 +587,9 @@ fun HomeScreenContent(
                         }
                     }
 
-                    if (isSearchVisible) {
-                        val visibleCount = if (uiState.historyFilter.isActive) {
-                            uiState.filteredSummary.totalCount
-                        } else {
-                            uiState.recentTransaction.size
-                        }
-                        val bottomPaddingAlreadyApplied = contentPadding.calculateBottomPadding() + ContentBottomClearance
-                        val estimatedHistoryHeight = 250.dp + (visibleCount * 76).dp
-                        val bottomFillerHeight = (viewportHeightDp - bottomPaddingAlreadyApplied - estimatedHistoryHeight)
-                            .coerceAtLeast(0.dp)
-                        if (bottomFillerHeight > 0.dp) {
-                            item(key = "history_search_bottom_filler") {
-                                Spacer(modifier = Modifier.height(bottomFillerHeight))
-                            }
+                    if (isSearchVisible && imeBottomDp > 0.dp) {
+                        item(key = "history_search_bottom_filler") {
+                            Spacer(modifier = Modifier.height(imeBottomDp))
                         }
                     }
                 }
@@ -658,6 +707,7 @@ private fun HomeErrorView(
  * @param horizontalPadding Отступ карусели от краев экрана.
  * @param onAccountClick Вызывается при нажатии на карточку счёта.
  * @param onAddAccountClick Вызывается при нажатии на карточку «+».
+ * @param onOpenAccounts Вызывается при нажатии на «Все счета».
  * @param modifier Модификатор контейнера секции.
  */
 @Composable
@@ -670,17 +720,65 @@ private fun HomeAccountsSection(
     onAddAccountClick: () -> Unit,
     modifier: Modifier = Modifier,
     isBalanceHidden: Boolean = false,
+    onOpenAccounts: () -> Unit = {},
 ) {
+    val blockHorizontalPagerScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset = Offset(available.x, 0f)
+
+            override suspend fun onPostFling(
+                consumed: Velocity,
+                available: Velocity,
+            ): Velocity = Velocity(available.x, 0f)
+        }
+    }
+
     Column(modifier = modifier) {
-        Text(
-            text = "Мои счета",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = horizontalPadding, vertical = 8.dp)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = horizontalPadding, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.home_my_accounts_title),
+                modifier = Modifier.weight(1f, fill = false),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(
+                        role = Role.Button,
+                        onClick = onOpenAccounts
+                    )
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.home_all_accounts_action),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.appColors.primaryAccent,
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.appColors.primaryAccent,
+                )
+            }
+        }
         LazyRow(
             contentPadding = PaddingValues(horizontal = horizontalPadding),
-            horizontalArrangement = Arrangement.spacedBy(cardSpacing)
+            horizontalArrangement = Arrangement.spacedBy(cardSpacing),
+            modifier = Modifier.nestedScroll(blockHorizontalPagerScroll)
         ) {
             items(accounts, key = { it.id }) { account ->
                 HomeAccountCard(

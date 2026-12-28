@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -230,6 +231,27 @@ internal fun MainScaffoldContent(
     val transactionMovedToTrashMessage = stringResource(R.string.transaction_moved_to_trash)
     val undoActionLabel = stringResource(R.string.action_undo)
 
+    val resources = LocalResources.current
+    val showSnackbarMessage: (
+        message: String,
+        actionLabel: String?,
+        duration: SnackbarDuration,
+        onAction: (() -> Unit)?,
+    ) -> Unit = { message, actionLabel, duration, onAction ->
+        snackbarScope.launch {
+            undoSnackbarHostState.currentSnackbarData?.dismiss()
+            val result = undoSnackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = actionLabel,
+                withDismissAction = actionLabel != null,
+                duration = duration,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                onAction?.invoke()
+            }
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         // NavDisplay отрисовывает экраны, задаёт общие переходы и управляет системным "Назад"
         NavDisplay(
@@ -312,6 +334,16 @@ internal fun MainScaffoldContent(
                     },
                     onTransactionClick = { transaction ->
                         editingTransaction = transaction
+                    },
+                    onAccountDeleted = { accountId, accountName ->
+                        showSnackbarMessage(
+                            resources.getString(
+                                R.string.account_moved_to_trash,
+                                accountName
+                            ),
+                            undoActionLabel,
+                            SnackbarDuration.Long,
+                        ) { onRestoreAccount(accountId) }
                     },
                 )
             }
@@ -477,6 +509,12 @@ internal fun MainScaffoldContent(
             onCheckDeletedAccount = onCheckDeletedAccount,
             onRestoreDeletedAccount = { accountId ->
                 onRestoreAccount(accountId)
+                showSnackbarMessage(
+                    resources.getString(R.string.account_restored),
+                    null,
+                    SnackbarDuration.Short,
+                    null,
+                )
                 if (returnToQuickAdd) quickAddAccountId = accountId
                 addAccountOrigin = null
                 showQuickAdd = returnToQuickAdd
@@ -501,18 +539,11 @@ internal fun MainScaffoldContent(
             onSave = onUpdateTransaction,
             onDelete = { txId ->
                 onDeleteTransaction(txId) {
-                    snackbarScope.launch {
-                        undoSnackbarHostState.currentSnackbarData?.dismiss()
-                        val result = undoSnackbarHostState.showSnackbar(
-                            message = transactionMovedToTrashMessage,
-                            actionLabel = undoActionLabel,
-                            withDismissAction = true,
-                            duration = SnackbarDuration.Long,
-                        )
-                        if (result == SnackbarResult.ActionPerformed) {
-                            onRestoreTransaction(txId)
-                        }
-                    }
+                    showSnackbarMessage(
+                        transactionMovedToTrashMessage,
+                        undoActionLabel,
+                        SnackbarDuration.Long,
+                    ) { onRestoreTransaction(txId) }
                 }
             },
             isBalanceHidden = currentHomeUiState.isBalanceHidden,
