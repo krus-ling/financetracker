@@ -21,6 +21,10 @@
   * `P1` — прямое чтение `listState.layoutInfo.viewportEndOffset - viewportStartOffset` в теле `HomeScreenContent` удалено (PR #44); оставшиеся чтения `listState.layoutInfo` в `HomeScreen.kt` находятся внутри `derivedStateOf` (подгрузка) и `LaunchedEffect` (однократный автоскролл поиска).
 * **UX/UI-бэклог (Этапы 1–5):**
   * Закрыты **все 18/18 задач** (PR #44–#49): палитра One UI 9, 52 собственные Lucide-иконки (`AppIcons`) и удаление `material-icons-extended`, парящий `BottomNavBar` (4 вкладки + раздвижной `+`), `ScrollEdgeFade` (усилен градиент `colorStops`), разблокированный нативный Predictive Back, режимы быстрого ввода и long-press голос, фильтры с 6 частыми категориями, редизайн карточки баланса/лимитов/корзины, скрытие категорий (`Room v15`) и локальный профиль (`UserAvatar` + Photo Picker).
+* **Волна 1 (`iter-8`, `fix/release-security-and-room-hardening`):**
+  * `SEC-1` — из release-манифеста удалены `INTERNET`, `ACCESS_NETWORK_STATE` и `ai.onnxruntime.TelemetryInitializer` (`tools:node="remove"`).
+  * `SEC-2 / DB-1` — включён `exportSchema = true` (экспорт `15.json`), удалён `.fallbackToDestructiveMigration(true)`, добавлены `AppDatabaseSchemaTest` и `AppDatabaseMigrationTest`.
+  * `SEC-4` — настроены `data_extraction_rules.xml` (`disableIfNoEncryptionCapabilities="true"`) и `backup_rules.xml` (`clientSideEncryption`) с белым списком (`database`, `datastore`, `avatars`) и обновлена Политика конфиденциальности (`legal_strings.xml`).
 
 ---
 
@@ -28,11 +32,8 @@
 
 | Приоритет | ID | Область | Суть проблемы | Влияние |
 |:---:|:---|:---|:---|:---|
-| **🔴 P0** | `SEC-1` | Безопасность / Сторы | ONNX Runtime `1.32.0` тянет `INTERNET`, `ACCESS_NETWORK_STATE` и `TelemetryInitializer` в release-манифест — конфликт с Политикой конфиденциальности | Сторы / приватность |
-| **🔴 P0** | `SEC-2 / DB-1` | Надёжность данных | `fallbackToDestructiveMigration(true)` и `exportSchema = false` в `AppDatabase.kt` — риск молча потерять всю историю при пропущенной миграции | Сохранность БД |
 | **🔴 P0** | `PERF-1` | Производительность | Монолитный `TransactionDayCard` без построчной виртуализации и `contentType`; нет индекса `(isDeleted, dateTime)` в `TransactionEntity`; квадратичная дозагрузка `LIMIT 30 → 60 → N` и повторная сортировка; поиск по всей БД без `debounce` и пагинации | FPS / 120 Гц |
 | **🟠 P1** | `SEC-3 / PERF-2` | Release / Размер | `optimization { enable = false }` (нет R8), `ui-tooling` в `implementation` в `:core:uikit` (экспортирует `PreviewActivity`), неиспользуемые Ktor и `coil-network-okhttp` | Размер APK / R8 |
-| **🟠 P1** | `SEC-4` | Приватность / Бэкап | `allowBackup="true"` при пустых `backup_rules.xml` и `data_extraction_rules.xml` (бэкап БД и истории фраз без обязательного шифрования) | Приватность данных |
 | **🟠 P1** | `UX-1` | Сохранность ввода | Тап по фону и «Назад» в `AppFormBottomSheet` обходят `hasUnsavedChanges` без диалога подтверждения; `editingTransaction` в `MainScaffold.kt` хранится в `remember` вместо ID в `rememberSaveable` | Потеря черновика |
 | **🟠 P1** | `UX-2` | Доступность (a11y) | Touch targets `< 48.dp` у частых кнопок; нет TalkBack-семантики на кольцевой диаграмме `AnalyticsDonutChartCard` | Доступность |
 | **🟡 P2** | `PERF-3` | Плавность Compose | `@Immutable` на крупных `UiState` со списками при Strong Skipping Mode; лишние поля быстрого ввода в `HomeUiState`; `beyondViewportPageCount = 1` в `MainTabsContent` | Лишние рекомпозиции |
