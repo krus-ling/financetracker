@@ -458,7 +458,8 @@ internal fun AppFormSheetPreview(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
+                        .padding(horizontal = 20.dp)
+                        .padding(top = if (showHeader) 0.dp else 20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     content {}
