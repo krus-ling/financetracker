@@ -9,7 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,8 +32,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -44,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -52,19 +56,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
@@ -72,9 +86,11 @@ import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.components.category.CategoryIcon
 import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.scroll.BottomEdgeFade
+import com.example.financetracker.core.uikit.components.scroll.StandardBottomEdgeFadeHeight
+import com.example.financetracker.core.uikit.components.scroll.TopBarEdgeFadeExtraHeight
+import com.example.financetracker.core.uikit.components.scroll.TopEdgeFade
 import com.example.financetracker.core.uikit.components.scroll.rememberBottomEdgeFadeAlpha
 import com.example.financetracker.core.uikit.components.selector.AppSegmentedControl
-import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBar
 import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeight
 import com.example.financetracker.core.uikit.components.topbar.rememberTopBarCollapseFraction
 import com.example.financetracker.core.uikit.error.toMessage
@@ -85,9 +101,12 @@ import com.example.financetracker.feature.profile.R
 import com.example.financetracker.feature.profile.presentation.categories.sheet.AddCategorySheet
 import com.example.financetracker.feature.profile.presentation.categories.sheet.EditCategorySheet
 import com.example.financetracker.feature.profile.presentation.components.ProfileSectionCountHeader
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.androidx.compose.koinViewModel
+import kotlin.time.Duration.Companion.milliseconds
+
+private val CategoriesTopBarCollapseDistance = 36.dp
 
 /**
  * Корневой экран управления категориями (Stateful).
@@ -132,9 +151,28 @@ fun CategoriesScreenContent(
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { tabs.size })
     val expenseListState = rememberLazyListState()
     val incomeListState = rememberLazyListState()
-    val activeListState = if (pagerState.currentPage == 0) expenseListState else incomeListState
-    val collapseFraction = rememberTopBarCollapseFraction(activeListState)
-    val bottomFadeAlpha = rememberBottomEdgeFadeAlpha(activeListState)
+    val expenseCollapse = rememberTopBarCollapseFraction(
+        listState = expenseListState,
+        collapseDistance = CategoriesTopBarCollapseDistance,
+    )
+    val incomeCollapse = rememberTopBarCollapseFraction(
+        listState = incomeListState,
+        collapseDistance = CategoriesTopBarCollapseDistance,
+    )
+    val collapseFraction = remember(pagerState, expenseCollapse, incomeCollapse) {
+        derivedStateOf {
+            val pageProgress = (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f)
+            lerp(expenseCollapse.value, incomeCollapse.value, pageProgress)
+        }
+    }
+    val expenseBottomFade = rememberBottomEdgeFadeAlpha(expenseListState)
+    val incomeBottomFade = rememberBottomEdgeFadeAlpha(incomeListState)
+    val bottomFadeAlpha = remember(pagerState, expenseBottomFade, incomeBottomFade) {
+        derivedStateOf {
+            val pageProgress = (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f)
+            lerp(expenseBottomFade.value, incomeBottomFade.value, pageProgress)
+        }
+    }
     val layoutDirection = LocalLayoutDirection.current
     val currentType = tabs[pagerState.currentPage]
 
@@ -180,14 +218,31 @@ fun CategoriesScreenContent(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
+            val brandColor = MaterialTheme.appColors.brand
             FloatingActionButton(
                 onClick = { showAddCategorySheet = true },
-                containerColor = MaterialTheme.appColors.brand,
+                shape = CircleShape,
+                containerColor = brandColor,
                 contentColor = MaterialTheme.appColors.onBrand,
+                elevation = FloatingActionButtonDefaults.elevation(
+                    defaultElevation = 0.dp,
+                    pressedElevation = 0.dp,
+                    focusedElevation = 0.dp,
+                    hoveredElevation = 0.dp,
+                ),
+                modifier = Modifier
+                    .size(56.dp)
+                    .shadow(
+                        elevation = 10.dp,
+                        shape = CircleShape,
+                        ambientColor = brandColor,
+                        spotColor = brandColor,
+                    ),
             ) {
                 Icon(
                     painter = painterResource(AppIcons.Add),
                     contentDescription = stringResource(R.string.categories_new_cd),
+                    modifier = Modifier.size(28.dp),
                 )
             }
         },
@@ -203,65 +258,54 @@ fun CategoriesScreenContent(
                 .padding(topAndSideInsets)
                 .consumeWindowInsets(topAndSideInsets),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = CompactTopBarHeight + 4.dp),
-            ) {
-                AppSegmentedControl(
-                    items = tabs,
-                    selectedItem = currentType,
-                    onItemSelected = { selected ->
-                        val targetPage = tabs.indexOf(selected).coerceAtLeast(0)
-                        coroutineScope.launch {
-                            pagerState.animateScrollToPage(targetPage)
-                        }
-                    },
-                    label = { type -> if (type == CategoryType.EXPENSE) expenseLabel else incomeLabel },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                )
-
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                ) { page ->
-                    val pageType = tabs[page]
-                    val pageListState = if (page == 0) expenseListState else incomeListState
-                    val pageCategories = remember(uiState.categories, pageType) {
-                        uiState.categories.filter { it.type == pageType }
-                    }
-
-                    CategoryTabPage(
-                        categories = pageCategories,
-                        listState = pageListState,
-                        bottomPadding = 88.dp + innerPadding.calculateBottomPadding(),
-                        isHiddenExpanded = isHiddenExpanded,
-                        onToggleHiddenExpanded = { isHiddenExpanded = !isHiddenExpanded },
-                        onCategoryClick = { editingCategory = it },
-                        onRestoreCategory = { category ->
-                            onSetCategoryHidden(category.id, false)
-                            showCategoryMessage(
-                                resources.getString(R.string.category_restored, category.name),
-                                null,
-                                null,
-                            )
-                        },
-                    )
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+            ) { page ->
+                val pageType = tabs[page]
+                val pageListState = if (page == 0) expenseListState else incomeListState
+                val pageCategories = remember(uiState.categories, pageType) {
+                    uiState.categories.filter { it.type == pageType }
                 }
+
+                CategoryTabPage(
+                    categories = pageCategories,
+                    listState = pageListState,
+                    topPadding = CompactTopBarHeight + 8.dp,
+                    bottomPadding = 88.dp + innerPadding.calculateBottomPadding(),
+                    isHiddenExpanded = isHiddenExpanded,
+                    onToggleHiddenExpanded = { isHiddenExpanded = !isHiddenExpanded },
+                    onCategoryClick = { editingCategory = it },
+                    onRestoreCategory = { category ->
+                        onSetCategoryHidden(category.id, false)
+                        showCategoryMessage(
+                            resources.getString(R.string.category_restored, category.name),
+                            null,
+                            null,
+                        )
+                    },
+                )
             }
 
             BottomEdgeFade(
                 alpha = { bottomFadeAlpha.value },
-                height = 64.dp + innerPadding.calculateBottomPadding(),
+                height = StandardBottomEdgeFadeHeight + innerPadding.calculateBottomPadding(),
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
 
-            CollapsibleTopBar(
-                title = stringResource(R.string.profile_categories_title),
+            CategoriesTopBar(
                 backContentDescription = stringResource(R.string.categories_back_cd),
                 onBack = onBack,
+                tabs = tabs,
+                selectedTab = currentType,
+                expenseLabel = expenseLabel,
+                incomeLabel = incomeLabel,
+                onTabSelected = { selected ->
+                    val targetPage = tabs.indexOf(selected).coerceAtLeast(0)
+                    coroutineScope.launch {
+                        pagerState.animateScrollToPage(targetPage)
+                    }
+                },
                 collapseFraction = { collapseFraction.value },
                 modifier = Modifier.align(Alignment.TopCenter),
             )
@@ -349,10 +393,93 @@ fun CategoriesScreenContent(
     }
 }
 
+/**
+ * Верхняя панель экрана «Категории» в стиле One UI 9 (Вариант C):
+ * переключатель «Расходы / Доходы» всегда закреплён рядом с кнопкой «Назад»,
+ * а сама кнопка обретает круглую подложку с обводкой только при прокрутке вместе с [TopEdgeFade].
+ */
+@Composable
+private fun CategoriesTopBar(
+    backContentDescription: String,
+    onBack: () -> Unit,
+    tabs: List<CategoryType>,
+    selectedTab: CategoryType,
+    expenseLabel: String,
+    incomeLabel: String,
+    onTabSelected: (CategoryType) -> Unit,
+    collapseFraction: () -> Float,
+    modifier: Modifier = Modifier,
+) {
+    val floatingBgColor = MaterialTheme.colorScheme.surfaceVariant
+    val outlineColor = MaterialTheme.colorScheme.outline
+
+    Box(modifier = modifier.fillMaxWidth()) {
+        TopEdgeFade(
+            alpha = collapseFraction,
+            height = CompactTopBarHeight + TopBarEdgeFadeExtraHeight,
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = CompactTopBarHeight)
+                .padding(start = 8.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier
+                    .size(48.dp)
+                    .drawBehind {
+                        val c = collapseFraction().coerceIn(0f, 1f)
+                        if (c > 0f) {
+                            drawCircle(floatingBgColor.copy(alpha = 0.95f * c))
+                            drawCircle(
+                                color = outlineColor.copy(alpha = 0.5f * c),
+                                style = Stroke(width = 1.dp.toPx()),
+                            )
+                        }
+                    },
+            ) {
+                Icon(
+                    painter = painterResource(AppIcons.ChevronLeft),
+                    contentDescription = backContentDescription,
+                    modifier = Modifier.size(28.dp),
+                    tint = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+
+            AppSegmentedControl(
+                items = tabs,
+                selectedItem = selectedTab,
+                onItemSelected = onTabSelected,
+                label = { type -> if (type == CategoryType.EXPENSE) expenseLabel else incomeLabel },
+                modifier = Modifier
+                    .weight(1f)
+                    .drawWithContent {
+                        drawContent()
+                        val c = collapseFraction().coerceIn(0f, 1f)
+                        if (c > 0f) {
+                            val stroke = 1.dp.toPx()
+                            val r = size.height / 2f
+                            drawRoundRect(
+                                color = outlineColor.copy(alpha = 0.5f * c),
+                                cornerRadius = CornerRadius(r, r),
+                                style = Stroke(width = stroke),
+                            )
+                        }
+                    },
+            )
+        }
+    }
+}
+
 @Composable
 private fun CategoryTabPage(
     categories: List<Category>,
     listState: LazyListState,
+    topPadding: androidx.compose.ui.unit.Dp,
     bottomPadding: androidx.compose.ui.unit.Dp,
     isHiddenExpanded: Boolean,
     onToggleHiddenExpanded: () -> Unit,
@@ -374,28 +501,28 @@ private fun CategoryTabPage(
     }
     var expandScrollTrigger by remember { mutableIntStateOf(0) }
 
+    // Покадровое следование за expandVertically даёт одно цельное движение без паузы и рывка
     LaunchedEffect(expandScrollTrigger) {
         if (expandScrollTrigger == 0) return@LaunchedEffect
-        for (waitMs in listOf(120L, 220L)) {
-            delay(waitMs)
-            val layout = listState.layoutInfo
-            val viewportTop = layout.viewportStartOffset + layout.beforeContentPadding
-            val viewportBottom = layout.viewportEndOffset - layout.afterContentPadding
-            val headerItem = layout.visibleItemsInfo.firstOrNull { it.key == "header_hidden" }
-            val cardItem = layout.visibleItemsInfo.firstOrNull { it.key == "card_hidden" }
-            if (cardItem == null) {
-                listState.animateScrollToItem((layout.totalItemsCount - 1).coerceAtLeast(0))
-            } else {
-                val neededScroll = (cardItem.offset + cardItem.size - viewportBottom).coerceAtLeast(0)
-                val maxScrollKeepingHeader = headerItem
-                    ?.let { (it.offset - viewportTop).coerceAtLeast(0) }
-                    ?: neededScroll
-                val delta = minOf(neededScroll, maxScrollKeepingHeader)
-                if (delta > 0) {
-                    listState.animateScrollBy(
-                        delta.toFloat(),
-                        tween(durationMillis = 260, easing = FastOutSlowInEasing),
-                    )
+        withFrameNanos {}
+        withTimeoutOrNull(420L.milliseconds) {
+            snapshotFlow {
+                val layout = listState.layoutInfo
+                val viewportTop = layout.viewportStartOffset + layout.beforeContentPadding
+                val viewportBottom = layout.viewportEndOffset - layout.afterContentPadding
+                val header = layout.visibleItemsInfo.firstOrNull { it.key == "header_hidden" }
+                val card = layout.visibleItemsInfo.firstOrNull { it.key == "card_hidden" }
+                Triple(header?.let { it.offset - viewportTop }, card?.let { it.offset + it.size - viewportBottom }, card == null)
+            }.collect { (headerRoom, overflow, cardMissing) ->
+                if (listState.isScrollInProgress) return@collect
+                if (cardMissing) {
+                    listState.scrollBy(48f)
+                } else if (overflow != null && overflow > 0) {
+                    val maxKeepingHeader = headerRoom?.coerceAtLeast(0) ?: overflow
+                    val delta = minOf(overflow, maxKeepingHeader)
+                    if (delta > 0) {
+                        listState.scrollBy(delta.toFloat())
+                    }
                 }
             }
         }
@@ -407,11 +534,23 @@ private fun CategoryTabPage(
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
-            top = 12.dp,
+            top = topPadding,
             bottom = bottomPadding,
         ),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        item(key = "categories_title", contentType = "screen_title") {
+            Text(
+                text = stringResource(R.string.profile_categories_title),
+                modifier = Modifier
+                    .padding(start = 4.dp, bottom = 8.dp)
+                    .semantics { heading() },
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+
         if (categories.isEmpty()) {
             item(key = "empty_categories") {
                 Box(
@@ -492,8 +631,12 @@ private fun CategoryTabPage(
             item(key = "card_hidden", contentType = "hidden_card") {
                 AnimatedVisibility(
                     visible = isHiddenExpanded,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically(),
+                    enter = fadeIn(tween(220)) + expandVertically(
+                        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+                    ),
+                    exit = fadeOut(tween(180)) + shrinkVertically(
+                        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+                    ),
                 ) {
                     HiddenCategoryGroupCard(
                         categories = hiddenCategories,

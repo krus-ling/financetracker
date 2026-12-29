@@ -2,7 +2,7 @@ package com.example.financetracker.core.uikit.components.selector
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.R
@@ -75,11 +76,11 @@ fun <T> AppSegmentedControl(
     ) {
         val tabWidth = maxWidth / items.size
 
-        // Анимация движения плашки
-        val indicatorOffset by animateDpAsState(
-            targetValue = tabWidth * selectedIndex,
+        // Анимация движения плашки в долях ширины сегмента (корректно пересчитывается при ресайзе)
+        val animatedIndex by animateFloatAsState(
+            targetValue = selectedIndex.toFloat(),
             animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-            label = "indicatorOffset"
+            label = "indicatorIndex"
         )
 
         // Скользящая плашка
@@ -87,7 +88,7 @@ fun <T> AppSegmentedControl(
             modifier = Modifier
                 .width(tabWidth)
                 .fillMaxHeight()
-                .offset { IntOffset(x = indicatorOffset.roundToPx(), y = 0) }
+                .offset { IntOffset(x = (tabWidth.toPx() * animatedIndex).roundToInt(), y = 0) }
                 .shadow(elevation = 2.dp, shape = CircleShape)
                 .background(indicatorColor, CircleShape)
                 .border(
