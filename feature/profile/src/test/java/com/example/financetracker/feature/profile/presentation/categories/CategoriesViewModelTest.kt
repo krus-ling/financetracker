@@ -191,4 +191,35 @@ class CategoriesViewModelTest {
                 cancelAndIgnoreRemainingEvents()
             }
         }
+
+    @Test
+    fun setCategoryHidden_hidesAndRestoresSystemCategoryAndProtectsOther() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val auto = Category(id = "1", name = "Авто", type = CategoryType.EXPENSE, iconRes = "ic_car", isSystem = true)
+            val other = Category(id = "2", name = "Другое", type = CategoryType.EXPENSE, iconRes = "ic_other", isSystem = true)
+            categoryRepository.setCategories(listOf(auto, other))
+
+            val viewModel = createViewModel()
+
+            viewModel.uiState.test {
+                awaitItem()
+                advanceUntilIdle()
+
+                viewModel.setCategoryHidden("1", true)
+                viewModel.setCategoryHidden("2", true)
+                advanceUntilIdle()
+
+                val hiddenState = expectMostRecentItem()
+                assertTrue(hiddenState.categories.first { it.id == "1" }.isHidden)
+                assertFalse(hiddenState.categories.first { it.id == "2" }.isHidden)
+
+                viewModel.setCategoryHidden("1", false)
+                advanceUntilIdle()
+
+                val restoredState = expectMostRecentItem()
+                assertFalse(restoredState.categories.first { it.id == "1" }.isHidden)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
 }

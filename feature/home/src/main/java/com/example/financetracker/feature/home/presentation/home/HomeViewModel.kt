@@ -514,10 +514,11 @@ class HomeViewModel(
         defaultAccountId: String?
     ): ParsedTransactionDraft {
         val state = uiState.value
+        val activeCategories = state.categories.filter { !it.isHidden }
         return withContext(defaultDispatcher) {
             FastTransactionParser.parse(
                 text = text,
-                categories = state.categories,
+                categories = activeCategories,
                 accounts = state.accounts,
                 defaultAccountId = defaultAccountId,
                 learnedCategoryKeywords = state.learnedCategoryKeywords,

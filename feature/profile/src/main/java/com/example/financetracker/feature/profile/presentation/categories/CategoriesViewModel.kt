@@ -97,6 +97,15 @@ class CategoriesViewModel(
     }
 
     /**
+     * Скрывает или возвращает системную категорию (кроме базовой «Другое»).
+     */
+    fun setCategoryHidden(categoryId: String, isHidden: Boolean) {
+        viewModelScope.launch(errorHandler) {
+            categoryRepository.setCategoryHidden(categoryId, isHidden)
+        }
+    }
+
+    /**
      * Сбрасывает текущую ошибку после её отображения пользователю (например, в Snackbar).
      */
     fun clearError() {

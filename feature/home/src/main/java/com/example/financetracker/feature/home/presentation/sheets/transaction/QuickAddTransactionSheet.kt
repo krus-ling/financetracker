@@ -179,8 +179,12 @@ private fun QuickAddTransactionContent(
     initialSelectedCategoryId: String? = null,
 ) {
 
+    val visibleCategories = remember(categories) {
+        categories.filter { !it.isHidden }
+    }
+
     val state = rememberQuickAddTransactionState(
-        categories = categories,
+        categories = visibleCategories,
         accounts = accounts,
         initialType = initialType,
         initialAccountId = initialAccountId,
@@ -200,7 +204,7 @@ private fun QuickAddTransactionContent(
     }
 
     val voiceState = rememberTransactionVoiceInputState(
-        categories = categories,
+        categories = visibleCategories,
         accounts = accounts,
         defaultAccountId = state.effectiveDefaultAccountId,
         onParseFastInput = onParseFastInput,
@@ -316,7 +320,7 @@ private fun QuickAddTransactionContent(
                 inputText = state.fastInputText,
                 onInputTextChange = { state.fastInputText = it },
                 onVoiceClick = { voiceState.start(clearFocus) },
-                categories = categories,
+                categories = visibleCategories,
                 defaultAccountId = state.effectiveDefaultAccountId,
                 onDraftParsed = state::applyFastInputDraft,
                 topSpacing = 12.dp,
