@@ -77,6 +77,7 @@
   - `isDeleted = 1, deletedAt != NULL` — операция удалена пользователем вручную в корзину (баланс счёта откачен).
 - `accountNameSnapshot: String?` / `targetAccountNameSnapshot: String?` — снимки названий счетов, заполняемые перед физическим удалением счёта (`purgeAccount`), чтобы выжившие в истории операции сохраняли имя счёта.
 - `categoryNameSnapshot: String?` / `categoryIconResSnapshot: String?` — снимки названия и ключа иконки категории, заполняемые атомарно перед удалением пользовательской категории (`CategoryRepositoryImpl.deleteCategory`), чтобы прошлые операции сохраняли исторический контекст.
+- `MIGRATION_12_13` и `MIGRATION_13_14` — добавление полей снимков категорий; `MIGRATION_14_15` — добавление флага `isHidden` в `categories`.
 
 ### 4. `CategoryKeywordEntity` (`category_keywords`) и `AccountAliasEntity` (`account_aliases`)
 - Таблицы самообучения быстрого ввода (`FastTransactionParser`).
@@ -112,7 +113,16 @@ PRAGMA foreign_keys = ON;
 
 ## ⚙️ Пользовательские настройки (Jetpack Preferences DataStore)
 
-Зависимость **Jetpack DataStore Preferences (`1.3.0`)** уже подключена в модуле `:core:database` с заделом под хранение пользовательских настроек в Итерации 7 (тема оформления, валюта и др.). Состояние скрытия баланса на время сессии при этом намеренно хранится в `SavedStateHandle` (`HomeViewModel`), чтобы автоматически сбрасываться при полном закрытии приложения из недавних.
+**Jetpack DataStore Preferences (`1.3.0`)** используется в двух репозиториях:
+- **`AppSettingsRepositoryImpl`** (`AppSettings`):
+  - `app_theme_mode` — тема оформления (`SYSTEM`, `LIGHT`, `DARK`);
+  - `hide_balance_on_launch` — автоматическое скрытие баланса при запуске;
+  - `quick_add_default_mode` — режим короткого нажатия на `+` (`MANUAL`, `FAST_TEXT`, `VOICE`);
+  - `quick_add_long_press_voice` — запуск голосового ввода при удержании `+`;
+  - `user_name` и `user_avatar_path` — локальное имя (до 32 символов) и путь к JPEG-аватару в `filesDir/avatars/`. Обновляются атомарно методом `updateUserProfile(name, avatarPath)`.
+- **`FastInputHistoryRepositoryImpl`** — локальная история недавних фраз быстрого ввода.
+
+Состояние скрытия баланса на время сессии намеренно хранится в `SavedStateHandle` (`HomeViewModel`), чтобы автоматически сбрасываться при полном закрытии приложения из недавних.
 
 ---
 
@@ -124,8 +134,10 @@ PRAGMA foreign_keys = ON;
 
 ## 💉 Внедрение зависимостей (Koin DI)
 
-Модуль [DatabaseModule.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/di/DatabaseModule.kt) регистрирует `AppDatabase`, 4 DAO и скрывает все реализации за доменными интерфейсами из `:core:model`:
+Модуль [DatabaseModule.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/di/DatabaseModule.kt) регистрирует `AppDatabase`, `SeedPreferences`, 4 DAO и скрывает все реализации за доменными интерфейсами из `:core:model`:
 - `AccountRepository` → `AccountRepositoryImpl`
 - `TransactionRepository` → `TransactionRepositoryImpl`
 - `CategoryRepository` → `CategoryRepositoryImpl`
 - `KeywordRepository` → `KeywordRepositoryImpl`
+- `FastInputHistoryRepository` → `FastInputHistoryRepositoryImpl`
+- `AppSettingsRepository` → `AppSettingsRepositoryImpl`

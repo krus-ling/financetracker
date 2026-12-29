@@ -1,6 +1,6 @@
 # Finance Tracker – Project Structure Overview
 
-This document provides an overview of the **Finance Tracker** Android application source tree and module responsibilities across the 8 Gradle modules.
+This document provides an overview of the **Finance Tracker** Android application source tree and module responsibilities across the **8 Gradle modules** (Iteration 7, `0.7.0-beta.1`, Room schema **v15**).
 
 ---
 
@@ -9,103 +9,65 @@ This document provides an overview of the **Finance Tracker** Android applicatio
 ```text
 finance_tracker/                     # Root of the repository
 ├─ .gitignore                       # Git ignore rules
-├─ README.md                        # Project description & roadmap
+├─ README.md                        # Product presentation & links for developers
 ├─ PROJECT_STRUCTURE.md             # Architecture & module map
 ├─ settings.gradle.kts              # Gradle settings – registers all 8 modules
 ├─ build.gradle.kts                 # Top-level Gradle script (plugins, repositories)
-├─ docs/                            # Technical architecture & UI Kit documentation
-├─ iterations/                      # Iteration checklists and reports (iteration-1..6)
-├─ gradle/                          # Gradle wrapper & version catalog
-│   ├─ libs.versions.toml           # Version catalog for dependencies
-│   └─ wrapper/                     # Gradle wrapper binaries
+├─ docs/                            # Technical guides, architecture, UI Kit & consolidated audits
+│   ├─ README.md                    # Documentation index
+│   ├─ development.md               # Tech stack, roadmap, build/test & Git workflow
+│   ├─ audit-summary.md             # Prioritized audit summary (P0–P3) & 5-wave plan
+│   ├─ app-architecture.md          # Modules, UDF, navigation & DI overview
+│   ├─ database-architecture.md     # Room v15 schema, migrations & DataStore settings
+│   ├─ uikit-components.md          # Design system component catalog
+│   └─ fast-input-nlp-architecture.md
+├─ iterations/                      # Iteration checklists and reports (iteration-1..7)
+├─ gradle/                          # Gradle wrapper & version catalog (libs.versions.toml)
 ├─ app/                             # Application root module (composite root / APK assembler)
-│   ├─ build.gradle.kts
 │   └─ src/main/java/com/example/financetracker/
-│       ├─ FinanceApp.kt            # Application class – Koin start-up (databaseModule, homeModule)
+│       ├─ FinanceApp.kt            # Application class – Koin start-up (5 modules)
 │       ├─ MainActivity.kt          # Host activity – edge-to-edge Compose host
+│       ├─ di/DispatchersModule.kt  # named("io") and named("default") dispatchers
 │       └─ navigation/
-│           ├─ MainScaffold.kt      # Root Scaffold orchestrator (HorizontalPager, NavDisplay, BottomSheets)
-│           ├─ BottomNavBar.kt      # Material 3 Bottom Navigation Bar
+│           ├─ MainScaffold.kt      # Root Scaffold orchestrator (NavDisplay, sheets, SnackbarHost)
+│           ├─ MainTabsContent.kt   # HorizontalPager (4 tabs) + edge fades
+│           ├─ BottomNavBar.kt      # Floating splitting bottom bar with central "+" / voice long-press
 │           ├─ NavigationTransitions.kt # NavDisplay push/pop/predictive-back transition specs
-│           └─ NavTab.kt            # Enum of root tabs (HOME, ANALYTICS, PROFILE)
+│           └─ NavTab.kt            # HOME, LIMITS, ANALYTICS, PROFILE
 ├─ core/                            # Shared lower-level foundation modules
-│   ├─ navigation/                  # Navigation contracts & typed route keys
-│   │   └─ src/main/java/com/example/financetracker/core/navigation/
-│   │       └─ ScreenKey.kt         # Sealed interface ScreenKey (Home, AccountDetail, Categories, Trash)
-│   ├─ model/                       # Pure Kotlin JVM domain entities & repository interfaces
-│   │   └─ src/main/java/com/example/financetracker/core/model/
-│   │       ├─ Account.kt, AccountType.kt
-│   │       ├─ Category.kt, CategoryType.kt
-│   │       ├─ Transaction.kt, TransactionType.kt
-│   │       ├─ MonthlySummary.kt, TransactionDayGroup.kt
-│   │       └─ repository/          # AccountRepository, CategoryRepository, TransactionRepository, KeywordRepository
-│   ├─ database/                    # Room (v11) persistence implementation (+ DataStore dependency for Iteration 7)
-│   │   └─ src/main/java/com/example/financetracker/core/database/
-│   │       ├─ AppDatabase.kt       # Room database (v11, migrations 7->8->9->10->11, PRAGMA foreign_keys = ON)
-│   │       ├─ converters/          # TypeConverters (AccountType, CategoryType, TransactionType)
-│   │       ├─ dao/                 # AccountDao, CategoryDao, TransactionDao, KeywordDao
-│   │       ├─ entity/              # AccountEntity, CategoryEntity, TransactionEntity, CategoryKeywordEntity, AccountAliasEntity
-│   │       ├─ mapper/              # DatabaseMappers (Domain <-> Entity)
-│   │       ├─ repository/          # AccountRepositoryImpl, CategoryRepositoryImpl, TransactionRepositoryImpl, KeywordRepositoryImpl
-│   │       └─ di/DatabaseModule.kt # Koin module for Room DAOs & Repositories
-│   └─ uikit/                       # Reusable UI design system & components
-│       └─ src/main/java/com/example/financetracker/core/uikit/
-│           ├─ components/
-│           │   ├─ account/         # AccountBalanceCard, AccountCardItem, AddAccountCardItem, AccountLabel, TransferRouteTitle, AccountTypeSelector, DefaultAccountSwitchRow, DeletedAccountBanner, AccountActionButton
-│           │   ├─ button/          # AppButtons (AppPrimaryButton, AppSecondaryButton, AppDangerButton, AppMiniActionButton)
-│           │   ├─ category/        # CategoryIcon, CategoryIconChip, CategoryStyle (64 icons + custom HEX)
-│           │   ├─ color/           # AppColorPickerDialog (HSV picker)
-│           │   ├─ icon/            # AppCircleIcon
-│           │   ├─ indicator/       # AppPagerIndicator
-│           │   ├─ input/           # AmountInputField, AppTextField, DateTimePickerRow, ThousandsSeparatorVisualTransformation
-│           │   ├─ sheet/           # AppFormBottomSheet, AppFormBottomSheetParts
-│           │   ├─ text/            # AmountText, DateHeader
-│           │   └─ transaction/     # AppSegmentedControl, TransactionRowItem, TransactionListRow
-│           ├─ theme/               # Color, Theme (AppExtendedColors via MaterialTheme.appColors), Type
-│           └─ util/                # AmountFormatter, AmountVisualTransformation, LayoutUtils
+│   ├─ navigation/                  # ScreenKey.kt (9 @Serializable NavKey routes)
+│   ├─ model/                       # Pure Kotlin JVM: Money, domain models, AppSettings, Outcome/errors, 6 repo interfaces
+│   ├─ database/                    # Room (v15, migrations 7->15), DAOs, DataStore repositories, databaseModule
+│   └─ uikit/                       # One UI 9 design system, 52 Lucide AppIcons, UserAvatar (Coil 3), ScrollEdgeFade, sheets
 └─ feature/                         # Horizontally-isolated feature modules (compiled in parallel)
-    ├─ home/                        # Home tab – dashboard, accounts carousel, transactions, smart fast input
-    │   └─ src/main/java/com/example/financetracker/feature/home/
-    │       ├─ data/ai/             # OnDeviceBertEmbedder (ONNX), WordPieceTokenizer
-    │       ├─ di/HomeModule.kt
-    │       ├─ domain/              # FastTransactionParser (7-stage NLP pipeline), extractors, matchers, RussianStemmer
-    │       ├─ presentation/        # HomeScreen, AccountDetailScreen, HomeViewModel, HomeUiState
-    │       │   └─ components/      # HomeComponents, HomeHeader, TransactionDayGroupView, fastinput/, transaction/, sheet/ (QuickAddTransaction, EditTransaction, AddAccount, EditAccount)
-    │       └─ util/                # DateTimeUtils, TransactionGrouper, DamerauLevenshtein
-    ├─ analytics/                   # Analytics tab (placeholder screen; full implementation planned for Iteration 7)
-    │   └─ src/main/java/com/example/financetracker/feature/analytics/
-    │       └─ AnalyticsScreen.kt
-    └─ profile/                     # Profile tab – settings entry points, Categories & Trash
-        └─ src/main/java/com/example/financetracker/feature/profile/
-            ├─ ProfileScreen.kt
-            ├─ CategoriesScreen.kt
-            ├─ TrashScreen.kt
-            └─ components/          # ProfileItemCard, category/, sheet/ (AddCategory, EditCategory), trash/ (DeletedAccountCard, DeletedTransactionCard, PurgeConfirmDialog, TrashCardActionsRow)
+    ├─ home/                        # HomeScreen, AccountDetailScreen, history search/filters, calculator, voice, NLP + ONNX
+    ├─ analytics/                   # AnalyticsScreen, Dynamics tab, CategoryAnalyticsScreen
+    └─ profile/                     # ProfileScreen, EditProfileSheet, AccountsScreen, CategoriesScreen, MonthlyLimitsScreen, TrashScreen, Export CSV/JSON, About/Legal/Licenses
 ```
 
 ---
 
 ## 2. Architecture & Module Dependency Graph
 
-The project follows a clean **3-layer horizontal modular architecture**. All feature modules (`:feature:*`) are completely decoupled from each other and from `:core:database`, allowing **100% parallel Gradle compilation**.
+The project follows a clean **3-layer horizontal modular architecture**. All feature modules (`:feature:*`) are completely decoupled from each other and from `:core:database`, allowing parallel Gradle compilation.
 
 ```mermaid
 graph TD
     subgraph Layer 1: Application (Composite Root)
-        APP[":app<br>(MainActivity, FinanceApp, MainScaffold)"]
+        APP[":app<br>(MainActivity, FinanceApp, MainScaffold, MainTabsContent)"]
     end
 
     subgraph Layer 2: Feature Layer (Compiled in Parallel)
-        F_HOME[":feature:home<br>(Dashboard, Accounts, Fast Input, ViewModel)"]
-        F_ANALYTICS[":feature:analytics<br>(Placeholder -> Iteration 7)"]
-        F_PROFILE[":feature:profile<br>(Profile, Categories, Trash)"]
+        F_HOME[":feature:home<br>(Home, AccountDetail, Search, Fast Input)"]
+        F_ANALYTICS[":feature:analytics<br>(Analytics, Dynamics, CategoryDetail)"]
+        F_PROFILE[":feature:profile<br>(Profile, Accounts, Categories, Limits, Trash, Export, About)"]
     end
 
     subgraph Layer 3: Core Foundation
-        C_NAV[":core:navigation<br>(ScreenKey contracts)"]
-        C_UIKIT[":core:uikit<br>(Theme, Design System)"]
-        C_MODEL[":core:model<br>(Pure Kotlin Domain & Repo Interfaces)"]
-        C_DB[":core:database<br>(Room DB v11, Repo Impls)"]
+        C_NAV[":core:navigation<br>(9 ScreenKey contracts)"]
+        C_UIKIT[":core:uikit<br>(One UI 9 Theme, AppIcons, UserAvatar, Sheets)"]
+        C_MODEL[":core:model<br>(Pure Kotlin Money, Models, Outcome, Repo Interfaces)"]
+        C_DB[":core:database<br>(Room DB v15, DataStore, Repo Impls)"]
     end
 
     APP --> F_HOME
@@ -137,69 +99,49 @@ graph TD
 ## 3. Core Modules
 
 ### 3.1 `:core:navigation`
-*Provides typed Navigation 3 routes/keys without depending on heavy UI libraries.*
-- `ScreenKey.kt`: `@Serializable sealed interface ScreenKey : NavKey` defining destinations:
-  - `ScreenKey.Home`
-  - `ScreenKey.AccountDetail(val accountId: String)`
-  - `ScreenKey.Categories`
-  - `ScreenKey.Trash`
+- `ScreenKey.kt`: `@Serializable sealed interface ScreenKey : NavKey` with 9 destinations:
+  - `Home`, `AccountDetail(accountId)`, `Categories`, `Trash`, `Accounts`, `About`, `LegalDocument(documentTypeName)`, `Licenses`, `CategoryAnalytics(categoryId, periodTypeName, startEpochDay, endEpochDay)`.
 
 ### 3.2 `:core:model`
-*Pure Kotlin JVM library holding domain models and repository interfaces.*
-- Domain models & enums: `Account`, `AccountType`, `Category`, `CategoryType`, `Transaction`, `TransactionType`, `MonthlySummary`, `TransactionDayGroup`.
-- Repository interfaces: `AccountRepository`, `CategoryRepository`, `TransactionRepository`, `KeywordRepository`.
-- No Android SDK, Room, or Compose dependencies — compiles in milliseconds.
+*Pure Kotlin JVM library — zero Android/Compose dependencies.*
+- `@JvmInline value class Money(val minorUnits: Long)` + `sumOfMoney`.
+- Domain models & enums: `Account`, `AccountType`, `Category` (incl. `isHidden`, `isSystemOther`, `canBeHidden`), `CategoryType`, `Transaction`, `TransactionType`, `MonthlySummary`, `TransactionDayGroup`, `AppSettings`, `AppThemeMode`, `QuickAddDefaultMode`.
+- Typed results & errors: `Outcome<E, D>`, `TransactionError`.
+- 6 repository interfaces: `AccountRepository`, `CategoryRepository`, `TransactionRepository`, `KeywordRepository`, `FastInputHistoryRepository`, `AppSettingsRepository`.
 
 ### 3.3 `:core:database`
-*Room implementation of the persistence layer (Jetpack DataStore Preferences `1.3.0` is also wired for Iteration 7 settings).*
-- Room database `AppDatabase` (**schema version 11**), 5 entities, 4 DAOs with Kotlin Coroutines `Flow`.
-- Implements domain repository interfaces (`AccountRepositoryImpl`, `CategoryRepositoryImpl`, `TransactionRepositoryImpl`, `KeywordRepositoryImpl`) bound via `databaseModule`.
+- Room database `AppDatabase` (**schema v15**, explicit migrations `7 → 8 → ... → 15`, `PRAGMA foreign_keys = ON`), 5 entities, 4 DAOs.
+- Jetpack DataStore Preferences (`1.3.0`) for `AppSettingsRepositoryImpl` and `FastInputHistoryRepositoryImpl`.
+- Bound via `databaseModule`.
 
 ### 3.4 `:core:uikit`
-*Design system and shared stateless UI widgets.*
-- `theme/`: `Theme.kt` (Material 3 Light/Dark schemes + `AppExtendedColors` via `MaterialTheme.appColors`), `Color.kt`, `Type.kt`.
-- `components/`: Account cards & labels (`AccountBalanceCard`, `AccountCardItem`, `AccountLabel`, `TransferRouteTitle`), semantic buttons (`AppPrimaryButton`, `AppSecondaryButton`, `AppDangerButton`), 64 category icons & HSV color picker, formatted amount texts (`AmountText`, `DateHeader` with `isHidden` masking), `AppFormBottomSheet`, `TransactionListRow`.
-- `util/`: `AmountFormatter.kt`, `AmountVisualTransformation.kt`, `LayoutUtils.kt`.
+- Theme: Material 3 Light/Dark One UI 9 palette + `AppExtendedColors` (`MaterialTheme.appColors`).
+- Key packages under `components/`: `account/`, `avatar/` (`UserAvatar` on Coil 3), `button/`, `category/` (64 icons + HSV picker), `color/`, `icon/` (`AppIcons` — 52 Lucide vector icons, no Material Icons Extended), `indicator/`, `input/` (`AmountCalculatorKeyboard`, `AppTextField`), `scroll/` (`ScrollEdgeFade`), `selector/` (`AppSegmentedControl`), `sheet/` (`AppFormBottomSheet`), `state/`, `text/`, `topbar/` (`CollapsibleTopBar`), `transaction/`, `voice/` (`VoiceInputOverlay`).
+- `error/`: `UiError` + `@StringRes` mapping.
 
 ---
 
 ## 4. Feature Modules
 
-Features are strictly isolated horizontally and do **not** depend on each other or on `:core:database`.
+### 4.1 `:feature:home` (`homeModule`)
+- ViewModels: `HomeViewModel`, `AccountDetailViewModel`.
+- Screens & flows: `HomeScreen` (profile header with `UserAvatar`, hideable balance card with month pill, accounts carousel, search & multi-criteria history filter), `AccountDetailScreen`, `QuickAddTransactionSheet` (manual / fast text / voice), `EditTransactionSheet`, `AddAccountBottomSheet` (incl. trash recovery), `EditAccountBottomSheet`.
+- Domain & AI: `FastTransactionParser` (7-stage pipeline), `TransactionHistoryFilterEngine`, `OnDeviceBertEmbedder` (ONNX Runtime `rubert-mini-retriever`).
 
-### 4.1 `:feature:home`
-- `HomeScreen.kt`: Dashboard with hideable total balance card, accounts carousel, and paginated daily transaction feed.
-- `AccountDetailScreen.kt`: Account balance card (default/trash badges, balance visibility toggle), action buttons, monthly summary, paginated account operations, editing and soft-deletion.
-- `HomeViewModel.kt`: Orchestrates reactive `HomeUiState` across repositories, pagination, ONNX warm-up, and session-scoped balance visibility via `SavedStateHandle` (shared across `HomeScreen` and `AccountDetailScreen`).
-- `domain/` & `data/ai/`: 7-stage offline `FastTransactionParser`, `RussianStemmer`, adaptive keyword/alias matchers, and ONNX `OnDeviceBertEmbedder` (`rubert-mini-retriever`).
-- `components/sheet/`: `QuickAddTransactionSheet`, `EditTransactionSheet`, `AddAccountBottomSheet` (with DejaVu deleted-account recovery), `EditAccountBottomSheet`.
+### 4.2 `:feature:analytics` (`analyticsModule`)
+- ViewModels: `AnalyticsViewModel`, `CategoryAnalyticsViewModel`.
+- Screens & flows: `AnalyticsScreen` (period selector, KPI summary, interactive donut chart, category breakdown, budget limits, scalable **Dynamics** tab), `CategoryAnalyticsScreen`.
 
-### 4.2 `:feature:analytics`
-- `AnalyticsScreen.kt`: Placeholder screen for the Analytics tab; interactive charts and category/budget analytics will be built here in Iteration 7 with its own `AnalyticsViewModel`.
-
-### 4.3 `:feature:profile`
-- `ProfileScreen.kt`: Profile tab with entry points to `CategoriesScreen` and `TrashScreen`.
-- `CategoriesScreen.kt`: Expense/Income category management with `AddCategorySheet` and `EditCategorySheet` (64 icons, custom HSV colors, monthly budget limits).
-- `TrashScreen.kt`: Two-tab Trash (`AppSegmentedControl` for Accounts & Transactions), collapsible `DeletedAccountCard` and `DeletedTransactionCard`, restore with error Snackbar feedback, single & bulk purge with `PurgeConfirmDialog`.
+### 4.3 `:feature:profile` (`profileModule`)
+- ViewModels: `ProfileViewModel`, `AccountsViewModel`, `CategoriesViewModel`, `MonthlyLimitsViewModel`, `TrashViewModel`, `DataExportViewModel`.
+- Screens & flows: `ProfileScreen` + `EditProfileSheet` (local name & Photo Picker avatar via `AndroidUserAvatarStorage`), `AccountsScreen`, `CategoriesScreen` (swipe tabs, grouping, hiding system categories), `MonthlyLimitsScreen`, `TrashScreen`, `ExportDataSheet` (CSV & JSON v1 via SAF), `AboutScreen`, `LegalDocumentScreen`, `LicensesScreen`.
 
 ---
 
 ## 5. Application Module (`:app`)
 
-- **`MainActivity.kt`**: Configures edge-to-edge display and hosts `MainScaffold`.
-- **`FinanceApp.kt`**: `Application` class, initializes Koin DI (`databaseModule`, `homeModule`).
-- **`navigation/MainScaffold.kt`**: Root orchestrator:
-  - Hosts `HorizontalPager` with 3 tabs (`NavTab`) and `BottomNavBar`.
-  - Hosts Navigation 3 `NavDisplay` (`NavigationTransitions`) for detailed screens (`AccountDetail`, `Categories`, `Trash`).
-  - Coordinates modal bottom sheets (`QuickAddTransactionSheet`, `AddAccountBottomSheet`, `EditTransactionSheet`).
-- **`navigation/BottomNavBar.kt`**: Material 3 bottom navigation bar.
-
----
-
-## 6. How Features Interact (Decoupled Pattern)
-
-Feature modules never import each other. Their coordination is accomplished through:
-1. **Shared Reactive Data (Single Source of Truth):**
-   When `:feature:home` modifies accounts, categories, or transactions via repository contracts, Room emits updates over `Flow` automatically to every screen observing those repositories.
-2. **Navigation via Route Keys & Host Orchestration:**
-   When `:feature:profile` needs to open Categories or Trash, it invokes a navigation callback (`onOpenCategories`, `onOpenTrash`). The root `:app` module receives it and pushes `ScreenKey.Categories` or `ScreenKey.Trash` onto the Navigation 3 back stack.
+- `MainActivity.kt` — edge-to-edge host for `MainScaffold`.
+- `FinanceApp.kt` — starts Koin with `databaseModule`, `homeModule`, `dispatchersModule`, `profileModule`, `analyticsModule`.
+- `navigation/MainScaffold.kt` — Navigation 3 `NavDisplay` + `entryDecorators`, modal bottom sheets, global `SnackbarHost`.
+- `navigation/MainTabsContent.kt` — `HorizontalPager` for 4 `NavTab` tabs (`HOME`, `LIMITS`, `ANALYTICS`, `PROFILE`) + interpolated `TopEdgeFade` / `BottomEdgeFade`.
+- `navigation/BottomNavBar.kt` — floating splitting pill bar with animated indicator and central `+` / voice long-press button.
