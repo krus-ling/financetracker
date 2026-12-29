@@ -1,5 +1,6 @@
 package com.example.financetracker.feature.home.util
 
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionDayGroup
 import com.example.financetracker.core.model.TransactionType
@@ -15,7 +16,8 @@ private val DATE_FORMATTED_WITH_YEAR = DateTimeFormatter.ofPattern("d MMMM yyyy,
 
 fun groupTransactionByDay(
     transactions: List<Transaction>,
-    zoneId: ZoneId = ZoneId.systemDefault()
+    zoneId: ZoneId = ZoneId.systemDefault(),
+    ascending: Boolean = false,
 ): List<TransactionDayGroup> {
     if (transactions.isEmpty()) return emptyList()
 
@@ -27,11 +29,14 @@ fun groupTransactionByDay(
     }
 
     // Сортируем дни от новых к старым и формируем группы
-    return groupedByDay.entries
-        .sortedByDescending { it.key }
+    return if (ascending) {
+            groupedByDay.entries.sortedBy { it.key }
+        } else {
+            groupedByDay.entries.sortedByDescending { it.key }
+        }
         .map { (date, dayTransactions) ->
-            var incomeTotal = 0.0
-            var expenseTotal = 0.0
+            var incomeTotal = Money.ZERO
+            var expenseTotal = Money.ZERO
 
             // Считаем суммы в один проход без создания промежуточных списков
             for ((_, amount, type) in dayTransactions) {
@@ -45,8 +50,12 @@ fun groupTransactionByDay(
             TransactionDayGroup(
                 dateTitle = formatDayTitle(date, today),
                 dailyTotal = incomeTotal - expenseTotal,
-                // Сортируем операции внутри дня от самых новых к более старым
-                transactions = dayTransactions.sortedByDescending { it.dateTime }
+                // Сортируем операции внутри дня от самых новых к более старым если нет фильтров
+                transactions = if (ascending) {
+                    dayTransactions.sortedBy { it.dateTime }
+                } else {
+                    dayTransactions.sortedByDescending { it.dateTime }
+                }
             )
         }
 }

@@ -1,5 +1,6 @@
 package com.example.financetracker.core.uikit.components.transaction
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,8 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -19,17 +18,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Account
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.account.AccountLabel
 import com.example.financetracker.core.uikit.components.account.TransferRouteTitle
 import com.example.financetracker.core.uikit.components.category.CategoryIcon
 import com.example.financetracker.core.uikit.components.icon.AppCircleIcon
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.text.AmountText
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 
@@ -39,13 +39,13 @@ import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 @Composable
 fun TransactionRowItem(
     categoryName: String,
-    amount: Double,
+    amount: Money,
     type: TransactionType,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     categoryDetails: String? = null,
     iconRes: String? = null,
-    categoryIcon: ImageVector? = null,
+    @DrawableRes categoryIconRes: Int? = null,
     iconBackgroundColor: Color? = null,
     iconTint: Color? = null,
     titleContent: (@Composable () -> Unit)? = null,
@@ -71,7 +71,7 @@ fun TransactionRowItem(
             )
         } else {
             AppCircleIcon(
-                icon = categoryIcon ?: Icons.Default.SwapHoriz,
+                iconRes = categoryIconRes ?: AppIcons.Transfer,
                 backgroundColor = iconBackgroundColor ?: MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                 iconTint = iconTint ?: MaterialTheme.colorScheme.primary,
                 size = 44.dp
@@ -138,16 +138,16 @@ fun TransactionRowItem(
 
 @Composable
 private fun TransactionPreviewList() {
-    val activeAcc = remember { Account(id = "1", name = "Тинькофф Black", balance = 15000.0) }
-    val trashAcc = remember { Account(id = "2", name = "Альфа-Банк", balance = 3000.0, isDeleted = true) }
-    val targetAcc = remember { Account(id = "3", name = "ВТБ", balance = 5000.0) }
+    val activeAcc = remember { Account(id = "1", name = "Тинькофф Black", balance = Money(15_000_00L)) }
+    val trashAcc = remember { Account(id = "2", name = "Альфа-Банк", balance = Money(3_000_00L), isDeleted = true) }
+    val targetAcc = remember { Account(id = "3", name = "ВТБ", balance = Money(5_000_00L)) }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         // 1. Расход с активным счётом и заметкой
         TransactionRowItem(
             categoryName = "Продукты",
             categoryDetails = "Перекрёсток на Ленина",
-            amount = 2450.00,
+            amount = Money(2_450_00L),
             type = TransactionType.EXPENSE,
             iconRes = "ic_category_groceries",
             trailingSubtitle = { AccountLabel(account = activeAcc) },
@@ -160,7 +160,7 @@ private fun TransactionPreviewList() {
         TransactionRowItem(
             categoryName = "Кафе и рестораны",
             categoryDetails = null,
-            amount = 890.00,
+            amount = Money(890_00L),
             type = TransactionType.EXPENSE,
             iconRes = "ic_category_cafe",
             trailingSubtitle = { AccountLabel(account = trashAcc) },
@@ -173,9 +173,9 @@ private fun TransactionPreviewList() {
         TransactionRowItem(
             categoryName = "",
             categoryDetails = "На подарок к дню рождения",
-            amount = 15000.00,
+            amount = Money(15_000_00L),
             type = TransactionType.TRANSFER,
-            categoryIcon = Icons.Default.SwapHoriz,
+            categoryIconRes = AppIcons.Transfer,
             titleContent = {
                 TransferRouteTitle(
                     sourceAccount = activeAcc,
@@ -193,9 +193,9 @@ private fun TransactionPreviewList() {
         TransactionRowItem(
             categoryName = "",
             categoryDetails = null,
-            amount = 5000.00,
+            amount = Money(5_000_00L),
             type = TransactionType.TRANSFER,
-            categoryIcon = Icons.Default.SwapHoriz,
+            categoryIconRes = AppIcons.Transfer,
             titleContent = {
                 TransferRouteTitle(
                     sourceAccount = null,
@@ -213,7 +213,7 @@ private fun TransactionPreviewList() {
         TransactionRowItem(
             categoryName = "Зарплата",
             categoryDetails = null,
-            amount = 55000.00,
+            amount = Money(55_000_00L),
             type = TransactionType.INCOME,
             iconRes = "ic_category_salary",
             trailingSubtitle = { AccountLabel(account = null, nameSnapshot = "Райффайзен") },
@@ -251,7 +251,7 @@ private fun TransactionRowSingleItemLightPreview() {
                 TransactionRowItem(
                     categoryName = "Транспорт",
                     categoryDetails = "Метро · Такси",
-                    amount = 120.00,
+                    amount = Money(120_00L),
                     type = TransactionType.EXPENSE,
                     iconRes = "ic_category_transport",
                     onClick = {}
@@ -259,7 +259,7 @@ private fun TransactionRowSingleItemLightPreview() {
                 TransactionRowItem(
                     categoryName = "Фриланс",
                     categoryDetails = null,
-                    amount = 12000.00,
+                    amount = Money(12_000_00L),
                     type = TransactionType.INCOME,
                     iconRes = "ic_category_freelance",
                     onClick = {}
@@ -278,7 +278,7 @@ private fun TransactionRowSingleItemDarkPreview() {
                 TransactionRowItem(
                     categoryName = "Транспорт",
                     categoryDetails = "Метро · Такси",
-                    amount = 120.00,
+                    amount = Money(120_00L),
                     type = TransactionType.EXPENSE,
                     iconRes = "ic_category_transport",
                     onClick = {}
@@ -286,7 +286,7 @@ private fun TransactionRowSingleItemDarkPreview() {
                 TransactionRowItem(
                     categoryName = "Фриланс",
                     categoryDetails = null,
-                    amount = 12000.00,
+                    amount = Money(12_000_00L),
                     type = TransactionType.INCOME,
                     iconRes = "ic_category_freelance",
                     onClick = {}

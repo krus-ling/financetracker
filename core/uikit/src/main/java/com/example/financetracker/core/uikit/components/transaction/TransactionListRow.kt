@@ -2,8 +2,6 @@ package com.example.financetracker.core.uikit.components.transaction
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -11,14 +9,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.account.AccountLabel
 import com.example.financetracker.core.uikit.components.account.TransferRouteTitle
+import com.example.financetracker.core.uikit.components.icon.AppIcons
+import com.example.financetracker.core.uikit.components.state.DeletedEntityChip
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 import java.time.Instant
@@ -28,7 +30,7 @@ import java.util.Locale
 
 private val TransactionTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 private val TransactionShortDateFormatter: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("d MMM", Locale("ru"))
+    DateTimeFormatter.ofPattern("d MMM", Locale.forLanguageTag("ru"))
 
 /**
  * Режим подписи справа под суммой в [TransactionListRow].
@@ -100,10 +102,22 @@ fun TransactionListRow(
         }
     }
 
+    val deletedCategoryName = if (!isTransfer && category == null) {
+        transaction.categoryNameSnapshot?.trim()?.takeIf { it.isNotEmpty() }
+    } else {
+        null
+    }
+    val fallbackIconRes = if (transaction.type == TransactionType.INCOME) {
+        "ic_category_salary"
+    } else {
+        "ic_category_other"
+    }
+
     TransactionRowItem(
         categoryName = when {
             isTransfer -> "Перевод"
             category != null -> category.name
+            deletedCategoryName != null -> deletedCategoryName
             transaction.type == TransactionType.INCOME -> "Пополнение"
             else -> "Разное"
         },
@@ -112,29 +126,44 @@ fun TransactionListRow(
         modifier = modifier,
         onClick = onClick,
         categoryDetails = note,
-        iconRes = if (isTransfer) {
-            null
-        } else {
-            category?.iconRes ?: if (transaction.type == TransactionType.INCOME) {
-                "ic_category_salary"
-            } else {
-                "ic_category_other"
-            }
+        iconRes = when {
+            isTransfer -> null
+            category != null -> category.iconRes
+            deletedCategoryName != null -> transaction.categoryIconResSnapshot?.takeIf { it.isNotBlank() } ?: fallbackIconRes
+            else -> fallbackIconRes
         },
-        categoryIcon = if (isTransfer) Icons.Default.SwapHoriz else null,
-        iconBackgroundColor = if (isTransfer) MaterialTheme.appColors.transferContainer else null,
-        iconTint = if (isTransfer) MaterialTheme.appColors.transfer else null,
-        titleContent = if (isTransfer) {
-            {
-                TransferRouteTitle(
-                    sourceAccount = account,
-                    sourceNameSnapshot = transaction.accountNameSnapshot,
-                    targetAccount = targetAccount,
-                    targetNameSnapshot = transaction.targetAccountNameSnapshot
-                )
+        categoryIconRes = if (isTransfer) AppIcons.Transfer else null,
+        iconBackgroundColor = when {
+            isTransfer -> MaterialTheme.appColors.transferContainer
+            deletedCategoryName != null -> MaterialTheme.colorScheme.surfaceVariant
+            else -> null
+        },
+        iconTint = when {
+            isTransfer -> MaterialTheme.appColors.transfer
+            deletedCategoryName != null -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+            else -> null
+        },
+        titleContent = when {
+            isTransfer -> {
+                {
+                    TransferRouteTitle(
+                        sourceAccount = account,
+                        sourceNameSnapshot = transaction.accountNameSnapshot,
+                        targetAccount = targetAccount,
+                        targetNameSnapshot = transaction.targetAccountNameSnapshot
+                    )
+                }
             }
-        } else {
-            null
+            deletedCategoryName != null -> {
+                {
+                    DeletedEntityChip(
+                        text = deletedCategoryName,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                        contentDescription = "Удалённая категория, $deletedCategoryName",
+                    )
+                }
+            }
+            else -> null
         },
         trailingSubtitle = rightSubtitle,
         isAmountHidden = isAmountHidden,
@@ -143,8 +172,8 @@ fun TransactionListRow(
 
 @Composable
 private fun TransactionListRowPreviewContent() {
-    val acc1 = remember { Account(id = "1", name = "Тинькофф Black", balance = 15000.0) }
-    val acc2 = remember { Account(id = "2", name = "ВТБ", balance = 5000.0) }
+    val acc1 = remember { Account(id = "1", name = "Тинькофф Black", balance = Money(15_000_00L)) }
+    val acc2 = remember { Account(id = "2", name = "ВТБ", balance = Money(5_000_00L)) }
 
     val expCategory = remember {
         Category(id = "1", name = "Продукты", type = CategoryType.EXPENSE, iconRes = "ic_category_groceries")
@@ -156,7 +185,7 @@ private fun TransactionListRowPreviewContent() {
     val expenseTx = remember {
         Transaction(
             id = "1",
-            amount = 1450.0,
+            amount = Money(1_450_00L),
             type = TransactionType.EXPENSE,
             categoryId = "1",
             accountId = "1",
@@ -168,7 +197,7 @@ private fun TransactionListRowPreviewContent() {
     val incomeTx = remember {
         Transaction(
             id = "2",
-            amount = 55000.0,
+            amount = Money(55_000_00L),
             type = TransactionType.INCOME,
             categoryId = "2",
             accountId = "1",
@@ -180,7 +209,7 @@ private fun TransactionListRowPreviewContent() {
     val transferTx = remember {
         Transaction(
             id = "3",
-            amount = 15000.0,
+            amount = Money(15_000_00L),
             type = TransactionType.TRANSFER,
             categoryId = "",
             accountId = "1",
@@ -218,6 +247,47 @@ private fun TransactionListRowPreviewContent() {
             account = acc1,
             targetAccount = acc2,
             trailingMode = TransactionTrailingMode.DATE
+        )
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+
+        // 4. Удалённая категория с сохранённым снимком
+        TransactionListRow(
+            transaction = Transaction(
+                id = "4",
+                amount = Money(1_250_00L),
+                type = TransactionType.EXPENSE,
+                categoryId = "",
+                accountId = "1",
+                dateTime = System.currentTimeMillis(),
+                note = "QA expense category",
+                categoryNameSnapshot = "QA Books",
+                categoryIconResSnapshot = "ic_category_shopping",
+            ),
+            category = null,
+            account = acc1,
+            trailingMode = TransactionTrailingMode.ACCOUNT
+        )
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+
+        // 5. Доход с удалённой категорией и длинным названием
+        TransactionListRow(
+            transaction = Transaction(
+                id = "5",
+                amount = Money(2_000_00L),
+                type = TransactionType.INCOME,
+                categoryId = "",
+                accountId = null,
+                dateTime = System.currentTimeMillis(),
+                note = "QA income category",
+                accountNameSnapshot = "QA Lifecycle",
+                categoryNameSnapshot = "QA Bonus Очень длинное название",
+                categoryIconResSnapshot = "ic_category_bonus",
+            ),
+            category = null,
+            account = null,
+            trailingMode = TransactionTrailingMode.ACCOUNT
         )
     }
 }

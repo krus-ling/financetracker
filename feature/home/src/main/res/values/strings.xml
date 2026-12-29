@@ -1,0 +1,108 @@
+<resources>
+    <!-- Быстрый ввод операции -->
+    <string name="fast_input_title">Быстрый ввод</string>
+    <string name="fast_input_hide_cd">Скрыть быстрый ввод</string>
+    <string name="fast_input_voice_cd">Добавить операцию голосом</string>
+    <string name="fast_input_placeholder">Например: кофе 390 т-банк</string>
+    <string name="fast_input_example">%1$s %2$d</string>
+    <string name="fast_input_example_cash">%1$s %2$d наличка</string>
+    <string name="fast_input_example_income">Зарплата 50000</string>
+    <string name="fast_input_clear_history">Очистить</string>
+
+    <!-- Поиск и фильтры истории операций -->
+    <string name="history_section_title">История</string>
+    <string name="history_search_cd">Поиск по истории</string>
+    <string name="history_search_placeholder">Заметка, категория, счёт или сумма</string>
+    <string name="history_search_clear_cd">Очистить поиск</string>
+    <string name="history_filters_button">Фильтры</string>
+    <string name="history_reset_button">Сбросить</string>
+    <string name="history_reset_filters_button">Сбросить фильтры</string>
+    <string name="history_empty_search_title">Ничего не найдено</string>
+    <string name="history_empty_search_subtitle">Попробуйте изменить поисковый запрос или сбросить активные фильтры</string>
+    <string name="history_summary_transfers_only">Только переводы</string>
+
+    <string name="history_found_operations_one">Найдена %1$d операция</string>
+    <string name="history_found_operations_few">Найдено %1$d операции</string>
+    <string name="history_found_operations_many">Найдено %1$d операций</string>
+
+    <string name="history_filter_sheet_title">Фильтры</string>
+    <string name="history_filter_clear">Сбросить</string>
+    <string name="history_filter_apply">Показать (%1$d)</string>
+    <string name="history_filter_type_label">Тип операции</string>
+    <string name="history_filter_type_all">Все</string>
+    <string name="history_filter_type_expense">Расход</string>
+    <string name="history_filter_type_income">Доход</string>
+    <string name="history_filter_type_transfer">Перевод</string>
+    <string name="history_filter_period_label">Период</string>
+    <string name="history_filter_period_all">Всё время</string>
+    <string name="history_filter_period_week">7 дней</string>
+    <string name="history_filter_period_month">Этот месяц</string>
+    <string name="history_filter_period_year">Этот год</string>
+    <string name="history_filter_accounts_label">Счета</string>
+    <string name="history_filter_categories_label">Категории</string>
+    <string name="history_filter_categories_more">Ещё %1$d</string>
+    <string name="history_filter_categories_collapse">Свернуть</string>
+    <string name="history_filter_amount_label">Сумма, ₽</string>
+    <string name="history_filter_amount_from">От</string>
+    <string name="history_filter_amount_to">До</string>
+    <string name="history_filter_amount_range_error">Минимальная сумма больше максимальной</string>
+    <string name="history_filter_amount_exact_chip">Ровно %1$s ₽</string>
+    <string name="history_filter_amount_chip">Сумма: %1$s–%2$s ₽</string>
+    <string name="history_filter_amount_min_chip">От %1$s ₽</string>
+    <string name="history_filter_amount_max_chip">До %1$s ₽</string>
+    <string name="history_filter_unknown_account">Недоступный счёт</string>
+    <string name="history_filter_unknown_category">Недоступная категория</string>
+    <string name="history_filter_sort_label">Сортировка</string>
+    <string name="history_filter_sort_newest">Сначала новые</string>
+    <string name="history_filter_sort_oldest">Сначала старые</string>
+    <string name="history_filter_sort_amount_desc">По убыванию суммы</string>
+    <string name="history_filter_sort_amount_asc">По возрастанию суммы</string>
+    <string name="history_filter_remove_chip_cd">Убрать фильтр</string>
+
+    <!-- Подписи распознанных полей голосового ввода -->
+    <string name="voice_chip_transfer">Перевод</string>
+    <string name="voice_chip_income">Доход</string>
+    <string name="voice_chip_today">Сегодня</string>
+    <string name="voice_chip_yesterday">Вчера</string>
+    <string name="voice_chip_amount">%1$s ₽</string>
+
+    <!-- Подсказки в формах операций -->
+    <string name="transfer_need_second_account_title">Для перевода нужен второй счёт</string>
+    <string name="transfer_need_second_account_subtitle">Создайте ещё один счёт, чтобы перевести средства</string>
+    <string name="transfer_need_accounts_title">Для перевода нужны два счёта</string>
+    <string name="transfer_need_accounts_subtitle">Создайте счета, между которыми хотите перевести средства</string>
+    <string name="transfer_create_second_account">Создать второй счёт</string>
+    <string name="transfer_create_account">Создать счёт</string>
+    <string name="quick_add_selected_account_cd">Выбранный счёт: %1$s. Нажмите, чтобы сменить</string>
+    <string name="amount_hidden_placeholder">•••• ₽</string>
+
+    <!-- Секция счетов и карточка баланса -->
+    <string name="home_total_balance_title">Общий баланс</string>
+    <string name="home_show_balance_cd">Показать баланс</string>
+    <string name="home_hide_balance_cd">Скрыть баланс</string>
+    <string name="home_my_accounts_title">Мои счета</string>
+    <string name="home_all_accounts_action">Все счета</string>
+
+    <!-- Шторка создания и восстановления счёта -->
+    <string name="account_sheet_title_new">Новый счёт</string>
+    <string name="account_sheet_title_found_in_trash">Счёт найден в корзине</string>
+    <string name="account_sheet_back_cd">Назад</string>
+    <string name="account_sheet_cancel">Отмена</string>
+    <string name="account_sheet_create">Создать счёт</string>
+    <string name="account_sheet_back_to_account">Назад к счёту</string>
+    <string name="account_sheet_mode_restore">Восстановить старый</string>
+    <string name="account_sheet_mode_create_new">Создать новый</string>
+    <string name="account_sheet_primary_restore">Восстановить счёт</string>
+    <string name="account_sheet_primary_replace">Удалить старый и создать</string>
+    <string name="account_deleted_subtitle_with_date">%1$s · удалён %2$s</string>
+    <string name="account_recent_transactions_title">Последние операции</string>
+    <string name="account_recent_transactions_empty">Операций по счёту не найдено</string>
+    <string name="account_all_transactions_button">Все операции (%1$d)</string>
+    <string name="account_purge_warning">Старый счёт «%1$s» и его привязка к корзине будут удалены безвозвратно.</string>
+
+    <!-- Шапка главного экрана -->
+    <string name="home_guest_name">Гость</string>
+    <string name="home_local_sync_status">Только на устройстве</string>
+    <string name="home_profile_cd">Профиль</string>
+    <string name="home_notifications_cd">Уведомления</string>
+</resources>

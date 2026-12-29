@@ -34,7 +34,10 @@ interface CategoryDao {
 
     // Быстрое обновление только месячного лимита
     @Query("UPDATE categories SET budgetLimit = :budgetLimit WHERE id = :categoryId")
-    suspend fun updateBudgetLimit(categoryId: Long, budgetLimit: Double?)
+    suspend fun updateBudgetLimit(categoryId: Long, budgetLimit: Long?)
+
+    @Query("UPDATE categories SET isHidden = :isHidden WHERE id = :categoryId")
+    suspend fun setCategoryHidden(categoryId: Long, isHidden: Boolean)
 
     @Query("DELETE FROM categories WHERE id = :categoryId")
     suspend fun deleteCategoryById(categoryId: Long)

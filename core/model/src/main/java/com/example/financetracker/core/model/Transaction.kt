@@ -2,7 +2,7 @@ package com.example.financetracker.core.model
 
 data class Transaction(
     val id: String,
-    val amount: Double,
+    val amount: Money,
     val type: TransactionType,
     val categoryId: String,
     val accountId: String? = null,
@@ -13,4 +13,6 @@ data class Transaction(
     val deletedAt: Long? = null,
     val accountNameSnapshot: String? = null,
     val targetAccountNameSnapshot: String? = null,
+    val categoryNameSnapshot: String? = null,
+    val categoryIconResSnapshot: String? = null,
 )

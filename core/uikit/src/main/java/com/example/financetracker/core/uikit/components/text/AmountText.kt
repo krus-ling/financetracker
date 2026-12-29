@@ -12,12 +12,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
-import com.example.financetracker.core.uikit.theme.IncomeGreen
-import com.example.financetracker.core.uikit.theme.TransferBlue
+import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.core.uikit.util.AmountFormatter
-import kotlin.math.abs
 
 /**
  * Универсальный компонент для отображения отформатированной денежной суммы.
@@ -26,7 +25,7 @@ import kotlin.math.abs
  */
 @Composable
 fun AmountText(
-    amount: Double,
+    amount: Money,
     type: TransactionType?,
     modifier: Modifier = Modifier,
     style: TextStyle = TextStyle.Default,
@@ -35,7 +34,7 @@ fun AmountText(
     color: Color = Color.Unspecified
 ) {
     val formattedNumber = remember(amount) {
-        AmountFormatter.format(abs(amount))
+        AmountFormatter.format(amount.abs())
     }
 
     val prefix: String
@@ -44,14 +43,14 @@ fun AmountText(
             TransactionType.INCOME -> "+ "
             TransactionType.EXPENSE -> "− "
             TransactionType.TRANSFER -> ""
-            null -> if (amount < 0) "– " else ""
+            null -> if (amount.isNegative) "– " else ""
         }
         color
     } else {
         when (type) {
             TransactionType.INCOME -> {
                 prefix = "+ "
-                IncomeGreen
+                MaterialTheme.appColors.income
             }
             TransactionType.EXPENSE -> {
                 prefix = "− "
@@ -59,10 +58,10 @@ fun AmountText(
             }
             TransactionType.TRANSFER -> {
                 prefix = ""
-                TransferBlue
+                MaterialTheme.appColors.transfer
             }
             null -> {
-                prefix = if (amount < 0) "– " else ""
+                prefix = if (amount.isNegative) "– " else ""
                 MaterialTheme.colorScheme.onSurface
             }
         }
@@ -91,19 +90,19 @@ fun AmountTextPreview() {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             AmountText(
-                amount = 15000.0,
+                amount = Money(15_000_00L),
                 type = TransactionType.INCOME
             )
             AmountText(
-                amount = 2070.50,
+                amount = Money(2_070_50L),
                 type = TransactionType.EXPENSE
             )
             AmountText(
-                amount = 5000.00,
+                amount = Money(5_000_00L),
                 type = TransactionType.TRANSFER
             )
             AmountText(
-                amount = 45200.0,
+                amount = Money(45_200_00L),
                 type = null
             )
         }
@@ -119,19 +118,19 @@ fun AmountTextDarkPreview() {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             AmountText(
-                amount = 15000.0,
+                amount = Money(15_000_00L),
                 type = TransactionType.INCOME
             )
             AmountText(
-                amount = 2070.50,
+                amount = Money(2_070_50L),
                 type = TransactionType.EXPENSE
             )
             AmountText(
-                amount = 5000.0,
+                amount = Money(5_000_00L),
                 type = TransactionType.TRANSFER
             )
             AmountText(
-                amount = 45200.0,
+                amount = Money(45_200_00L),
                 type = null,
                 isHidden = true
             )

@@ -1,0 +1,78 @@
+<resources>
+    <!-- Общие метаданные юридических документов -->
+    <string name="legal_app_label">Приложение</string>
+    <string name="legal_app_value">Finance Tracker («Трекер личных финансов»)</string>
+    <string name="legal_effective_date_label">Дата вступления в силу</string>
+    <string name="legal_effective_date_value">27 декабря 2026 г.</string>
+    <string name="legal_developer_label">Разработчик</string>
+    <string name="legal_developer_value">krus-ling</string>
+    <string name="legal_contact_label">Контактный email</string>
+    <string name="legal_contact_value">gurecznyruble2@gmail.com</string>
+
+    <!-- Политика конфиденциальности -->
+    <string name="privacy_section_1_title">1. Общие положения</string>
+    <string name="privacy_section_1_body">Настоящая Политика конфиденциальности описывает, как приложение Finance Tracker («Приложение») обращается с информацией, которую вы вводите при его использовании. Приложение создано по принципу Offline-First: оно работает автономно на вашем устройстве и не требует регистрации или подключения к интернету.</string>
+
+    <string name="privacy_section_2_title">2. Какие данные обрабатываются</string>
+    <string name="privacy_section_2_body">В Приложении сохраняются только те данные, которые вы вводите добровольно для личного учёта:\n• названия, типы, валюты и балансы счетов;\n• суммы, даты, типы и заметки по операциям (доходы, расходы, переводы);\n• категории, их оформление и месячные лимиты бюджета;\n• локальные настройки интерфейса (тема, скрытие баланса) и локальный словарь привычек быстрого ввода.\n\nПриложение не подключается к банковским API, не запрашивает номера банковских карт, CVV/CVC-коды, ПИН-коды, логины или пароли от банковских приложений. Приложение также не собирает ваше имя, номер телефона, геолокацию, контакты, рекламные идентификаторы и аналитику использования.</string>
+
+    <string name="privacy_section_3_title">3. Разрешения устройства и локальное хранение</string>
+    <string name="privacy_section_3_body">В манифесте Приложения отсутствует разрешение INTERNET — у него нет сетевого доступа для отправки ваших данных на серверы. Из чувствительных разрешений запрашивается только RECORD_AUDIO, и исключительно при добровольном нажатии кнопки голосового ввода.\n\nВсе записи хранятся исключительно в локальной базе данных (SQLite / Room) и локальном хранилище настроек (DataStore) на вашем устройстве. Разработчик не имеет доступа к этим данным, не хранит их на собственных серверах и не передаёт третьим лицам.\n\nВы полностью контролируете свои данные: вы можете в любой момент редактировать или удалять отдельные записи (включая очистку корзины) либо удалить все данные сразу через системные настройки Android или удаление Приложения.</string>
+
+    <string name="privacy_section_4_title">4. Локальный анализ текста (Быстрый ввод)</string>
+    <string name="privacy_section_4_body">Для автоматического распознавания суммы, категории и счёта из текста в функции «Быстрый ввод» используется встроенная модель машинного обучения (ONNX Runtime), которая выполняется полностью на вашем устройстве. Введённый текст и результаты распознавания не отправляются на внешние серверы. Локальное дообучение подсказок на ваших исправлениях также сохраняется только на устройстве.</string>
+
+    <string name="privacy_section_5_title">5. Голосовой ввод</string>
+    <string name="privacy_section_5_body">Если вы добровольно нажимаете кнопку микрофона для диктовки операции, распознавание речи выполняется системным сервисом вашего устройства (например, Google Speech Services или встроенным движком производителя). Обработка аудиопотока в этот момент регулируется политикой конфиденциальности выбранного системного сервиса. Само Приложение не записывает, не сохраняет и не передаёт аудиофайлы — оно получает от системы только итоговый распознанный текст.</string>
+
+    <string name="privacy_section_6_title">6. Системное резервное копирование Android</string>
+    <string name="privacy_section_6_body">Если на вашем устройстве включено стандартное резервное копирование Android (Android Auto Backup), операционная система может сохранять резервные копии данных приложений в вашем личном облачном аккаунте в соответствии с настройками системы. Разработчик не имеет доступа к этим копиям. Вы можете управлять этой функцией или отключить её в системных настройках Android.</string>
+
+    <string name="privacy_section_7_title">7. Безопасность данных</string>
+    <string name="privacy_section_7_body">Локальные данные защищены стандартными механизмами изоляции приложений операционной системы Android. Сохранность данных при физическом доступе к телефону зависит от настроек безопасности вашего устройства (блокировка экрана, шифрование устройства).</string>
+
+    <string name="privacy_section_8_title">8. Конфиденциальность детей</string>
+    <string name="privacy_section_8_body">Приложение не адресовано детям младше 13 лет и не осуществляет намеренный сбор каких-либо персональных данных детей. Поскольку данные хранятся локально на устройстве, разработчик не получает и не обрабатывает сведения о возрасте пользователей.</string>
+
+    <string name="privacy_section_9_title">9. Изменения политики</string>
+    <string name="privacy_section_9_body">При появлении новых функций (например, опциональной облачной синхронизации или аккаунтов) настоящая Политика будет обновлена до включения таких функций. Актуальная версия всегда доступна в разделе «О приложении».</string>
+
+    <string name="privacy_section_10_title">10. Контакты</string>
+    <string name="privacy_section_10_body">По всем вопросам, связанным с конфиденциальностью и работой Приложения, вы можете связаться с разработчиком krus-ling по адресу gurecznyruble2@gmail.com.</string>
+
+    <!-- Условия использования -->
+    <string name="terms_section_1_title">1. Принятие условий</string>
+    <string name="terms_section_1_body">Устанавливая и используя приложение Finance Tracker («Приложение»), вы соглашаетесь с настоящими Условиями использования. Если вы не согласны с ними, пожалуйста, прекратите использование Приложения и удалите его с устройства.</string>
+
+    <string name="terms_section_2_title">2. Назначение Приложения</string>
+    <string name="terms_section_2_body">Приложение предназначено исключительно для личного учёта доходов, расходов, счетов и планирования бюджета. Приложение не является банком, кредитной организацией или платёжным сервисом, не проводит реальные денежные переводы и не предоставляет финансовых, инвестиционных, бухгалтерских или налоговых консультаций.</string>
+
+    <string name="terms_section_3_title">3. Офлайн-работа и сохранность данных</string>
+    <string name="terms_section_3_body">Все данные хранятся локально на вашем устройстве. В текущей версии Приложение не выполняет облачную синхронизацию на серверах разработчика. Вы понимаете и соглашаетесь с тем, что при удалении Приложения, очистке его данных, сбросе, поломке или утере устройства восстановление записей силами разработчика невозможно.</string>
+
+    <string name="terms_section_4_title">4. Автоматический ввод и точность расчётов</string>
+    <string name="terms_section_4_body">Функции быстрого текстового и голосового ввода носят вспомогательный характер и могут допускать ошибки при определении суммы, типа операции, категории или счёта. Вы обязуетесь самостоятельно проверять корректность заполненных полей перед сохранением операции. Точность балансов, графиков и отчётов по лимитам зависит от полноты и достоверности данных, внесённых пользователем.</string>
+
+    <string name="terms_section_5_title">5. Ограничение ответственности</string>
+    <string name="terms_section_5_body">Приложение предоставляется по принципу «как есть» (As Is) без каких-либо явных или подразумеваемых гарантий бесперебойной работы или пригодности для конкретных коммерческих целей. В пределах, допустимых применимым законодательством, разработчик не несёт ответственности за любые прямые или косвенные убытки, финансовые решения или потерю локальных данных, возникшие в результате использования или невозможности использования Приложения.</string>
+
+    <string name="terms_section_6_title">6. Интеллектуальная собственность и открытое ПО</string>
+    <string name="terms_section_6_body">Исходный код, дизайн интерфейса и оригинальные материалы Приложения принадлежат разработчику krus-ling. В Приложении используются сторонние библиотеки и иконки с открытым исходным кодом; сведения об их авторах и лицензиях доступны в разделе «О приложении» → «Лицензии открытого кода».</string>
+
+    <string name="terms_section_7_title">7. Изменение условий и обратная связь</string>
+    <string name="terms_section_7_body">Разработчик вправе обновлять настоящие Условия использования по мере развития Приложения. Продолжение использования Приложения после публикации обновлённой редакции означает ваше согласие с изменениями. Вопросы и предложения направляйте разработчику krus-ling на gurecznyruble2@gmail.com.</string>
+
+    <!-- Лицензии открытого кода -->
+    <string name="licenses_intro">В Finance Tracker используются следующие библиотеки и компоненты с открытым исходным кодом. Нажмите на пункт, чтобы просмотреть текст лицензии.</string>
+    <string name="licenses_expand_cd">Показать текст лицензии</string>
+    <string name="licenses_collapse_cd">Скрыть текст лицензии</string>
+    <string name="license_type_apache_2">Apache License 2.0</string>
+    <string name="license_type_mit">MIT License</string>
+    <string name="license_type_isc">ISC License</string>
+
+    <string name="license_apache_2_text">Licensed under the Apache License, Version 2.0 (the \"License\"); you may not use this file except in compliance with the License. You may obtain a copy of the License at\n\nhttp://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software distributed under the License is distributed on an \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.</string>
+
+    <string name="license_mit_text">Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</string>
+
+    <string name="license_isc_text">Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.\n\nPermission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.</string>
+</resources>

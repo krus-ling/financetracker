@@ -12,12 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import com.example.financetracker.core.uikit.R
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,20 +22,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.uikit.R
 import com.example.financetracker.core.uikit.components.icon.AppCircleIcon
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
-import com.example.financetracker.core.uikit.theme.Primary
-import com.example.financetracker.core.uikit.theme.PrimaryTint
-import com.example.financetracker.core.uikit.theme.StarGold
+import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.core.uikit.util.AmountFormatter
-
 
 /**
  * Карточка счёта для горизонтальной карусели на главном экране.
@@ -46,15 +42,16 @@ import com.example.financetracker.core.uikit.util.AmountFormatter
 @Composable
 fun AccountCardItem(
     title: String,
-    balance: Double,
+    balance: Money,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier.width(160.dp),
+    modifier: Modifier = Modifier,
     isBalanceHidden: Boolean = false,
     @DrawableRes accountIcon: Int = R.drawable.ic_account_card,
     isSelected: Boolean = false,
     containerColor: Color = MaterialTheme.colorScheme.surface,
     contentColor: Color? = null,
     isDefault: Boolean = false,
+    accountStyle: AccountStyle? = null,
 ) {
     val formattedBalance = remember(balance) {
         AmountFormatter.format(balance)
@@ -66,13 +63,15 @@ fun AccountCardItem(
 
     Card(
         onClick = onClick,
-        modifier = modifier.height(100.dp),
+        modifier = modifier
+            .width(160.dp)
+            .height(100.dp),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor),
         border = if (isSelected) {
             BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
         } else {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
         }
     ) {
         Column(
@@ -82,9 +81,9 @@ fun AccountCardItem(
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             val iconBgColor = if (isSelected) {
-                Primary.copy(alpha = 0.2f)
+                MaterialTheme.appColors.primaryAccent.copy(alpha = 0.2f)
             } else {
-                PrimaryTint
+                MaterialTheme.appColors.primaryTint
             }
 
             Row(
@@ -93,24 +92,30 @@ fun AccountCardItem(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Иконка счета
-                AppCircleIcon(
-                    iconRes = accountIcon,
-                    backgroundColor = iconBgColor,
-                    iconTint = Primary, // цвет иконки
-                    size = 32.dp
-                )
+                if (accountStyle != null) {
+                    AccountIcon(
+                        style = accountStyle,
+                        size = 32.dp
+                    )
+                } else {
+                    AppCircleIcon(
+                        iconRes = accountIcon,
+                        backgroundColor = iconBgColor,
+                        MaterialTheme.appColors.primaryAccent,
+                        size = 32.dp
+                    )
+                }
 
                 // Звездочка для счета по умолчанию
                 if (isDefault) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_star_filled),
+                        painter = painterResource(AppIcons.StarFilled),
                         contentDescription = "Счёт по умолчанию",
-                        tint = StarGold,
+                        tint = MaterialTheme.appColors.star,
                         modifier = Modifier.size(20.dp)
                     )
                 }
             }
-
 
             Column(
                 verticalArrangement = Arrangement.spacedBy(2.dp) // отступ между названием и цифрами
@@ -140,27 +145,50 @@ fun AccountCardItem(
 
 @Preview(name = "Light Theme", showBackground = true)
 @Composable
-fun AccountCardItemLightPreview() {
+private fun AccountCardItemLightPreview() {
     FinancetrackerTheme(darkTheme = false) {
-        AccountCardItem(
-            title = "Основная карта",
-            balance = -86780.0,
-            accountIcon = R.drawable.ic_account_card,
-            isDefault = true,
-            onClick = {}
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(16.dp)
+        ) {
+            AccountCardItem(
+                title = "Основная карта",
+                balance = Money(-86_780_00L),
+                accountStyle = AccountStyleRegistry.getStyle("ic_bank_tbank"),
+                isDefault = true,
+                onClick = {}
+            )
+            AccountCardItem(
+                title = "Наличность",
+                balance = Money(12_500_00L),
+                accountStyle = AccountStyleRegistry.getStyle("ic_account_cash"),
+                onClick = {}
+            )
+        }
     }
 }
 
 @Preview(name = "Dark Theme", showBackground = true)
 @Composable
-fun AccountCardItemDarkPreview() {
+private fun AccountCardItemDarkPreview() {
     FinancetrackerTheme(darkTheme = true) {
-        AccountCardItem(
-            title = "Основная карта",
-            balance = 86780.05,
-            accountIcon = R.drawable.ic_account_savings,
-            onClick = {}
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(16.dp)
+        ) {
+            AccountCardItem(
+                title = "Сбербанк",
+                balance = Money(86_780_05L),
+                accountStyle = AccountStyleRegistry.getStyle("ic_bank_sber"),
+                isDefault = true,
+                onClick = {}
+            )
+            AccountCardItem(
+                title = "Копилка",
+                balance = Money(150_000_00L),
+                accountStyle = AccountStyleRegistry.getStyle("ic_account_savings"),
+                onClick = {}
+            )
+        }
     }
 }

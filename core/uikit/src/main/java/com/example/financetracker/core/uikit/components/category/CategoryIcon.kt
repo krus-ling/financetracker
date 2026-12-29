@@ -62,37 +62,7 @@ fun CategoryIcon(
 @Composable
 private fun AllCategoryIconsLightPreview() {
     FinancetrackerTheme(darkTheme = false) {
-        Surface(color = MaterialTheme.colorScheme.background) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Text(
-                    text = "Все категории (Light)",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    CategoryIcon(style = CategoryStyleRegistry.Groceries)
-                    CategoryIcon(style = CategoryStyleRegistry.Cafe)
-                    CategoryIcon(style = CategoryStyleRegistry.Transport)
-                    CategoryIcon(style = CategoryStyleRegistry.Housing)
-                    CategoryIcon(style = CategoryStyleRegistry.Internet)
-                    CategoryIcon(style = CategoryStyleRegistry.Health)
-                    CategoryIcon(style = CategoryStyleRegistry.Entertainment)
-                    CategoryIcon(style = CategoryStyleRegistry.Clothing)
-                    CategoryIcon(style = CategoryStyleRegistry.Gifts)
-                    CategoryIcon(style = CategoryStyleRegistry.Salary)
-                    CategoryIcon(style = CategoryStyleRegistry.Freelance)
-                    CategoryIcon(style = CategoryStyleRegistry.Percent)
-                    CategoryIcon(style = CategoryStyleRegistry.Cashback)
-                    CategoryIcon(style = CategoryStyleRegistry.Settings)
-                    CategoryIcon(style = CategoryStyleRegistry.Other)
-                }
-            }
-        }
+        AllCategoryIconsPreviewContent(title = "Все категории (Light)")
     }
 }
 
@@ -100,36 +70,41 @@ private fun AllCategoryIconsLightPreview() {
 @Composable
 private fun AllCategoryIconsDarkPreview() {
     FinancetrackerTheme(darkTheme = true) {
-        Surface(color = MaterialTheme.colorScheme.background) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+        AllCategoryIconsPreviewContent(title = "Все категории (Dark)")
+    }
+}
+
+@Composable
+private fun AllCategoryIconsPreviewContent(title: String) {
+    Surface(color = MaterialTheme.colorScheme.background) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(
-                    text = "Все категории (Dark)",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    CategoryIcon(style = CategoryStyleRegistry.Groceries)
-                    CategoryIcon(style = CategoryStyleRegistry.Cafe)
-                    CategoryIcon(style = CategoryStyleRegistry.Transport)
-                    CategoryIcon(style = CategoryStyleRegistry.Housing)
-                    CategoryIcon(style = CategoryStyleRegistry.Internet)
-                    CategoryIcon(style = CategoryStyleRegistry.Health)
-                    CategoryIcon(style = CategoryStyleRegistry.Entertainment)
-                    CategoryIcon(style = CategoryStyleRegistry.Clothing)
-                    CategoryIcon(style = CategoryStyleRegistry.Gifts)
-                    CategoryIcon(style = CategoryStyleRegistry.Salary)
-                    CategoryIcon(style = CategoryStyleRegistry.Freelance)
-                    CategoryIcon(style = CategoryStyleRegistry.Percent)
-                    CategoryIcon(style = CategoryStyleRegistry.Cashback)
-                    CategoryIcon(style = CategoryStyleRegistry.Settings)
-                    CategoryIcon(style = CategoryStyleRegistry.Other)
-                }
+                CategoryIcon(style = CategoryStyleRegistry.Groceries)
+                CategoryIcon(style = CategoryStyleRegistry.Cafe)
+                CategoryIcon(style = CategoryStyleRegistry.Transport)
+                CategoryIcon(style = CategoryStyleRegistry.Housing)
+                CategoryIcon(style = CategoryStyleRegistry.Internet)
+                CategoryIcon(style = CategoryStyleRegistry.Health)
+                CategoryIcon(style = CategoryStyleRegistry.Entertainment)
+                CategoryIcon(style = CategoryStyleRegistry.Clothing)
+                CategoryIcon(style = CategoryStyleRegistry.Gifts)
+                CategoryIcon(style = CategoryStyleRegistry.Salary)
+                CategoryIcon(style = CategoryStyleRegistry.Freelance)
+                CategoryIcon(style = CategoryStyleRegistry.Percent)
+                CategoryIcon(style = CategoryStyleRegistry.Cashback)
+                CategoryIcon(style = CategoryStyleRegistry.Settings)
+                CategoryIcon(style = CategoryStyleRegistry.Other)
             }
         }
     }

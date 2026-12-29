@@ -6,7 +6,7 @@
 
 ## 🏗️ Общая схема базы данных
 
-База данных `finance_tracker.db` управляется классом [AppDatabase.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/AppDatabase.kt) (актуальная версия схемы — **11**, история явных миграций `MIGRATION_7_8` → `MIGRATION_8_9` → `MIGRATION_9_10` → `MIGRATION_10_11`).
+База данных `finance_tracker.db` управляется классом [AppDatabase.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/AppDatabase.kt) (актуальная версия схемы — **15**, история явных миграций `MIGRATION_7_8` → `MIGRATION_8_9` → `MIGRATION_9_10` → `MIGRATION_10_11` → `MIGRATION_11_12` → `MIGRATION_12_13` → `MIGRATION_13_14` → `MIGRATION_14_15`).
 
 ```text
  ┌──────────────────────┐          ┌──────────────────────────────┐
@@ -18,10 +18,10 @@
  │ currency             │          │ categoryId (FK, SET_NULL)    │────► categories.id
  │ type (AccountType)   │          │ amount                       │
  │ colorHex             │          │ type (TransactionType)       │
- │ isDefault            │          │ dateTime                     │
- │ isDeleted, deletedAt │          │ note                         │
- └──────────┬───────────┘          │ isDeleted, deletedAt         │
-            │ 1                    │ accountNameSnapshot          │
+ │ iconRes              │          │ dateTime                     │
+ │ isDefault            │          │ note                         │
+ │ isDeleted, deletedAt │          │ isDeleted, deletedAt         │
+ └──────────┬───────────┘          │ accountNameSnapshot          │
             ▼ *                    │ targetAccountNameSnapshot    │
  ┌──────────────────────┐          └──────────────┬───────────────┘
  │   account_aliases    │                         │ *
@@ -49,10 +49,11 @@
 ### 1. `AccountEntity` (Таблица `accounts`)
 - `id: Long` — первичный автоинкрементный ключ.
 - `name: String` — наименование счёта («Основная карта», «Наличные»).
-- `balance: Double` — текущий остаток на счёте.
+- `balance: Long` — текущий остаток на счёте в копейках (`INTEGER`, маппится в `Money` на границе `DatabaseMappers`).
 - `currency: String` — валюта (по умолчанию `"RUB"`).
 - `type: AccountType` — тип счёта (`CARD`, `CASH`, `SAVINGS` и др.).
-- `colorHex: String` — цвет оформления карточки.
+- `colorHex: String` — устаревшее поле цвета оформления (сохранено в схеме ради совместимости и простой миграции `ADD COLUMN`).
+- `iconRes: String?` — строковый идентификатор стиля иконки: `"ic_bank_<key>"` (полноцветный бейдж банка), `"<iconKey>|<BG_HEX>|<FG_HEX>"` (кастомная иконка из палитры) или `null` (дефолтный стиль по `AccountType`).
 - `isDefault: Boolean` — счёт по умолчанию при быстром вводе и создании операций.
 - `isDeleted: Boolean` / `deletedAt: Long?` — поля мягкого удаления (корзина счетов).
 
@@ -61,19 +62,22 @@
 - `name: String` — название категории («Продукты», «Кафе и рестораны», «Зарплата»).
 - `type: CategoryType` — тип (`EXPENSE`, `INCOME`).
 - `iconRes: String` — строковый ключ иконки или закодированный стиль `"<iconKey>|<BG_HEX>|<FG_HEX>"`.
-- `budgetLimit: Double?` — опциональный месячный лимит расходов.
-- `isSystem: Boolean` — защита предустановленных системных категорий от удаления.
+- `budgetLimit: Long?` — опциональный месячный лимит расходов в копейках (`INTEGER`, маппится в `Money?`).
+- `isSystem: Boolean` — защита предустановленных системных категорий от удаления и переименования.
+- `isHidden: Boolean` — временное скрытие системной категории (кроме «Другое») из форм ввода, лимитов и счётчиков профиля при сохранении её в истории, аналитике и бэкапе (`MIGRATION_14_15`, `DEFAULT 0`).
 
 ### 3. `TransactionEntity` (Таблица `transactions`)
 - `id: Long` — первичный автоинкрементный ключ.
 - `accountId: Long?` — счёт списания/зачисления (внешний ключ к `accounts.id`, `onDelete = ForeignKey.SET_NULL`).
 - `targetAccountId: Long?` — счёт зачисления для `TRANSFER` (внешний ключ к `accounts.id`, `onDelete = ForeignKey.SET_NULL`).
 - `categoryId: Long?` — категория операции (внешний ключ к `categories.id`, `onDelete = ForeignKey.SET_NULL`).
-- `amount: Double`, `type: TransactionType`, `dateTime: Long`, `note: String?`.
+- `amount: Long`, `type: TransactionType`, `dateTime: Long`, `note: String?` (сумма в копейках `INTEGER`, для агрегаций `SUM()` используется `MonthlySummaryTuple(income: Long, expense: Long)` с маппингом в `MonthlySummary(Money, Money)`).
 - `isDeleted: Boolean` / `deletedAt: Long?` — разделение двух сценариев мягкого удаления:
   - `isDeleted = 1, deletedAt = NULL` — операция скрыта вместе с мягко удалённым счётом (баланс счёта не откатывался);
   - `isDeleted = 1, deletedAt != NULL` — операция удалена пользователем вручную в корзину (баланс счёта откачен).
 - `accountNameSnapshot: String?` / `targetAccountNameSnapshot: String?` — снимки названий счетов, заполняемые перед физическим удалением счёта (`purgeAccount`), чтобы выжившие в истории операции сохраняли имя счёта.
+- `categoryNameSnapshot: String?` / `categoryIconResSnapshot: String?` — снимки названия и ключа иконки категории, заполняемые атомарно перед удалением пользовательской категории (`CategoryRepositoryImpl.deleteCategory`), чтобы прошлые операции сохраняли исторический контекст.
+- `MIGRATION_12_13` и `MIGRATION_13_14` — добавление полей снимков категорий; `MIGRATION_14_15` — добавление флага `isHidden` в `categories`.
 
 ### 4. `CategoryKeywordEntity` (`category_keywords`) и `AccountAliasEntity` (`account_aliases`)
 - Таблицы самообучения быстрого ввода (`FastTransactionParser`).
@@ -92,7 +96,7 @@ PRAGMA foreign_keys = ON;
 1. **`accountId` / `targetAccountId` → `accounts.id` (`onDelete = SET_NULL`):**
    При окончательном удалении счёта (`purgeAccount` / `purgeAllDeletedAccounts` в [AccountRepositoryImpl.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/repository/AccountRepositoryImpl.kt)) сначала сохраняются `accountNameSnapshot` и `targetAccountNameSnapshot`, затем физически удаляются только операции, скрытые вместе со счётом (`isDeleted = 1 AND deletedAt IS NULL`), и только после этого удаляется сам счёт. Активные и вручную удалённые операции выживают в истории с обнулённым FK и снимком имени.
 2. **`categoryId` → `categories.id` (`onDelete = SET_NULL`):**
-   При удалении категории операция остаётся в истории с `categoryId = NULL` (отображается как «Разное» / «Пополнение»).
+   При удалении пользовательской категории (`CategoryRepositoryImpl.deleteCategory`) внутри `appDatabase.withTransaction` сначала сохраняются `categoryNameSnapshot` и `categoryIconResSnapshot` для всех её операций (включая корзину), затем выполняется физическое удаление категории. FK обнуляется в `NULL`, а UI отображает приглушённую исходную иконку и зачёркнутое имя.
 3. **Восстановление операций из корзины:**
    Восстановление разрешено даже если связанный счёт в корзине или уже удалён навсегда: баланс живого счёта обновляется через `applyBalanceDelta`, а при `accountId == null` в переводе живой `targetAccountId` всё равно корректно пересчитывается.
 
@@ -109,10 +113,16 @@ PRAGMA foreign_keys = ON;
 
 ## ⚙️ Пользовательские настройки (Jetpack Preferences DataStore)
 
-Для лёгких локальных настроек (не требующих реляционной таблицы) используется **Jetpack DataStore Preferences (`1.3.0`)**:
-- Репозиторий: [UserPreferencesRepositoryImpl.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/repository/UserPreferencesRepositoryImpl.kt) (реализует [UserPreferencesRepository.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/model/src/main/java/com/example/financetracker/core/model/repository/UserPreferencesRepository.kt)).
-- Хранилище: top-level делегат `preferencesDataStore(name = "user_preferences")`.
-- Ключ `is_balance_hidden` (`booleanPreferencesKey`) отвечает за персистентное состояние кнопки скрытия баланса и сумм на Главной, с безопасной обработкой `IOException`.
+**Jetpack DataStore Preferences (`1.3.0`)** используется в двух репозиториях:
+- **`AppSettingsRepositoryImpl`** (`AppSettings`):
+  - `app_theme_mode` — тема оформления (`SYSTEM`, `LIGHT`, `DARK`);
+  - `hide_balance_on_launch` — автоматическое скрытие баланса при запуске;
+  - `quick_add_default_mode` — режим короткого нажатия на `+` (`MANUAL`, `FAST_TEXT`, `VOICE`);
+  - `quick_add_long_press_voice` — запуск голосового ввода при удержании `+`;
+  - `user_name` и `user_avatar_path` — локальное имя (до 32 символов) и путь к JPEG-аватару в `filesDir/avatars/`. Обновляются атомарно методом `updateUserProfile(name, avatarPath)`.
+- **`FastInputHistoryRepositoryImpl`** — локальная история недавних фраз быстрого ввода.
+
+Состояние скрытия баланса на время сессии намеренно хранится в `SavedStateHandle` (`HomeViewModel`), чтобы автоматически сбрасываться при полном закрытии приложения из недавних.
 
 ---
 
@@ -124,9 +134,10 @@ PRAGMA foreign_keys = ON;
 
 ## 💉 Внедрение зависимостей (Koin DI)
 
-Модуль [DatabaseModule.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/di/DatabaseModule.kt) регистрирует `AppDatabase`, 4 DAO и скрывает все реализации за доменными интерфейсами из `:core:model`:
+Модуль [DatabaseModule.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/di/DatabaseModule.kt) регистрирует `AppDatabase`, `SeedPreferences`, 4 DAO и скрывает все реализации за доменными интерфейсами из `:core:model`:
 - `AccountRepository` → `AccountRepositoryImpl`
 - `TransactionRepository` → `TransactionRepositoryImpl`
 - `CategoryRepository` → `CategoryRepositoryImpl`
 - `KeywordRepository` → `KeywordRepositoryImpl`
-- `UserPreferencesRepository` → `UserPreferencesRepositoryImpl`
+- `FastInputHistoryRepository` → `FastInputHistoryRepositoryImpl`
+- `AppSettingsRepository` → `AppSettingsRepositoryImpl`

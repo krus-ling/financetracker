@@ -1,0 +1,279 @@
+<resources>
+    <!-- Заголовок и выбор периода -->
+    <string name="analytics_title">Аналитика</string>
+    <string name="analytics_period_week">Неделя</string>
+    <string name="analytics_period_month">Месяц</string>
+    <string name="analytics_period_year">Год</string>
+    <string name="analytics_period_custom">Период</string>
+    <string name="analytics_period_prev_cd">Предыдущий период</string>
+    <string name="analytics_period_next_cd">Следующий период</string>
+    <string name="analytics_period_pick_range_cd">Выбрать диапазон дат</string>
+    <string name="analytics_period_year_format">%1$d год</string>
+    <string name="analytics_date_range_title">Выберите период</string>
+    <string name="analytics_date_range_apply">Применить</string>
+    <string name="analytics_date_range_cancel">Отмена</string>
+
+    <!-- Вкладки -->
+    <string name="analytics_tab_expense">Расходы</string>
+    <string name="analytics_tab_income">Доходы</string>
+    <string name="analytics_tab_dynamics">Динамика</string>
+
+    <!-- Сводка (KPI) -->
+    <string name="analytics_summary_income">Доходы</string>
+    <string name="analytics_summary_expense">Расходы</string>
+    <string name="analytics_summary_balance">Разница</string>
+    <string name="analytics_hidden_amount">•••• ₽</string>
+
+    <!-- Кольцевая диаграмма -->
+    <string name="analytics_donut_expenses_title">Расходы</string>
+    <string name="analytics_donut_incomes_title">Доходы</string>
+    <string name="analytics_donut_percent_of_total">%1$d%% от суммы</string>
+    <string name="analytics_donut_hint">Нажмите на сектор, чтобы выделить категорию</string>
+    <string name="analytics_donut_detail_action">%1$s · Подробнее</string>
+    <plurals name="analytics_categories_count">
+        <item quantity="one">%d категория</item>
+        <item quantity="few">%d категории</item>
+        <item quantity="many">%d категорий</item>
+        <item quantity="other">%d категорий</item>
+    </plurals>
+
+    <!-- Список категорий -->
+    <string name="analytics_categories_title">Категории</string>
+    <string name="analytics_categories_share_hint">Доля от суммы</string>
+    <string name="analytics_category_uncategorized">Без категории</string>
+
+    <!-- Лимиты бюджета -->
+    <string name="analytics_limits_title">Лимиты бюджета</string>
+    <string name="analytics_limits_all">Все лимиты</string>
+    <string name="analytics_limits_spent_of">%1$s из %2$s</string>
+    <string name="analytics_limits_remaining">Осталось %1$s</string>
+    <string name="analytics_limits_exceeded_by">Превышен на %1$s</string>
+    <string name="analytics_limits_alert_single">%1$s: лимит превышен на %2$s</string>
+    <string name="analytics_limits_alert_multiple">%1$s: лимит превышен на %2$s (+ ещё %3$d)</string>
+
+    <!-- Пустые состояния -->
+    <string name="analytics_empty_expense_title">За этот период нет расходов</string>
+    <string name="analytics_empty_expense_description">Выберите другой период, чтобы посмотреть расходы.</string>
+    <string name="analytics_empty_income_title">За этот период нет доходов</string>
+    <string name="analytics_empty_income_description">Выберите другой период, чтобы посмотреть доходы.</string>
+    <string name="analytics_empty_period_action">Выбрать период</string>
+    <string name="analytics_empty_limits_title">Лимиты бюджета не заданы</string>
+    <string name="analytics_empty_limits_description">Установите месячные лимиты по категориям, чтобы отслеживать перерасход и остаток средств.</string>
+    <string name="analytics_empty_limits_action">Настроить лимиты</string>
+
+    <!-- Детали категории -->
+    <string name="analytics_detail_back_cd">Назад</string>
+    <string name="analytics_detail_share_expenses">Доля в расходах</string>
+    <string name="analytics_detail_share_incomes">Доля в доходах</string>
+    <string name="analytics_detail_operations_count">Операций</string>
+    <string name="analytics_detail_average_check">Средний чек</string>
+    <string name="analytics_detail_income_for_period">Поступления за период</string>
+    <string name="analytics_detail_expenses_for_period">Расходы за период</string>
+    <string name="analytics_detail_limit_set_short_action">Задать</string>
+    <string name="analytics_detail_limit_spent_of">Потрачено %1$s из %2$s</string>
+    <string name="analytics_detail_limit_title">Месячный лимит · %1$s</string>
+    <string name="analytics_detail_limit_warning_note">Вы близко к лимиту — до его превышения осталось немного.</string>
+    <string name="analytics_detail_limit_exceeded_note">Лимит превышен — траты в этом месяце вышли за установленный порог.</string>
+    <string name="analytics_detail_limit_edit_action">Изменить лимит</string>
+    <string name="analytics_detail_limit_empty_title">Месячный лимит не задан</string>
+    <string name="analytics_detail_limit_empty_desc">Контролируйте перерасход по категории</string>
+    <string name="analytics_detail_limit_set_action">Задать лимит</string>
+    <string name="analytics_detail_six_months_title">Последние 6 месяцев</string>
+    <string name="analytics_detail_six_months_subtitle">по месяцам</string>
+    <string name="analytics_detail_chart_limit_tag">Лимит %1$s</string>
+    <string name="analytics_detail_chart_badge_exceeded">Превышен лимит</string>
+    <string name="analytics_detail_chart_badge_delta_pos">+%1$d%% к %2$s</string>
+    <string name="analytics_detail_chart_badge_delta_neg">%1$d%% к %2$s</string>
+    <string name="analytics_detail_chart_badge_no_change">Без изменений</string>
+    <string name="analytics_detail_chart_badge_base">Базовый месяц</string>
+    <string name="analytics_detail_chart_badge_first">Первые операции</string>
+    <string name="analytics_detail_operations_title">Операции</string>
+    <string name="analytics_detail_operations_badge">%1$d шт.</string>
+    <string name="analytics_detail_operations_empty_title">Операций за период нет</string>
+    <string name="analytics_detail_operations_empty_desc">В выбранном интервале по этой категории не было операций.</string>
+    <string name="analytics_detail_today">Сегодня</string>
+    <string name="analytics_detail_yesterday">Вчера</string>
+    <string name="analytics_detail_category_not_found">Категория не найдена</string>
+
+    <!-- График, периоды и шторки инсайтов категории -->
+    <string name="analytics_detail_scale_days">Дни</string>
+    <string name="analytics_detail_scale_weeks">Недели</string>
+    <string name="analytics_detail_scale_months">Месяцы</string>
+    <string name="analytics_detail_scale_years">Годы</string>
+    <string name="analytics_detail_axis_thousand">тыс.</string>
+    <string name="analytics_detail_axis_million">млн</string>
+    <string name="analytics_detail_year_format">%1$d год</string>
+    <string name="analytics_detail_chart_title">Динамика</string>
+    <string name="analytics_detail_chart_previous_cd">Предыдущее окно графика</string>
+    <string name="analytics_detail_chart_next_cd">Следующее окно графика</string>
+    <string name="analytics_detail_chart_clear_focus_cd">Сбросить выбор столбца</string>
+    <string name="analytics_detail_chart_selected_bucket_cd">%1$s, %2$s</string>
+    <string name="analytics_detail_chart_over_limit_bucket_cd">%1$s, превышен лимит</string>
+    <string name="analytics_detail_chart_window_title">На графике</string>
+    <string name="analytics_detail_chart_window_total">Сумма на графике</string>
+    <string name="analytics_detail_chart_window_base_period">Весь выбранный период</string>
+    <string name="analytics_detail_chart_window_return_to_end">Вернуться к концу периода</string>
+    <string name="analytics_detail_help_title">О графике</string>
+    <string name="analytics_detail_help_swipe_title">Листайте историю</string>
+    <string name="analytics_detail_help_swipe_description">Проведите по графику влево или вправо, чтобы увидеть прошлые периоды</string>
+    <string name="analytics_detail_help_tap_title">Изучайте детали</string>
+    <string name="analytics_detail_help_tap_description">Нажмите на любой столбец — суммы, статистика и операции пересчитаются под него</string>
+    <string name="analytics_detail_help_zoom_title">Меняйте масштаб</string>
+    <string name="analytics_detail_help_zoom_description">Сводите и разводите два пальца на графике или переключайте вкладки сверху</string>
+    <string name="analytics_detail_help_reset_title">Сброс выбора</string>
+    <string name="analytics_detail_help_reset_description">Нажмите на крестик или системную кнопку «Назад», чтобы вернуться к исходному периоду</string>
+    <string name="analytics_detail_preset_title">Период</string>
+    <string name="analytics_detail_preset_this_month">Этот месяц</string>
+    <string name="analytics_detail_preset_last_15_days">Последние 15 дней</string>
+    <string name="analytics_detail_preset_last_7_days">Последние 7 дней</string>
+    <string name="analytics_detail_preset_previous_month">Прошлый месяц</string>
+    <string name="analytics_detail_preset_this_year">Этот год</string>
+    <string name="analytics_detail_preset_custom">Свой период</string>
+    <string name="analytics_detail_preset_apply">Применить</string>
+    <string name="analytics_detail_insight_expenses">Расходы</string>
+    <string name="analytics_detail_insight_income">Доходы</string>
+    <string name="analytics_detail_insight_period">Период</string>
+    <string name="analytics_detail_insight_spent">Потрачено</string>
+    <string name="analytics_detail_insight_received">Получено</string>
+    <string name="analytics_detail_insight_average">В среднем</string>
+    <string name="analytics_detail_insight_average_day">В среднем за день</string>
+    <string name="analytics_detail_insight_average_month">В среднем за месяц</string>
+    <string name="analytics_detail_insight_average_payout">Средняя выплата</string>
+    <string name="analytics_detail_insight_average_check">Средний чек</string>
+    <string name="analytics_detail_insight_peak_day">Максимум за день</string>
+    <string name="analytics_detail_insight_peak_month">Максимум за месяц</string>
+    <string name="analytics_detail_insight_peak_transaction">Крупнейшая операция</string>
+    <string name="analytics_detail_insight_peak_payout">Максимальная выплата</string>
+    <string name="analytics_detail_insight_peak_show_on_chart">Показать на графике</string>
+    <string name="analytics_detail_insight_no_operations">Нет операций</string>
+    <string name="analytics_detail_insight_pace_forecast">Темп и прогноз</string>
+    <string name="analytics_detail_insight_pace_today">Сейчас</string>
+    <string name="analytics_detail_insight_forecast">Прогноз</string>
+    <string name="analytics_detail_comparison_title">Сравнение периодов</string>
+    <string name="analytics_detail_comparison_this_week">Эта неделя</string>
+    <string name="analytics_detail_comparison_previous_week">Прошлая неделя</string>
+    <string name="analytics_detail_comparison_this_month">Этот месяц</string>
+    <string name="analytics_detail_comparison_previous_month">Прошлый месяц</string>
+    <string name="analytics_detail_comparison_this_year">Этот год</string>
+    <string name="analytics_detail_comparison_previous_year">Прошлый год</string>
+    <string name="analytics_detail_comparison_difference">Разница</string>
+    <string name="analytics_detail_comparison_change">Изменение</string>
+    <string name="analytics_detail_budget_sheet_title">Лимит на %1$s</string>
+    <string name="analytics_detail_budget_sheet_actual">Факт</string>
+    <string name="analytics_detail_budget_sheet_limit">Лимит</string>
+    <string name="analytics_detail_budget_sheet_spent">Потрачено</string>
+    <string name="analytics_detail_budget_sheet_remaining">Осталось</string>
+    <string name="analytics_detail_budget_sheet_exceeded">Сверх лимита</string>
+    <string name="analytics_detail_budget_sheet_pace_forecast">Темп и прогноз</string>
+    <string name="analytics_detail_budget_sheet_current_pace">Текущий темп</string>
+    <string name="analytics_detail_budget_sheet_projected_total">Прогноз при текущем темпе</string>
+    <string name="analytics_detail_budget_sheet_safe_daily">Можно тратить</string>
+    <string name="analytics_detail_budget_sheet_to_stay_within_limit">Чтобы уложиться в лимит</string>
+    <string name="analytics_detail_budget_sheet_per_day">%1$s/день</string>
+    <string name="analytics_detail_budget_sheet_up_to_per_day">до %1$s/день</string>
+
+    <string name="analytics_detail_sheet_close_cd">Закрыть шторку</string>
+    <string name="analytics_detail_insight_for_count">за %1$s</string>
+    <string name="analytics_detail_insight_no_note">Без описания</string>
+    <string name="analytics_detail_insight_peak">Максимум</string>
+    <string name="analytics_detail_insight_no_value">—</string>
+    <string name="analytics_detail_insight_over_limit_amount">Сверх лимита %1$s</string>
+    <string name="analytics_detail_insight_limit_exhausted">Лимит на %1$s исчерпан</string>
+    <string name="analytics_detail_insight_can_spend_within_limit">Можно тратить в рамках лимита</string>
+    <string name="analytics_detail_insight_days_until_month_end">До конца месяца</string>
+    <string name="analytics_detail_insight_approximate_amount">≈ %1$s</string>
+    <string name="analytics_detail_comparison_no_data">Нет данных для сравнения</string>
+    <string name="analytics_detail_comparison_current_period">Выбранный период</string>
+    <string name="analytics_detail_comparison_previous_period">Предыдущий период</string>
+    <string name="analytics_detail_budget_sheet_remaining_days">Осталось (на %1$s)</string>
+    <string name="analytics_detail_average_days">Календарных дней</string>
+    <string name="analytics_detail_average_months">Месяцев в периоде</string>
+    <string name="analytics_detail_average_payouts">Количество выплат</string>
+    <string name="analytics_detail_average_days_explanation">Сумма делится на все календарные дни периода, включая дни без операций.</string>
+    <string name="analytics_detail_average_months_explanation">Сумма делится на число месяцев в периоде, включая месяцы без операций.</string>
+    <string name="analytics_detail_average_payouts_explanation">Сумма доходов делится на количество выплат.</string>
+    <string name="analytics_detail_average_operations_explanation">Сумма делится на количество операций.</string>
+
+    <plurals name="analytics_detail_insight_for_operations">
+        <item quantity="one">за %d операцию</item>
+        <item quantity="few">за %d операции</item>
+        <item quantity="many">за %d операций</item>
+        <item quantity="other">за %d операций</item>
+    </plurals>
+    <plurals name="analytics_detail_insight_for_payouts">
+        <item quantity="one">за %d выплату</item>
+        <item quantity="few">за %d выплаты</item>
+        <item quantity="many">за %d выплат</item>
+        <item quantity="other">за %d выплат</item>
+    </plurals>
+    <plurals name="analytics_detail_operations_plural">
+        <item quantity="one">%d операция</item>
+        <item quantity="few">%d операции</item>
+        <item quantity="many">%d операций</item>
+        <item quantity="other">%d операций</item>
+    </plurals>
+    <plurals name="analytics_detail_days_plural">
+        <item quantity="one">%d день</item>
+        <item quantity="few">%d дня</item>
+        <item quantity="many">%d дней</item>
+        <item quantity="other">%d дней</item>
+    </plurals>
+    <plurals name="analytics_detail_months_plural">
+        <item quantity="one">%d месяц</item>
+        <item quantity="few">%d месяца</item>
+        <item quantity="many">%d месяцев</item>
+        <item quantity="other">%d месяцев</item>
+    </plurals>
+    <plurals name="analytics_detail_payouts_plural">
+        <item quantity="one">%d выплата</item>
+        <item quantity="few">%d выплаты</item>
+        <item quantity="many">%d выплат</item>
+        <item quantity="other">%d выплат</item>
+    </plurals>
+
+    <!-- Вкладка «Динамика» -->
+    <string name="analytics_dynamics_mode_paired">Доходы / Расходы</string>
+    <string name="analytics_dynamics_mode_net">Разница</string>
+    <string name="analytics_dynamics_scale_days">По дням</string>
+    <string name="analytics_dynamics_scale_weeks">По неделям</string>
+    <string name="analytics_dynamics_scale_months">По месяцам</string>
+    <string name="analytics_dynamics_scale_years">По годам</string>
+    <string name="analytics_dynamics_scale_select_cd">Выбрать масштаб графика</string>
+    <string name="analytics_dynamics_legend_income">Доходы</string>
+    <string name="analytics_dynamics_legend_expense">Расходы</string>
+    <string name="analytics_dynamics_legend_surplus">В плюсе</string>
+    <string name="analytics_dynamics_legend_deficit">В минусе</string>
+    <string name="analytics_dynamics_clear_focus_cd">Сбросить выбор периода</string>
+    <string name="analytics_dynamics_bucket_cd">%1$s: доходы %2$s, расходы %3$s, разница %4$s</string>
+
+    <string name="analytics_dynamics_summary_title">Итоги</string>
+    <string name="analytics_dynamics_savings_pill">%1$d%% от дохода</string>
+    <string name="analytics_dynamics_deficit_pill">Дефицит</string>
+    <string name="analytics_dynamics_saved_subtitle">Сэкономлено %1$s</string>
+    <string name="analytics_dynamics_deficit_subtitle">Расходы превысили доходы %1$s</string>
+    <string name="analytics_dynamics_empty_subtitle">Нет операций %1$s</string>
+    <string name="analytics_dynamics_spent_percent">Потрачено %1$d%%</string>
+    <string name="analytics_dynamics_saved_percent">Осталось %1$d%%</string>
+    <string name="analytics_dynamics_spent_amount">Потрачено %1$s</string>
+    <string name="analytics_dynamics_saved_amount">Осталось %1$s</string>
+    <string name="analytics_dynamics_income_caption">Доход %1$s</string>
+    <string name="analytics_dynamics_expense_caption">Расход %1$s</string>
+    <string name="analytics_dynamics_avg_daily">В среднем в день</string>
+    <string name="analytics_dynamics_for_this_day">За этот день</string>
+    <string name="analytics_dynamics_peak_expense">Пик расходов</string>
+    <string name="analytics_dynamics_no_expenses">Нет расходов</string>
+
+    <string name="analytics_dynamics_comparison_title">Сравнение</string>
+    <string name="analytics_dynamics_movers_title">Главные изменения</string>
+    <string name="analytics_dynamics_mover_subtitle">%1$s · было %2$s</string>
+    <string name="analytics_dynamics_mover_new">новая</string>
+    <string name="analytics_dynamics_movers_empty">За этот период изменений нет</string>
+
+    <string name="analytics_dynamics_sheet_summary_title">Итоги · %1$s</string>
+    <string name="analytics_dynamics_sheet_saved">Сэкономлено</string>
+    <string name="analytics_dynamics_sheet_deficit">Дефицит</string>
+    <string name="analytics_dynamics_sheet_savings_share">Остаток от доходов</string>
+    <string name="analytics_dynamics_sheet_summary_note">Показывает, какая часть доходов осталась после всех расходов. Переводы между счетами не учитываются.</string>
+    <string name="analytics_dynamics_sheet_comparison_title">Сравнение %1$s</string>
+    <string name="analytics_dynamics_sheet_balance_label">Остаток · %1$s</string>
+</resources>

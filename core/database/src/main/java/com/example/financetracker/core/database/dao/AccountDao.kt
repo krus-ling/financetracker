@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface AccountDao {
 
-    @Query("SELECT * FROM accounts WHERE isDeleted = 0")
+    @Query("SELECT * FROM accounts WHERE isDeleted = 0 ORDER BY isDefault DESC, id ASC")
     fun getAllAccounts(): Flow<List<AccountEntity>>
 
     @Query("SELECT COUNT(*) FROM accounts")
@@ -24,7 +24,7 @@ interface AccountDao {
     suspend fun insertAccount(account: AccountEntity): Long
 
     @Query("UPDATE accounts SET balance = balance + :amountDelta WHERE id = :accountId")
-    suspend fun updateBalance(accountId: Long, amountDelta: Double)
+    suspend fun updateBalance(accountId: Long, amountDelta: Long)
 
     @Update
     suspend fun updateAccount(account: AccountEntity)

@@ -84,7 +84,8 @@ object KeywordExtractor {
             defaultAccountId = null,
             textEmbedder = textEmbedder,
             learnedAliases = learnedAccountAliases,
-            excludedIndices = ignoredIndices
+            excludedIndices = ignoredIndices,
+            operationType = extractedType.type
         )
         accountIndices.addAll(matchedAccount.consumedIndices)
 

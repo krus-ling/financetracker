@@ -8,6 +8,7 @@ import android.os.Looper
 import android.util.LruCache
 import com.example.financetracker.feature.home.domain.parser.ai.FastTextCharEmbedder
 import com.example.financetracker.feature.home.domain.parser.ai.TextEmbedder
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -30,7 +31,8 @@ import kotlin.math.sqrt
 class OnDeviceBertEmbedder(
     context: Context,
     private val modelAssetPath: String = "models/rubert-mini-retriever-int8.onnx",
-    private val vocabAssetPath: String = "models/vocab.txt"
+    private val vocabAssetPath: String = "models/vocab.txt",
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : TextEmbedder, Closeable {
 
     private val appContext = context.applicationContext
@@ -73,7 +75,7 @@ class OnDeviceBertEmbedder(
         if (isReady || isFailed) return
         initMutex.withLock {
             if (isReady || isFailed) return
-            withContext(Dispatchers.IO) {
+            withContext(ioDispatcher) {
                 initializeInternal()
             }
         }

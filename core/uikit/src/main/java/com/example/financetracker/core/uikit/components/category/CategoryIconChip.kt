@@ -25,15 +25,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
-import com.example.financetracker.core.uikit.theme.Primary
-import com.example.financetracker.core.uikit.theme.PrimaryTint
+import com.example.financetracker.core.uikit.theme.appColors
 
 /**
  * Чип категории для сетки выбора в BottomSheet (по макету).
@@ -77,7 +77,7 @@ fun CategoryIconChip(
     enabled: Boolean = true,
 ) {
     // Фоновая подложка выделенной карточки
-    val containerBg = if (isSelected) PrimaryTint else Color.Transparent
+    val containerBg = if (isSelected) MaterialTheme.appColors.primaryTint else Color.Transparent
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -86,7 +86,7 @@ fun CategoryIconChip(
             .clip(RoundedCornerShape(14.dp))
             .background(containerBg)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 6.dp, horizontal = 4.dp)
+            .padding(vertical = 6.dp, horizontal = 2.dp)
     ) {
         // Контейнер кружка с обводкой при выборе
         Box(
@@ -97,7 +97,7 @@ fun CategoryIconChip(
                     if (isSelected) {
                         Modifier.border(
                             width = 2.dp,
-                            color = Primary,
+                            color = MaterialTheme.appColors.primaryAccent,
                             shape = CircleShape
                         )
                     } else if (style.backgroundColor == Color.Transparent) {
@@ -124,35 +124,18 @@ fun CategoryIconChip(
         // Название категории
         Text(
             text = title,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(
+                hyphens = Hyphens.Auto,
+                lineBreak = LineBreak.Heading,
+            ),
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            color = if (isSelected) Primary else MaterialTheme.colorScheme.onSurface,
+            color = if (isSelected) MaterialTheme.appColors.primaryAccent else MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             minLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
         )
     }
-}
-
-/**
- * Перегрузка для обратной совместимости с ImageVector.
- */
-@Composable
-fun CategoryIconChip(
-    icon: ImageVector,
-    title: String,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    CategoryIconChip(
-        style = CategoryStyleRegistry.Groceries,
-        title = title,
-        isSelected = isSelected,
-        onClick = onClick,
-        modifier = modifier
-    )
 }
 
 @Preview(name = "Сетка чипов — Светлая тема", showBackground = true)

@@ -8,7 +8,9 @@ import com.example.financetracker.core.database.entity.TransactionEntity
 import com.example.financetracker.core.database.mapper.toDomain
 import com.example.financetracker.core.database.mapper.toEntity
 import com.example.financetracker.core.model.MonthlySummary
+import com.example.financetracker.core.model.Outcome
 import com.example.financetracker.core.model.Transaction
+import com.example.financetracker.core.model.TransactionError
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.model.repository.TransactionRepository
 import kotlinx.coroutines.flow.Flow
@@ -28,18 +30,19 @@ class TransactionRepositoryImpl(
 
     override suspend fun addTransaction(
         transaction: Transaction
-    ): Long = appDatabase.withTransaction {
-        val entity = transaction.toEntity()
+    ): Outcome<TransactionError, Long> = appDatabase.withTransaction {
+        val entity = when (val validated = validateAndNormalizedEntity(transaction)) {
+            is Outcome.Failure -> return@withTransaction validated
+            is Outcome.Success -> validated.data.copy(id = 0L)
+        }
 
         // 1. Сохраняем операцию
         val insertedId = transactionDao.insertTransaction(entity)
 
         // 2. Обновляем балансы счетов
-        entity.accountId?.let { accountId ->
-            applyBalanceDelta(entity, sign = 1)
-        }
+        applyBalanceDelta(entity, sign = 1)
 
-        insertedId
+        Outcome.Success(insertedId)
     }
 
     override suspend fun getTransactionsByAccountId(
@@ -53,7 +56,9 @@ class TransactionRepositoryImpl(
     }
 
     override fun getMonthlySummary(startTime: Long, endTime: Long): Flow<MonthlySummary> {
-        return transactionDao.getMonthlySummary(startTime, endTime)
+        return transactionDao
+            .getMonthlySummary(startTime, endTime)
+            .map { it.toDomain() }
     }
 
     override fun getMonthlySummaryByAccountId(
@@ -62,68 +67,84 @@ class TransactionRepositoryImpl(
         endTime: Long
     ): Flow<MonthlySummary> {
         val id = accountId.toLongOrNull() ?: return flowOf(MonthlySummary())
-        return transactionDao.getMonthlySummaryByAccountId(id, startTime, endTime)
+        return transactionDao
+            .getMonthlySummaryByAccountId(id, startTime, endTime)
+            .map { it.toDomain() }
     }
 
-    override suspend fun updateTransaction(transaction: Transaction) = appDatabase.withTransaction  {
-        val txId = transaction.id.toLongOrNull() ?: return@withTransaction
-        if (!transaction.amount.isFinite() || transaction.amount <= 0.0) return@withTransaction
+    override suspend fun updateTransaction(
+        transaction: Transaction
+    ): Outcome<TransactionError, Unit> = appDatabase.withTransaction  {
+        val txId = transaction.id.toLongOrNull()
+            ?: return@withTransaction Outcome.Failure(TransactionError.NotFound)
+        val oldEntity = transactionDao.getTransactionById(txId)
+            ?: return@withTransaction Outcome.Failure(TransactionError.NotFound)
 
-        val oldEntity = transactionDao.getTransactionById(txId) ?: return@withTransaction
-        if (oldEntity.isDeleted) return@withTransaction
+        if (oldEntity.isDeleted) {
+            return@withTransaction Outcome.Failure(TransactionError.AlreadyDeleted)
+        }
 
-        val isTransfer = transaction.type == TransactionType.TRANSFER
-        val newEntity = transaction.toEntity().copy(
-            id = oldEntity.id,
-            categoryId = if (isTransfer) null else transaction.categoryId.toLongOrNull(),
-            targetAccountId = if (isTransfer) transaction.targetAccountId?.toLongOrNull() else null,
-            isDeleted = false,
-            deletedAt = null,
-            accountNameSnapshot = null,
-            targetAccountNameSnapshot = null,
-        )
-
-        val newAccountId = newEntity.accountId ?: return@withTransaction
-        val sourceAccount = accountDao.getAccountById(newAccountId)
-        if (sourceAccount == null || sourceAccount.isDeleted) return@withTransaction
-
-        if (isTransfer) {
-            val targetId = newEntity.targetAccountId ?: return@withTransaction
-            if (targetId == newAccountId) return@withTransaction
-            val targetAccount = accountDao.getAccountById(targetId)
-            if (targetAccount == null || targetAccount.isDeleted) return@withTransaction
+        val newEntity = when (val validated = validateAndNormalizedEntity(transaction)) {
+            is Outcome.Failure -> return@withTransaction validated
+            is Outcome.Success -> validated.data.copy(id = oldEntity.id)
         }
 
         applyBalanceDelta(oldEntity, sign = -1)
         transactionDao.updateTransaction(newEntity)
         applyBalanceDelta(newEntity, sign = 1)
+        Outcome.Success(Unit)
     }
 
-    override suspend fun deleteTransaction(id: String) = appDatabase.withTransaction {
-        val txId = id.toLongOrNull() ?: return@withTransaction
-        val entity = transactionDao.getTransactionById(txId) ?: return@withTransaction
-        if (entity.isDeleted) return@withTransaction
+    override suspend fun deleteTransaction(
+        id: String
+    ): Outcome<TransactionError, Unit> = appDatabase.withTransaction {
+        val txId = id.toLongOrNull()
+            ?: return@withTransaction Outcome.Failure(TransactionError.NotFound)
+        val entity = transactionDao.getTransactionById(txId)
+            ?: return@withTransaction Outcome.Failure(TransactionError.NotFound)
+
+        if (entity.isDeleted) {
+            return@withTransaction Outcome.Failure(TransactionError.AlreadyDeleted)
+        }
 
         applyBalanceDelta(entity, sign = -1)
         transactionDao.softDeleteTransaction(txId, System.currentTimeMillis())
+        Outcome.Success(Unit)
     }
 
-    override suspend fun restoreTransaction(id: String): Boolean = appDatabase.withTransaction {
-        val txId = id.toLongOrNull() ?: return@withTransaction false
-        val entity = transactionDao.getTransactionById(txId) ?: return@withTransaction false
-        if (!entity.isDeleted || entity.deletedAt == null) return@withTransaction false
+    override suspend fun restoreTransaction(
+        id: String
+    ): Outcome<TransactionError, Unit> = appDatabase.withTransaction {
+        val txId = id.toLongOrNull()
+            ?: return@withTransaction Outcome.Failure(TransactionError.NotFound)
+        val entity = transactionDao.getTransactionById(txId)
+            ?: return@withTransaction Outcome.Failure(TransactionError.NotFound)
+
+        if (!entity.isDeleted) {
+            return@withTransaction Outcome.Failure(TransactionError.NotFound)
+        }
+        if (entity.deletedAt == null) {
+            return@withTransaction Outcome.Failure(TransactionError.CannotRestoreHidden)
+        }
 
         transactionDao.restoreTransaction(txId)
         applyBalanceDelta(entity, sign = 1)
-        true
+        Outcome.Success(Unit)
     }
 
-    override suspend fun purgeTransaction(id: String) = appDatabase.withTransaction {
-        val txId = id.toLongOrNull() ?: return@withTransaction
-        val entity = transactionDao.getTransactionById(txId) ?: return@withTransaction
-        if (!entity.isDeleted) return@withTransaction
+    override suspend fun purgeTransaction(
+        id: String
+    ): Outcome<TransactionError, Unit> = appDatabase.withTransaction {
+        val txId = id.toLongOrNull()
+            ?: return@withTransaction Outcome.Failure(TransactionError.NotFound)
+        val entity = transactionDao.getTransactionById(txId)
+            ?: return@withTransaction Outcome.Failure(TransactionError.NotFound)
+
+        if (!entity.isDeleted)
+            return@withTransaction Outcome.Failure(TransactionError.NotFound)
 
         transactionDao.deletedTransactionById(txId)
+        Outcome.Success(Unit)
     }
 
     override fun getDeletedTransactions(): Flow<List<Transaction>> {
@@ -135,6 +156,45 @@ class TransactionRepositoryImpl(
     override suspend fun purgeAllDeletedTransactions() {
         transactionDao.purgeAllDeletedTransactions()
     }
+
+    override fun observeTransactionsByAccountId(
+        accountId: String,
+        limit: Int
+    ): Flow<List<Transaction>> {
+        val accId = accountId.toLongOrNull() ?: return flowOf(emptyList())
+        return transactionDao.observeTransactionsByAccountId(accId, limit)
+            .map { list -> list.map { it.toDomain() } }
+    }
+
+    override fun observeTransactionsInRange(
+        startTime: Long,
+        endTime: Long
+    ): Flow<List<Transaction>> {
+        return transactionDao.observeTransactionsInRange(startTime, endTime)
+            .map { list -> list.map { it.toDomain() } }
+    }
+
+    override fun observeTransactionsByCategoryIdByRange(
+        categoryId: String,
+        startTime: Long,
+        endTime: Long
+    ): Flow<List<Transaction>> {
+        val catId = categoryId.toLongOrNull() ?: return flowOf(emptyList())
+        return transactionDao.observeTransactionsByCategoryInRange(catId, startTime, endTime)
+            .map { list -> list.map { it.toDomain() } }
+    }
+
+    override fun observeCategoryUsageCounts(sinceTime: Long): Flow<Map<String, Int>> =
+        transactionDao.observeCategoryUsageCounts(sinceTime).map { tuples ->
+            tuples.associate { it.categoryId.toString() to it.usageCount }
+        }
+
+    override fun observeActiveTransactionCount(): Flow<Int> = transactionDao.observeActiveTransactionCount()
+
+    override fun observeActiveTransactionCountInRange(
+        startTime: Long,
+        endTime: Long,
+    ): Flow<Int> = transactionDao.observeActiveTransactionCountInRange(startTime, endTime)
 
     // Применяет операцию к балансу
     private suspend fun applyBalanceDelta(entity: TransactionEntity, sign: Int) {
@@ -152,5 +212,52 @@ class TransactionRepositoryImpl(
                 }
             }
         }
+    }
+
+    private suspend fun validateAndNormalizedEntity(
+        transaction: Transaction
+    ): Outcome<TransactionError, TransactionEntity> {
+        if (!transaction.amount.isPositive) {
+            return Outcome.Failure(TransactionError.InvalidAmount)
+        }
+
+        val sourceAccountId = transaction.accountId?.toLongOrNull()
+            ?: return Outcome.Failure(TransactionError.SourceAccountUnavailable)
+        val sourceAccount = accountDao.getAccountById(sourceAccountId)
+        if (sourceAccount == null || sourceAccount.isDeleted) {
+            return Outcome.Failure(TransactionError.SourceAccountUnavailable)
+        }
+
+        val isTransfer = transaction.type == TransactionType.TRANSFER
+        val targetAccountId = if (isTransfer) {
+            val targetId = transaction.targetAccountId?.toLongOrNull()
+                ?: return Outcome.Failure(TransactionError.TargetAccountUnavailable)
+            if (targetId == sourceAccountId) {
+                return Outcome.Failure(TransactionError.SameAccountTransfer)
+            }
+            val targetAccount = accountDao.getAccountById(targetId)
+            if (targetAccount == null || targetAccount.isDeleted) {
+                return Outcome.Failure(TransactionError.TargetAccountUnavailable)
+            }
+            targetId
+        } else {
+            null
+        }
+
+        val resolvedCategoryId = if (isTransfer) null else transaction.categoryId.toLongOrNull()
+        val keepCategorySnapshot = !isTransfer && resolvedCategoryId == null
+
+        val normalized = transaction.toEntity().copy(
+            accountId = sourceAccountId,
+            targetAccountId = targetAccountId,
+            categoryId = resolvedCategoryId,
+            isDeleted = false,
+            deletedAt = null,
+            accountNameSnapshot = null,
+            targetAccountNameSnapshot = null,
+            categoryNameSnapshot = if (keepCategorySnapshot) transaction.categoryNameSnapshot else null,
+            categoryIconResSnapshot = if (keepCategorySnapshot) transaction.categoryIconResSnapshot else null,
+        )
+        return Outcome.Success(normalized)
     }
 }

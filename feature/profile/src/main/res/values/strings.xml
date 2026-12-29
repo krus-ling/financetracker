@@ -1,0 +1,222 @@
+<resources>
+    <string name="monthly_limits_title">Месячные лимиты</string>
+    <string name="profile_categories_title">Категории</string>
+    <string name="category_delete_dialog_title">Удалить категорию?</string>
+    <string name="category_delete_dialog_message">Категория «%1$s» будет удалена без возможности восстановления. Прошлые операции останутся в истории с её названием и иконкой.</string>
+    <string name="category_delete_confirm">Удалить</string>
+    <string name="category_delete_cancel">Отмена</string>
+    <string name="monthly_limits_subtitle">Управление лимитами</string>
+    <string name="monthly_limits_back">Назад</string>
+    <string name="monthly_limits_summary">Потрачено по лимитам</string>
+    <string name="monthly_limits_empty_description">Выберите категорию и укажите, сколько готовы тратить в месяц.</string>
+    <string name="monthly_limits_with_limit">С лимитом</string>
+    <string name="monthly_limits_without_limit">Без лимита</string>
+    <string name="monthly_limits_empty">Установите первый лимит</string>
+    <string name="monthly_limits_spent_of">%1$s\u00A0₽ из %2$s\u00A0₽</string>
+    <string name="monthly_limits_spent">Потрачено %1$s\u00A0₽</string>
+    <string name="monthly_limits_percent">%1$d%%</string>
+    <string name="monthly_limits_remaining">Осталось %1$s\u00A0₽</string>
+    <string name="monthly_limits_exceeded">Сверх лимита %1$s\u00A0₽</string>
+    <string name="monthly_limits_reached">Лимит достигнут</string>
+    <string name="monthly_limits_set">Установить</string>
+    <string name="monthly_limits_summary_exceeded">Превышено: %1$d</string>
+    <string name="monthly_limits_summary_reached">Достигнуто: %1$d</string>
+    <string name="monthly_limits_summary_warning">Близко: %1$d</string>
+    <string name="monthly_limits_summary_normal">В норме: %1$d</string>
+    <string name="monthly_limits_summary_spent">%1$s ₽</string>
+    <string name="monthly_limits_summary_limit">из %1$s ₽</string>
+    <string name="monthly_limits_update_error">Не удалось изменить лимит. Попробуйте ещё раз.</string>
+    <string name="monthly_limits_hidden_amount">••••</string>
+
+    <!-- Профиль и сводка -->
+    <string name="profile_title">Профиль</string>
+    <string name="profile_guest">Гость</string>
+    <string name="profile_subtitle">Локально на устройстве</string>
+    <string name="profile_summary">%1$s\u00A0· %2$s\u00A0· %3$s</string>
+
+    <string name="profile_edit_title">Профиль</string>
+    <string name="profile_edit_pick_photo">Выбрать фото</string>
+    <string name="profile_edit_replace_photo">Заменить фото</string>
+    <string name="profile_edit_remove_photo">Удалить</string>
+    <string name="profile_edit_name_label">Имя</string>
+    <string name="profile_edit_name_placeholder">Например, Егор</string>
+    <string name="profile_edit_name_helper">Имя и фото хранятся только на этом устройстве</string>
+    <string name="profile_edit_name_counter">%1$d / %2$d</string>
+    <string name="profile_edit_clear_name_cd">Очистить имя</string>
+    <string name="profile_edit_avatar_cd">Выбрать фото профиля</string>
+    <string name="profile_edit_save">Сохранить</string>
+    <string name="profile_edit_cancel">Отмена</string>
+    <string name="profile_saved">Профиль обновлён</string>
+    <string name="profile_avatar_save_error">Не удалось сохранить фото. Попробуйте выбрать другое.</string>
+
+    <plurals name="profile_accounts_plural">
+        <item quantity="one">%1$d\u00A0счёт</item>
+        <item quantity="few">%1$d\u00A0счёта</item>
+        <item quantity="many">%1$d\u00A0счетов</item>
+        <item quantity="other">%1$d\u00A0счетов</item>
+    </plurals>
+    <plurals name="profile_categories_plural">
+        <item quantity="one">%1$d\u00A0категория</item>
+        <item quantity="few">%1$d\u00A0категории</item>
+        <item quantity="many">%1$d\u00A0категорий</item>
+        <item quantity="other">%1$d\u00A0категорий</item>
+    </plurals>
+    <plurals name="profile_transactions_plural">
+        <item quantity="one">%1$d\u00A0операция</item>
+        <item quantity="few">%1$d\u00A0операции</item>
+        <item quantity="many">%1$d\u00A0операций</item>
+        <item quantity="other">%1$d\u00A0операций</item>
+    </plurals>
+    <plurals name="profile_active_limits_plural">
+        <item quantity="one">%1$d активный лимит</item>
+        <item quantity="few">%1$d активных лимита</item>
+        <item quantity="many">%1$d активных лимитов</item>
+        <item quantity="other">%1$d активных лимитов</item>
+    </plurals>
+
+    <!-- Финансы -->
+    <string name="profile_section_finance">Финансы</string>
+    <string name="profile_accounts_title">Счета</string>
+    <string name="profile_accounts_subtitle">%1$s\u00A0· %2$s\u00A0₽</string>
+    <string name="profile_balance_hidden">••••</string>
+    <string name="profile_categories_counts">%1$d расходов · %2$d доходов</string>
+    <string name="profile_limits_title">Лимиты бюджета</string>
+    <string name="profile_trash_title">Корзина</string>
+    <string name="profile_trash_counts">Счетов:\u00A0%1$d\u00A0· Операций:\u00A0%2$d</string>
+    <string name="profile_trash_subtitle">Удалённые счета и операции</string>
+    <string name="trash_action_restore">Восстановить</string>
+    <string name="trash_action_delete">Удалить</string>
+    <string name="trash_account_restored">Счёт восстановлен</string>
+    <string name="trash_account_purged">Счёт удалён навсегда</string>
+    <string name="trash_transaction_restored">Операция восстановлена</string>
+    <string name="trash_transaction_purged">Операция удалена навсегда</string>
+    <string name="trash_cleared">Корзина очищена</string>
+    <string name="category_created">Категория создана</string>
+    <string name="category_deleted">Категория «%1$s» удалена</string>
+    <string name="category_hidden">Категория «%1$s» скрыта</string>
+    <string name="category_restored">Категория «%1$s» возвращена</string>
+    <string name="category_undo">Отменить</string>
+    <string name="categories_back_cd">Назад</string>
+    <string name="categories_new_cd">Новая категория</string>
+    <string name="categories_tab_expense">Расходы</string>
+    <string name="categories_tab_income">Доходы</string>
+    <string name="categories_section_custom">Пользовательские</string>
+    <string name="categories_section_system">Системные</string>
+    <string name="categories_section_hidden">Скрытые</string>
+    <string name="categories_empty">В этом разделе пока нет категорий</string>
+    <string name="categories_limit_value">Лимит: %1$s ₽ / мес</string>
+    <string name="categories_limit_none">Без лимита</string>
+    <string name="categories_income_subtitle">Категория дохода</string>
+    <string name="categories_hidden_with_limit">Лимит %1$s ₽ · временно скрыт</string>
+    <string name="categories_hidden_subtitle">Скрыта из новых операций</string>
+    <string name="categories_restore_button">Вернуть</string>
+    <string name="category_edit_hide_button">Скрыть</string>
+    <string name="category_edit_system_name_locked">Название системной категории зафиксировано для автоподбора</string>
+    <string name="category_edit_other_info">Базовая категория — её нельзя скрыть</string>
+
+    <!-- Настройки и выбор темы -->
+    <string name="profile_section_settings">Настройки</string>
+    <string name="profile_theme_title">Тема оформления</string>
+    <string name="profile_theme_system">Как в системе</string>
+    <string name="profile_theme_system_description">Подстраивается под настройки Android</string>
+    <string name="profile_theme_light">Светлая</string>
+    <string name="profile_theme_light_description">Тёплый светлый фон и контрастные карточки</string>
+    <string name="profile_theme_dark">Тёмная</string>
+    <string name="profile_theme_dark_description">Глубокий тёмный фон с изумрудным акцентом</string>
+    <string name="profile_quick_add_title">Быстрое добавление</string>
+    <string name="profile_quick_add_press">Нажатие на кнопку</string>
+    <string name="profile_quick_add_hold">Удержание кнопки</string>
+    <string name="profile_quick_add_manual">Обычная форма</string>
+    <string name="profile_quick_add_manual_description">Ввод операции вручную</string>
+    <string name="profile_quick_add_text">Быстрый текст</string>
+    <string name="profile_quick_add_text_description">Быстрый ввод открывается по умолчанию</string>
+    <string name="profile_quick_add_voice">Голосовой ввод</string>
+    <string name="profile_quick_add_voice_description">Голосовой ввод открывается по умолчанию · на кнопке будет микрофон</string>
+    <string name="profile_quick_add_hold_voice">Голосовой ввод при удержании</string>
+    <string name="profile_quick_add_hold_description">Работает с обычной формой и быстрым текстом</string>
+    <string name="profile_quick_add_hold_unavailable">Диктовка уже запускается при нажатии</string>
+    <string name="profile_quick_add_with_voice">%1$s · голос по удержанию</string>
+    <string name="profile_quick_add_preview_press">Нажатие:</string>
+    <string name="profile_quick_add_preview_hold">Удержание:</string>
+    <string name="profile_quick_add_preview_manual">обычная форма</string>
+    <string name="profile_quick_add_preview_text">быстрый текст</string>
+    <string name="profile_quick_add_preview_voice">сразу голос</string>
+    <string name="profile_quick_add_preview_hold_voice">голосовой ввод</string>
+    <string name="profile_quick_add_preview_hold_off">выключено</string>
+    <string name="profile_quick_add_preview_hold_unused">не требуется</string>
+    <string name="profile_quick_add_preview_cd">Проверить кнопку добавления</string>
+    <string name="profile_quick_add_preview_press_cd">Показать действие при нажатии</string>
+    <string name="profile_quick_add_preview_hold_cd">Показать действие при удержании</string>
+
+    <string name="profile_hide_balance_title">Скрывать баланс</string>
+    <string name="profile_hide_balance_subtitle">При запуске приложения</string>
+    <string name="profile_sheet_close_cd">Закрыть</string>
+
+    <!-- О приложении -->
+    <string name="profile_about_title">О приложении</string>
+    <string name="profile_about_version">Версия %1$s</string>
+    <string name="profile_about_tagline">Трекер личных финансов</string>
+    <string name="profile_about_description">Учёт доходов и расходов, счета, бюджетные лимиты и аналитика.</string>
+    <string name="profile_about_offline_title">Работает офлайн</string>
+    <string name="profile_about_offline_description">Все операции, счета и настройки сохраняются прямо на устройстве. Интернет для работы не требуется.</string>
+    <string name="about_back_cd">Назад</string>
+    <string name="about_privacy_policy">Политика конфиденциальности</string>
+    <string name="about_terms_of_use">Условия использования</string>
+    <string name="about_licenses">Лицензии открытого кода</string>
+    <string name="profile_about_copyright">© 2026 · Finance Tracker</string>
+
+    <!-- Экран счетов -->
+    <string name="accounts_back_cd">Назад</string>
+    <string name="accounts_total_balance">Общий баланс</string>
+    <string name="accounts_show_balances_cd">Показать суммы</string>
+    <string name="accounts_hide_balances_cd">Скрыть суммы</string>
+    <string name="accounts_section_title">Счета</string>
+    <string name="accounts_add_account">Добавить счёт</string>
+    <string name="accounts_default_badge">Основной</string>
+    <string name="accounts_empty_title">Счетов пока нет</string>
+    <string name="accounts_empty_description">Добавьте счёт, чтобы отслеживать баланс и записывать операции.</string>
+    <string name="accounts_deleted_title">Удалённые счета</string>
+    <string name="accounts_deleted_subtitle">Восстановить или удалить навсегда</string>
+    <string name="accounts_type_card">Карта</string>
+    <string name="accounts_type_cards">Карты</string>
+    <string name="accounts_type_savings">Накопления</string>
+    <string name="accounts_type_cash">Наличные</string>
+    <string name="accounts_type_investment">Инвестиции</string>
+    <string name="accounts_type_other">Другое</string>
+    <string name="accounts_distribution_percent">%1$d%%</string>
+
+    <!-- Данные и экспорт -->
+    <string name="profile_section_data">Данные</string>
+    <string name="profile_export_title">Экспорт данных</string>
+    <string name="profile_export_subtitle">CSV-таблица или JSON-бэкап</string>
+    <string name="export_format_csv">CSV (таблица)</string>
+    <string name="export_format_json">JSON (бэкап)</string>
+    <string name="export_period_all">Весь период</string>
+    <string name="export_period_month">Этот месяц</string>
+    <string name="export_period_prev_month">Прошлый месяц</string>
+    <string name="export_period_year">Этот год</string>
+    <string name="export_period_custom">Свой период</string>
+    <string name="export_date_from">С</string>
+    <string name="export_date_to">По</string>
+    <string name="export_date_picker_confirm">Выбрать</string>
+    <string name="export_date_picker_cancel">Отмена</string>
+    <string name="export_metric_transactions">Операций</string>
+    <string name="export_metric_encoding">Кодировка</string>
+    <string name="export_metric_encoding_value">UTF-8 (BOM для Excel)</string>
+    <string name="export_metric_delimiter">Разделитель</string>
+    <string name="export_delimiter_semicolon">; (Excel)</string>
+    <string name="export_delimiter_comma">, (стандарт)</string>
+    <string name="export_metric_accounts">Счетов</string>
+    <string name="export_metric_categories">Категорий</string>
+    <string name="export_metric_extra">Дополнительно</string>
+    <string name="export_metric_extra_value">Лимиты и настройки</string>
+    <string name="export_json_footnote">Полный снимок локальной базы для резервной копии и переноса между устройствами.</string>
+    <string name="export_csv_empty_hint">За выбранный период нет операций для выгрузки.</string>
+    <string name="export_action_csv">Экспортировать CSV</string>
+    <string name="export_action_json">Сохранить JSON-бэкап</string>
+    <string name="export_success_csv">CSV-таблица сохранена</string>
+    <string name="export_success_json">JSON-бэкап сохранён</string>
+    <string name="export_error_empty">За выбранный период нет операций</string>
+    <string name="export_error_failed">Не удалось сохранить файл. Попробуйте ещё раз.</string>
+
+</resources>

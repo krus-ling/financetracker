@@ -6,9 +6,11 @@ import android.view.Window
 import android.view.WindowManager
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -19,8 +21,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetState
@@ -40,10 +43,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
@@ -76,6 +82,7 @@ internal class AppFormSheetDismissTracker {
             null
         }
 
+    /** Проверяет порог свайпа и наличие несохранённых изменений перед закрытием. */
     fun canChangeValue(
         targetValue: SheetValue,
         thresholdFraction: Float,
@@ -104,6 +111,7 @@ internal class AppFormSheetDismissTracker {
     }
 }
 
+/** Состояние шторки и высота содержимого для отслеживания раскрытого положения. */
 @ExperimentalMaterial3Api
 private data class ExpandedAnchorSnapshot(
     val currentValue: SheetValue,
@@ -116,7 +124,10 @@ private const val DefaultScrimDim = 0.32f
 
 /**
  * Изолирует настройку системного окна диалога шторки, отслеживание клавиатуры и обновление базовой
- * позиции якоря `Expanded` для конкретного расчета свайпа.
+ * позиции якоря `Expanded` для расчёта свайпа.
+ *
+ * @param isBottomKeyboardVisible При видимой встроенной клавиатуре сохраняет
+ *   фокус поля, когда системная клавиатура скрывается.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -124,7 +135,8 @@ internal fun AppFormSheetWindowEffects(
     sheetState: SheetState,
     tracker: AppFormSheetDismissTracker,
     clearAllFocus: () -> Unit,
-    onSheetOpened: (() -> Unit)?
+    onSheetOpened: (() -> Unit)?,
+    isBottomKeyboardVisible: Boolean,
 ) {
     val focusManager = LocalFocusManager.current
     val view = LocalView.current
@@ -226,16 +238,14 @@ internal fun AppFormSheetWindowEffects(
         onSheetOpened?.invoke()
     }
 
-    // Снятие фокуса при системном закрытии клавиатуры (кнопка Назад)
+    // Сохраняем фокус при переходе с системной клавиатуры на встроенную.
     val isImeVisible = WindowInsets.isImeVisible
     var wasImeOpened by remember { mutableStateOf(false) }
-    LaunchedEffect(isImeVisible) {
-        if (isImeVisible) {
-            wasImeOpened = true
-        } else if (wasImeOpened) {
+    LaunchedEffect(isImeVisible, isBottomKeyboardVisible) {
+        if (wasImeOpened && !isImeVisible && !isBottomKeyboardVisible) {
             focusManager.clearFocus(force = true)
-            wasImeOpened = false
         }
+        wasImeOpened = isImeVisible
     }
 
     // Скрываем клавиатуру сразу при переходе шторки в закрытие
@@ -254,6 +264,61 @@ internal fun AppFormSheetWindowEffects(
     }
 }
 
+/** Возвращает доступные ширину и высоту окна в `dp` с запасом на `LocalConfiguration`. */
+@Composable
+internal fun rememberAppFormWindowSizeDp(): Pair<Dp, Dp> {
+    val density = LocalDensity.current
+    val containerSize = LocalWindowInfo.current.containerSize
+    val configuration = LocalConfiguration.current
+    val widthDp = if (containerSize.width > 0) {
+        with(density) { containerSize.width.toDp() }
+    } else {
+        configuration.screenWidthDp.dp
+    }
+    val heightDp = if (containerSize.height > 0) {
+        with(density) { containerSize.height.toDp() }
+    } else {
+        configuration.screenHeightDp.dp
+    }
+    return widthDp to heightDp
+}
+
+/** Компактная ручка перетаскивания без лишнего 48 dp отступа сверху. */
+@Composable
+internal fun AppFormSheetDragHandle(
+    modifier: Modifier = Modifier,
+    isCompact: Boolean = false,
+    onTap: (() -> Unit)? = null,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (onTap != null) {
+                    Modifier.pointerInput(onTap) {
+                        detectTapGestures(onTap = { onTap() })
+                    }
+                } else {
+                    Modifier
+                }
+            )
+            .padding(
+                top = if (isCompact) 6.dp else 10.dp,
+                bottom = if (isCompact) 4.dp else 6.dp,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 32.dp, height = 4.dp)
+                .background(
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                    shape = CircleShape,
+                )
+        )
+    }
+}
+
 /**
  * Единая шапка формы: используется и в runtime-шторке и в `@Preview`.
  */
@@ -263,6 +328,7 @@ internal fun AppFormSheetHeader(
     titleLeadingContent: @Composable (RowScope.() -> Unit)?,
     titleTrailingContent: @Composable (RowScope.() -> Unit)?,
     modifier: Modifier = Modifier,
+    bottomPadding: Dp = 12.dp,
     onHeaderTap: (() -> Unit)? = null
 ) {
     Row(
@@ -278,7 +344,7 @@ internal fun AppFormSheetHeader(
                 }
             )
             .padding(horizontal = 20.dp)
-            .padding(bottom = 12.dp),
+            .padding(bottom = bottomPadding),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -345,7 +411,12 @@ internal fun AppFormSheetFooter(
 }
 
 /**
- * Заглушка для окна Preview Android Studio, повторяющая разметку реальной шторки.
+ * Повторяет разметку шторки в окне Preview Android Studio.
+ *
+ * @param bottomKeyboardContent Слот под кнопками формы. В превью переданная
+ *   функция снятия фокуса оставляет состояние формы без изменений.
+ * @param overlayContent Оверлей поверх содержимого шторки (например, окно голосового ввода).
+ * @param showHeader Показывает заголовок и ручку перетаскивания.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -358,6 +429,9 @@ internal fun AppFormSheetPreview(
     cancelButtonText: String?,
     primaryButtonText: String?,
     isPrimaryEnabled: Boolean,
+    bottomKeyboardContent: (@Composable (clearFocus: () -> Unit) -> Unit)? = null,
+    overlayContent: (@Composable BoxScope.() -> Unit)? = null,
+    showHeader: Boolean = true,
     content: @Composable ColumnScope.(clearFocus: () -> Unit) -> Unit
 ) {
     Surface(
@@ -365,41 +439,47 @@ internal fun AppFormSheetPreview(
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         color = containerColor
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 8.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 4.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                BottomSheetDefaults.DragHandle()
-            }
-
-            AppFormSheetHeader(
-                title = title,
-                titleLeadingContent = titleLeadingContent,
-                titleTrailingContent = titleTrailingContent
-            )
-
+        Box(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(bottom = 8.dp)
             ) {
-                content {}
+                if (showHeader) {
+                    AppFormSheetDragHandle()
 
-                AppFormSheetFooter(
-                    cancelButtonText = cancelButtonText,
-                    primaryButtonText = primaryButtonText,
-                    isPrimaryEnabled = isPrimaryEnabled,
-                    onCancelClick = {},
-                    onPrimaryClick = {}
-                )
+                    AppFormSheetHeader(
+                        title = title,
+                        titleLeadingContent = titleLeadingContent,
+                        titleTrailingContent = titleTrailingContent,
+                    )
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .padding(top = if (showHeader) 0.dp else 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    content {}
+
+                    AppFormSheetFooter(
+                        cancelButtonText = cancelButtonText,
+                        primaryButtonText = primaryButtonText,
+                        isPrimaryEnabled = isPrimaryEnabled,
+                        onCancelClick = {},
+                        onPrimaryClick = {}
+                    )
+                }
+
+                bottomKeyboardContent?.invoke {}
+            }
+
+            if (overlayContent != null) {
+                Box(modifier = Modifier.matchParentSize()) {
+                    overlayContent()
+                }
             }
         }
     }

@@ -1,13 +1,16 @@
 package com.example.financetracker.navigation
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Analytics
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import com.example.financetracker.R
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 
-enum class NavTab(val title: String, val icon: ImageVector) {
-    HOME("Главная", Icons.Filled.Home),
-    ANALYTICS("Аналитика", Icons.Filled.Analytics),
-    PROFILE("Профиль", Icons.Filled.Person)
+enum class NavTab(
+    @StringRes val titleRes: Int,
+    @DrawableRes val iconRes: Int,
+) {
+    HOME(R.string.nav_tab_home, AppIcons.Home),
+    LIMITS(R.string.nav_tab_limits, AppIcons.Speed),
+    ANALYTICS(R.string.nav_tab_analytics, AppIcons.Analytics),
+    PROFILE(R.string.nav_tab_profile, AppIcons.Profile),
 }

@@ -1,0 +1,58 @@
+<resources>
+    <string name="error_invalid_amount">Сумма операции должна быть больше нуля</string>
+    <string name="error_account_required">Не найден счёт для операции. Сначала создайте счёт.</string>
+    <string name="error_source_account_unavailable">Выбранный счёт недоступен или находится в корзине</string>
+    <string name="error_target_account_required">Не выбран счёт зачисления для перевода</string>
+    <string name="error_target_account_unavailable">Счёт зачисления недоступен или находится в корзине</string>
+    <string name="error_same_account_transfer">Для перевода выберите два разных счёта</string>
+    <string name="error_transaction_not_found">Операция не найдена</string>
+    <string name="error_transaction_already_deleted">Операция уже находится в корзине</string>
+    <string name="error_restore_transaction_failed">Не удалось восстановить операцию</string>
+    <string name="error_unknown">Произошла ошибка. Попробуйте ещё раз</string>
+
+    <string name="transaction_type_expense">Расход</string>
+    <string name="transaction_type_income">Доход</string>
+    <string name="transaction_type_transfer">Перевод</string>
+
+    <string name="account_summary_income">Доходы</string>
+    <string name="account_summary_expense">Расходы</string>
+
+    <!-- Редактирование месячного лимита категории -->
+    <string name="category_limit_sheet_title">%1$s</string>
+    <string name="category_limit_sheet_subtitle">Укажите предельную сумму расходов в месяц для категории</string>
+    <string name="category_limit_sheet_hint">Сумма лимита</string>
+    <string name="category_limit_sheet_save">Сохранить</string>
+    <string name="category_limit_sheet_remove">Убрать лимит</string>
+    <string name="category_limit_sheet_error_invalid">Введите сумму больше нуля</string>
+
+    <string name="icon_style_bg_color">Цвет фона кружка</string>
+    <string name="icon_style_fg_color">Цвет иконки</string>
+    <string name="icon_style_more_color">Ещё</string>
+    <string name="account_icon_section_title">Иконка</string>
+    <string name="account_icon_tab_banks">Банки</string>
+    <string name="account_icon_tab_general">Иконки</string>
+    <string name="account_icon_show_colors">Настроить цвет</string>
+    <string name="account_icon_hide_colors">Скрыть цвета</string>
+
+    <!-- Клавиатура-калькулятор поля суммы -->
+    <string name="calculator_clear_cd">Очистить сумму</string>
+    <string name="calculator_backspace_cd">Удалить последний символ</string>
+    <string name="calculator_equals_cd">Вычислить результат</string>
+    <string name="calculator_done_cd">Скрыть клавиатуру</string>
+    <string name="calculator_preview_result">= %1$s ₽</string>
+    <string name="calculator_error_div_zero">Деление на 0</string>
+    <string name="calculator_error_negative">Сумма &lt; 0</string>
+    <string name="calculator_error_overflow">Лимит суммы</string>
+    <string name="calculator_error_invalid">Неверный ввод</string>
+    <string name="calculator_error_empty">Введите сумму</string>
+    <string name="calculator_error_must_be_positive">Сумма &gt; 0</string>
+
+    <!-- Голосовой ввод -->
+    <string name="voice_input_cancel_cd">Отменить голосовой ввод</string>
+    <string name="voice_input_stop_cd">Завершить голосовой ввод</string>
+    <string name="voice_input_settings_cd">Открыть настройки приложения</string>
+    <string name="voice_input_permission_title">Нет доступа к микрофону</string>
+    <string name="voice_input_permission_subtitle">Разрешите в настройках</string>
+    <string name="voice_input_unavailable_title">Голосовой ввод недоступен</string>
+    <string name="voice_input_unavailable_subtitle">Проверьте сервис речи на устройстве</string>
+</resources>

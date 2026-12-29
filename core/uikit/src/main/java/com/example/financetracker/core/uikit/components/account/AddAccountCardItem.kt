@@ -1,5 +1,6 @@
 package com.example.financetracker.core.uikit.components.account
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -12,8 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -23,15 +22,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
-import com.example.financetracker.core.uikit.theme.Primary
-import com.example.financetracker.core.uikit.theme.PrimaryTint
+import com.example.financetracker.core.uikit.theme.appColors
 
 /**
  * Карточка добавления счёта для горизонтальной карусели.
@@ -40,9 +39,9 @@ import com.example.financetracker.core.uikit.theme.PrimaryTint
 fun AddAccountCardItem(
     modifier: Modifier = Modifier.width(160.dp),
     title: String = "Добавить счёт",
-    accountIcon: ImageVector = Icons.Default.Add,
+    @DrawableRes accountIconRes: Int = AppIcons.Add,
     containerColor: Color = MaterialTheme.colorScheme.surface,
-    border: BorderStroke? = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
+    border: BorderStroke? = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
     onClick: () -> Unit
 ) {
     Card(
@@ -62,13 +61,13 @@ fun AddAccountCardItem(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .background(PrimaryTint, CircleShape),
+                    .background(MaterialTheme.appColors.primaryTint, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = accountIcon,
+                    painter = painterResource(accountIconRes),
                     contentDescription = title,
-                    tint = Primary,
+                    tint = MaterialTheme.appColors.primaryAccent,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -78,7 +77,7 @@ fun AddAccountCardItem(
                 style = TextStyle(
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Primary
+                    color = MaterialTheme.appColors.primaryAccent
                 ),
                 maxLines = 1
             )

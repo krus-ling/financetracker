@@ -1,12 +1,12 @@
 # 🏛️ Общая архитектура приложения
 
-Приложение **Finance Tracker** построено по принципам **Clean Architecture** с однонаправленным потоком данных (**UDF — Unidirectional Data Flow**) и разделением на 8 независимых Gradle-модулей.
+Приложение **Finance Tracker** построено по принципам **Clean Architecture** с однонаправленным потоком данных (**UDF — Unidirectional Data Flow**) и разделением на **8 независимых Gradle-модулей**.
 
 ---
 
 ## 📦 Модульная структура
 
-Граф зависимостей модулей (все `:feature:*` модули горизонтально изолированы друг от друга и **не зависят** от `:core:database`):
+Все `:feature:*` модули горизонтально изолированы друг от друга и **не зависят** от `:core:database`:
 
 ```text
                        ┌────────────────────┐
@@ -21,64 +21,64 @@
         └───────────┬───────────┴────────────┬───────────┘
                     ▼                        ▼
           ┌──────────────────┐     ┌──────────────────┐     ┌────────────────┐
-          │   :core:uikit    │     │ :core:navigation │     │ :core:database │ (Room v11, DataStore)
+          │   :core:uikit    │     │ :core:navigation │     │ :core:database │ (Room v15, DataStore)
           └────────┬─────────┘     └──────────────────┘     └───────┬────────┘
                    │                                                │
                    └────────────────────►┌──────────────┐◄──────────┘
-                                         │ :core:model  │ (Pure Kotlin JVM: Models & Repo Interfaces)
+                                         │ :core:model  │ (Pure Kotlin JVM: Money, Models, Outcome, Repo Interfaces)
                                          └──────────────┘
 ```
 
-### Назначение модулей:
-1. **`:core:model`** — чистая Kotlin JVM-библиотека без Android/Compose зависимостей: доменные модели (`Account`, `Category`, `Transaction`, `MonthlySummary`, `TransactionDayGroup`), enum-ы и интерфейсы 5 репозиториев (`AccountRepository`, `CategoryRepository`, `TransactionRepository`, `KeywordRepository`, `UserPreferencesRepository`).
-2. **`:core:navigation`** — типизированные `@Serializable` маршруты Navigation 3 (`ScreenKey.Home`, `ScreenKey.AccountDetail`, `ScreenKey.Categories`, `ScreenKey.Trash`).
-3. **`:core:uikit`** — дизайн-система: Material 3 тема, `AppExtendedColors` (`MaterialTheme.appColors`), компоненты счетов, кнопок, инпутов, шторок, строк операций и утилит форматирования.
-4. **`:core:database`** — локальное хранилище (Room 2.8, схема v11, `PRAGMA foreign_keys = ON`) и настройки пользователя (Jetpack DataStore Preferences), скрытые за интерфейсами `:core:model` через `databaseModule`.
-5. **`:feature:home`** — Главный экран, экран деталей счёта, `HomeViewModel`, шторки создания/редактирования счетов и операций, 7-стадийный `FastTransactionParser` и ONNX-эмбеддер `OnDeviceBertEmbedder`.
-6. **`:feature:profile`** — экран Профиля, «Категории и бюджеты» (`CategoriesScreen` + `AddCategorySheet` / `EditCategorySheet`), «Корзина» (`TrashScreen` со счетами и операциями).
-7. **`:feature:analytics`** — вкладка «Аналитика» (заглушка; в Итерации 7 получит собственный `AnalyticsViewModel` и Koin-модуль без раздувания `HomeViewModel`).
-8. **`:app`** — точка входа: `FinanceApp` (инициализация Koin: `databaseModule`, `homeModule`), `MainActivity` (Edge-to-Edge), корневой оркестратор `MainScaffold`.
+### Назначение модулей
+1. **`:core:model`** — чистая Kotlin JVM-библиотека без Android/Compose зависимостей: `@JvmInline value class Money`, доменные модели (`Account`, `Category`, `Transaction`, `AppSettings`, `MonthlySummary`, `TransactionDayGroup`), `Outcome` / типизированные ошибки и интерфейсы 6 репозиториев (`AccountRepository`, `CategoryRepository`, `TransactionRepository`, `KeywordRepository`, `FastInputHistoryRepository`, `AppSettingsRepository`).
+2. **`:core:navigation`** — 9 типизированных `@Serializable` маршрутов Navigation 3 (`ScreenKey.Home`, `AccountDetail`, `Categories`, `Trash`, `Accounts`, `About`, `LegalDocument`, `Licenses`, `CategoryAnalytics`).
+3. **`:core:uikit`** — дизайн-система One UI 9: Material 3 тема (`AppExtendedColors` через `MaterialTheme.appColors`), 52 собственные Lucide-иконки (`AppIcons`), `UserAvatar` (Coil 3), `ScrollEdgeFade`, `CollapsibleTopBar`, `AppFormBottomSheet`, `AmountCalculatorKeyboard`, `VoiceInputOverlay`, `UiError` + строковые ресурсы, `AmountFormatter`.
+4. **`:core:database`** — Room 2.8 (**схема v15**, `PRAGMA foreign_keys = ON`, миграции `v7 → v15`) + Jetpack DataStore Preferences (`AppSettingsRepositoryImpl`, `FastInputHistoryRepositoryImpl`), скрытые за интерфейсами `:core:model` в `databaseModule`.
+5. **`:feature:home`** — Главная (баланс, карусель счетов, поиск и фильтры истории), детали счёта, шторки счетов/операций/калькулятора/голоса, 7-стадийный `FastTransactionParser` + ONNX `OnDeviceBertEmbedder`.
+   * ViewModel: `HomeViewModel`, `AccountDetailViewModel` (`homeModule`).
+6. **`:feature:analytics`** — Аналитика (период, KPI-сводка, кольцевая диаграмма, лимиты), вкладка «Динамика» (масштабируемый график), детализация по категории.
+   * ViewModel: `AnalyticsViewModel`, `CategoryAnalyticsViewModel` (`analyticsModule`).
+7. **`:feature:profile`** — Профиль, локальное имя и аватар (`EditProfileSheet`, `AndroidUserAvatarStorage`), «Счета», «Категории» (свайп-вкладки, скрытие системных категорий), «Лимиты бюджета», «Корзина», экспорт `CSV`/`JSON`, «О приложении» (политика, условия, лицензии).
+   * ViewModel: `ProfileViewModel`, `AccountsViewModel`, `CategoriesViewModel`, `MonthlyLimitsViewModel`, `TrashViewModel`, `DataExportViewModel` (`profileModule`).
+8. **`:app`** — точка входа: `FinanceApp` (инициализирует 5 Koin-модулей: `databaseModule`, `homeModule`, `dispatchersModule`, `profileModule`, `analyticsModule`), `MainActivity` (Edge-to-Edge), корневой оркестратор `MainScaffold` / `MainTabsContent` и парящий `BottomNavBar`.
 
 ---
 
 ## 🔄 Поток данных (Unidirectional Data Flow)
 
-Приложение использует реактивную модель на базе Kotlin Coroutines и `Flow`:
-
 ```text
-┌───────────────────────────┐   Flow<...>   ┌───────────────────────────┐
-│ Room DB (v11) + DataStore ├──────────────►│ Repositories (:core:model)│
-└───────────────────────────┘               └─────────────┬─────────────┘
-                                                          │ combine(...)
-                                                          ▼
-┌───────────────────────────┐  collectAsStateWithLifecycle ┌──────────────────────┐
-│      Compose Screens      │◄─────────────────────────────┤    HomeViewModel     │
-└─────────────┬─────────────┘                              │ StateFlow<UiState>   │
-              │ UI Callbacks (CRUD, paging, visibility)    └──────────▲───────────┘
-              └───────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────┐   Flow<...>   ┌───────────────────────────┐
+│ Room DB (v15) + DataStore + SavedStateHandle├──────────────►│ Repositories / ViewModels │
+└─────────────────────────────────────────────┘               └─────────────┬─────────────┘
+                                                                            │ combine(...)
+                                                                            ▼
+┌────────────────────────────────┐ collectAsStateWithLifecycle ┌──────────────────────────┐
+│        Compose Screens         │◄────────────────────────────┤   StateFlow<UiState>     │
+└───────────────┬────────────────┘                             └──────────▲───────────────┘
+                │ UI Callbacks (CRUD, paging, filters, settings)          │
+                └─────────────────────────────────────────────────────────┘
 ```
 
-1. **Реактивный источник истины:** изменения в Room и DataStore автоматически триггерят `Flow`.
-2. **Пагинация и фоновая группировка:** история операций подгружается страницами по 30 записей через `flatMapLatest` и `snapshotFlow`, а группировка по дням (`groupTransactionByDay`) выполняется на `Dispatchers.Default`.
-3. **Безопасная подписка:** `HomeViewModel.uiState` использует `SharingStarted.WhileSubscribed(5_000)`, а экраны читают состояние строго через `collectAsStateWithLifecycle()`.
-4. **Согласованность детального списка:** инкремент `_transactionRevision` происходит после завершения ACID-транзакции Room, что гарантирует актуальность списка операций на `AccountDetailScreen`.
+* **Реактивные источники:** Room публикует изменения таблиц через `Flow`, пользовательские настройки (тема, скрытие баланса при запуске, режим кнопки `+`, имя и аватар) хранятся в DataStore, а сессионное скрытие баланса — в `SavedStateHandle` (`HomeViewModel`).
+* **Фоновые вычисления:** все диспетчеры инжектируются через `dispatchersModule` (`named("io")` / `named("default")`); внутри `@Composable` нет `withContext`.
+* **Типизированные ошибки:** ожидаемые ошибки бизнес-логики возвращаются через `Outcome<E, D>` и переводятся в `UiError` + `stringResource(...)` на уровне UI.
+* **Безопасная подписка:** `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue)` во ViewModel и `collectAsStateWithLifecycle()` в Compose.
 
 ---
 
-## 🧭 Навигация и оркестрация (`MainScaffold`)
+## 🧭 Навигация и оркестрация (`MainScaffold` + `MainTabsContent`)
 
 Корневой каркас [MainScaffold.kt](file:///d:/IT/kotlin/projects/finance_tracker/app/src/main/java/com/example/financetracker/navigation/MainScaffold.kt) разделён на Stateful (`MainScaffold`) и Stateless (`MainScaffoldContent`) части:
 
 1. **Двухуровневая навигация:**
-   - верхний уровень — `HorizontalPager` (3 вкладки `NavTab`: Главная, Аналитика, Профиль) с `BottomNavBar` и `BackHandler` на вкладках ≠ Главная;
-   - детальные экраны — Navigation 3 (`rememberNavBackStack(ScreenKey.Home)` + `NavDisplay` + `NavigationTransitions`).
-2. **Модальные шторки и цепочка создания счёта:**
-   - в корне управляются `QuickAddTransactionSheet`, `EditTransactionSheet` и `AddAccount`;
-   - при создании нового счёта из шторки добавления операции `MainScaffold` бесшовно переключает пользователя между `QuickAddTransactionSheet` и `AddAccount` с сохранением контекста.
+   * верхний уровень — `HorizontalPager` (4 вкладки `NavTab`: **Главная**, **Лимиты**, **Аналитика**, **Профиль**) и парящий `BottomNavBar`, который на Главной плавно разделяется на два островка с центральной кнопкой `+` (поддерживает короткое нажатие и long-press голос);
+   * детальные экраны — Navigation 3 (`rememberNavBackStack(ScreenKey.Home)` + `NavDisplay` + `entryDecorators` для ViewModel на `NavEntry` + параллакс-переходы `NavigationTransitions` и разблокированный нативный Predictive Back).
+2. **Общие шторки и уведомления:** в корне управляются `QuickAddTransactionSheet`, `EditTransactionSheet`, `AddAccountBottomSheet` и общий `SnackbarHost`.
+3. **Эффекты краёв списка:** `TopEdgeFade` / `BottomEdgeFade` (`ScrollEdgeFade.kt`) с явными `colorStops` интерполируются между вкладками и синхронизированы с `CollapsibleTopBar`.
 
 ---
 
 ## 📱 Адаптивность и Edge-to-Edge
 
-1. Системные панели настроены прозрачными (Edge-to-Edge в `MainActivity`).
-2. `innerPadding` из `Scaffold` пробрасывается напрямую в `contentPadding` у `LazyColumn`, чтобы списки прокручивались под `BottomNavBar` и FAB без перекрытия последних элементов.
+* Прозрачные системные бары (Edge-to-Edge в `MainActivity`), `innerPadding` пробрасывается в `contentPadding` списков.
+* Модальные формы `AppFormBottomSheet` учитывают `WindowInsets.ime`, альбомную ориентацию, `animateImeResize` (плавное расширение компактных шторок) и `showHeader = false` (включает свайп за содержимое и верхний отступ).

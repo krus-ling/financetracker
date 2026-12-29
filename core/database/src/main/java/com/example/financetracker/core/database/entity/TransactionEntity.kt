@@ -41,7 +41,7 @@ data class TransactionEntity (
     val accountId: Long? = null,
     val targetAccountId: Long? = null,
     val categoryId: Long?,
-    val amount: Double,
+    val amount: Long,
     val type: TransactionType,
     val dateTime: Long = System.currentTimeMillis(),
     val note: String? = null,
@@ -49,4 +49,6 @@ data class TransactionEntity (
     val deletedAt: Long? = null,
     val accountNameSnapshot: String? = null,
     val targetAccountNameSnapshot: String? = null,
+    val categoryNameSnapshot: String? = null,
+    val categoryIconResSnapshot: String? = null,
 )

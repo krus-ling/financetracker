@@ -10,11 +10,12 @@ data class AccountEntity (
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
     val name: String,
-    val balance: Double,
+    val balance: Long,
     val currency: String = "RUB",
     val type: AccountType = AccountType.CARD,
     val colorHex: String = "#0F5C4A",
     val isDefault: Boolean = false,
     val isDeleted: Boolean = false,
-    val deletedAt: Long? = null
+    val deletedAt: Long? = null,
+    val iconRes: String? = null,
 )

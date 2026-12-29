@@ -4,6 +4,9 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+/**
+ * Юнит-тесты токенизатора WordPiece [WordPieceTokenizer], используемого для On-Device AI эмбеддинга фраз.
+ */
 class WordPieceTokenizerTest {
 
     private val testVocab = mapOf(
@@ -18,6 +21,9 @@ class WordPieceTokenizerTest {
         "!" to 14
     )
 
+    /**
+     * Проверяет разбиение составных слов на корень и сабворд-суффиксы с префиксом «##» и обрамление служебными токенами CLS и SEP.
+     */
     @Test
     fun `splits compound word into root and ##suffix and wraps with CLS and SEP`() {
         val tokenizer = WordPieceTokenizer(testVocab, maxLength = 32)
@@ -29,6 +35,9 @@ class WordPieceTokenizerTest {
         assertArrayEquals(longArrayOf(0L, 0L, 0L, 0L, 0L), result.tokenTypeIds)
     }
 
+    /**
+     * Проверяет обрезку последовательности токенов до maxLength с сохранением обрамляющих CLS и SEP.
+     */
     @Test
     fun `truncates tokens beyond maxLength preserving CLS and SEP`() {
         val tokenizer = WordPieceTokenizer(testVocab, maxLength = 4)
@@ -39,6 +48,9 @@ class WordPieceTokenizerTest {
         assertEquals(3L, result.inputIds.last())  // [SEP]
     }
 
+    /**
+     * Проверяет подстановку токена UNK (1) для неизвестных словарю слов.
+     */
     @Test
     fun `unknown word maps to UNK token`() {
         val tokenizer = WordPieceTokenizer(testVocab)

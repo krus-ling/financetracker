@@ -9,6 +9,7 @@ import com.example.financetracker.core.database.mapper.toDomain
 import com.example.financetracker.core.database.mapper.toEntity
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
+import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.repository.AccountRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -33,7 +34,7 @@ class AccountRepositoryImpl(
             accountDao.insertAccount(
                 AccountEntity(
                     name = "Основная карта",
-                    balance = 0.0,
+                    balance = 0L,
                     currency = "RUB",
                     colorHex = "#0F5C4A",
                     type = AccountType.CARD,
@@ -50,10 +51,11 @@ class AccountRepositoryImpl(
 
     override suspend fun createAccount(
         name: String,
-        initialBalance: Double,
+        initialBalance: Money,
         currency: String,
         isDefault: Boolean,
         type: AccountType,
+        iconRes: String?
     ): Long = appDatabase.withTransaction {
         val isFirst = accountDao.getCount() == 0
         val shouldBeDefault = isDefault || isFirst
@@ -63,10 +65,11 @@ class AccountRepositoryImpl(
         return@withTransaction accountDao.insertAccount(
             AccountEntity(
                 name = name,
-                balance = initialBalance,
+                balance = initialBalance.minorUnits,
                 currency = currency,
                 type = type,
-                isDefault = shouldBeDefault
+                isDefault = shouldBeDefault,
+                iconRes = iconRes,
             )
         )
     }

@@ -9,6 +9,6 @@ package com.example.financetracker.core.model
  */
 data class TransactionDayGroup(
     val dateTitle: String,
-    val dailyTotal: Double,
+    val dailyTotal: Money,
     val transactions: List<Transaction>
 )
