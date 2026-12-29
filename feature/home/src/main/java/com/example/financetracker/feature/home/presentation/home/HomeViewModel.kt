@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
+import com.example.financetracker.core.model.AppSettings
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.MonthlySummary
@@ -221,13 +222,34 @@ class HomeViewModel(
     private val balanceHidden = savedStateHandle
         .getStateFlow<Boolean?>(KEY_BALANCE_HIDDEN, null)
 
-    /** Поток пользовательских настроек UI, ошибок и истории быстрого ввода */
+    private data class HomeExtraState(
+        val error: UiError?,
+        val isBalanceHidden: Boolean,
+        val recentPhrases: List<String>,
+        val userName: String,
+        val userAvatarPath: String?,
+    )
+
+    /** Поток имени и пути к аватару пользователя; игнорирует изменения прочих настроек. */
+    private val userProfileFlow = appSettingsRepository.observeSettings()
+        .catch { emit(AppSettings()) }
+        .map { it.userName to it.userAvatarPath }
+        .distinctUntilChanged()
+
+    /** Поток пользовательских настроек UI, ошибок, истории быстрого ввода и профиля */
     private val extraSettingsAndHistoryFlow = combine(
         _errorState,
         balanceHidden.map { it ?: true },
-        fastInputHistoryRepository.observeRecentPhrases().catch { emit(emptyList()) }
-    ) { error, isBalanceHidden, recentPhrases ->
-        Triple(error, isBalanceHidden, recentPhrases)
+        fastInputHistoryRepository.observeRecentPhrases().catch { emit(emptyList()) },
+        userProfileFlow,
+    ) { error, isBalanceHidden, recentPhrases, (userName, userAvatarPath) ->
+        HomeExtraState(
+            error = error,
+            isBalanceHidden = isBalanceHidden,
+            recentPhrases = recentPhrases,
+            userName = userName,
+            userAvatarPath = userAvatarPath,
+        )
     }
 
     // =========================================================================
@@ -241,7 +263,7 @@ class HomeViewModel(
         catalogAndMemoryFlow,
         monthlySummaryFlow,
         extraSettingsAndHistoryFlow
-    ) { (accounts, deletedAccounts), paging, (categories, catKeywords, accAliases), summary, (error, isBalanceHidden, recentPhrases) ->
+    ) { (accounts, deletedAccounts), paging, (categories, catKeywords, accAliases), summary, extra ->
         val totalBalance = accounts.sumOfMoney { it.balance }
         HomeUiState(
             isLoading = false,
@@ -254,16 +276,18 @@ class HomeViewModel(
             monthlyIncome = summary.income,
             monthlyExpense = summary.expense,
             currentMonthName = DateTimeUtils.getCurrentMonthName(),
-            error = error,
+            error = extra.error,
             isLoadingMore = paging.isLoadingMore,
             hasMoreTransactions = paging.hasMore,
             learnedCategoryKeywords = catKeywords,
             learnedAccountAliases = accAliases,
-            isBalanceHidden = isBalanceHidden,
-            recentFastInputPhrases = recentPhrases,
+            isBalanceHidden = extra.isBalanceHidden,
+            recentFastInputPhrases = extra.recentPhrases,
             historyFilter = paging.filter,
             filteredSummary = paging.filteredSummary,
             flatFilteredTransactions = paging.flatFilteredTransactions,
+            userName = extra.userName,
+            userAvatarPath = extra.userAvatarPath,
         )
     }.stateIn(
         scope = viewModelScope,
