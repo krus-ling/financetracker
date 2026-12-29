@@ -25,6 +25,10 @@
   * `SEC-1` — из release-манифеста удалены `INTERNET`, `ACCESS_NETWORK_STATE` и `ai.onnxruntime.TelemetryInitializer` (`tools:node="remove"`).
   * `SEC-2 / DB-1` — включён `exportSchema = true` (экспорт `15.json`), удалён `.fallbackToDestructiveMigration(true)`, добавлены `AppDatabaseSchemaTest` и `AppDatabaseMigrationTest`.
   * `SEC-4` — настроены `data_extraction_rules.xml` (`disableIfNoEncryptionCapabilities="true"`) и `backup_rules.xml` (`clientSideEncryption`) с белым списком (`database`, `datastore`, `avatars`) и обновлена Политика конфиденциальности (`legal_strings.xml`).
+* **Волна 2 (`iter-8`, `build/release-r8-and-cleanup`):**
+  * `SEC-3 / PERF-2` — включён R8 (`optimization { enable = true }`) с точечными keep-правилами для ONNX Runtime JNI (`app/src/main/keepRules/rules.keep`), `ui-tooling` в `:core:uikit` переведён в `debugImplementation` (`PreviewActivity` удалена из release), неиспользуемые Ktor и `coil-network-okhttp` отключены в `:app` (записи в `libs.versions.toml` сохранены на будущее), Ktor убран из `LicensesScreen`.
+  * `SEC-7` — добавлены `permissions: { contents: read }` в `android-ci.yml`, все экшены в `android-ci.yml` и `pr-autofill.yml` обновлены и запинены по commit SHA.
+  * `SEC-8` (логи) — в `app/src/main/keepRules/rules.keep` добавлено вырезание `android.util.Log` (`v/d/i/w/e`) в release-сборке.
 
 ---
 
@@ -33,7 +37,6 @@
 | Приоритет | ID | Область | Суть проблемы | Влияние |
 |:---:|:---|:---|:---|:---|
 | **🔴 P0** | `PERF-1` | Производительность | Монолитный `TransactionDayCard` без построчной виртуализации и `contentType`; нет индекса `(isDeleted, dateTime)` в `TransactionEntity`; квадратичная дозагрузка `LIMIT 30 → 60 → N` и повторная сортировка; поиск по всей БД без `debounce` и пагинации | FPS / 120 Гц |
-| **🟠 P1** | `SEC-3 / PERF-2` | Release / Размер | `optimization { enable = false }` (нет R8), `ui-tooling` в `implementation` в `:core:uikit` (экспортирует `PreviewActivity`), неиспользуемые Ktor и `coil-network-okhttp` | Размер APK / R8 |
 | **🟠 P1** | `UX-1` | Сохранность ввода | Тап по фону и «Назад» в `AppFormBottomSheet` обходят `hasUnsavedChanges` без диалога подтверждения; `editingTransaction` в `MainScaffold.kt` хранится в `remember` вместо ID в `rememberSaveable` | Потеря черновика |
 | **🟠 P1** | `UX-2` | Доступность (a11y) | Touch targets `< 48.dp` у частых кнопок; нет TalkBack-семантики на кольцевой диаграмме `AnalyticsDonutChartCard` | Доступность |
 | **🟡 P2** | `PERF-3` | Плавность Compose | `@Immutable` на крупных `UiState` со списками при Strong Skipping Mode; лишние поля быстрого ввода в `HomeUiState`; `beyondViewportPageCount = 1` в `MainTabsContent` | Лишние рекомпозиции |
@@ -42,8 +45,7 @@
 | **🟡 P2** | `UI-1` | Единообразие стиля | Дубли `ProfileSheet` и `CategoryDetailInfoSheet`; пастельные фоны `CategoryStyle` в тёмной теме; `Card(elevation)` в `DeletedTransactionCard` вместо плоского `Surface(22.dp)`; неполные шкалы `Type.kt` и `Shapes` | Консистентность UI |
 | **🟢 P3** | `SEC-5` | Приватность UI | Балансы видны в миниатюре списка недавних приложений при включённом `hideBalanceOnLaunch` (`setRecentsScreenshotEnabled(false)` на API 33+) | Миниатюра недавних |
 | **🟢 P3** | `SEC-6` | Корректность расчётов | Нет проверки переполнения `Long` в `Money.plus`, `minus`, `sumOfMoney` и разумного верхнего лимита ввода | Крайние суммы |
-| **🟢 P3** | `SEC-7` | CI | В `.github/workflows/android-ci.yml` нет блока `permissions: contents: read` и SHA-пининга экшенов | Гигиена CI |
-| **🟢 P3** | `SEC-8` | Полировка / Логи | Нет `shouldShowRequestPermissionRationale` для `RECORD_AUDIO`; вырезание `Log.*` в release через R8 | UX разрешений / логи |
+| **🟢 P3** | `SEC-8` | Полировка | Нет `shouldShowRequestPermissionRationale` для `RECORD_AUDIO` | UX разрешений |
 | **🟢 P3** | `PERF-4` | Микрооптимизации | `remember(iconRes)` в `CategoryIcon`, `remember` мапперов в `AnalyticsScreen`, кэш `Brush` в `VoiceControlPill`, `graphicsLayer { alpha }`, Baseline Profiles + Macrobenchmark | Запас плавности |
 | **🟢 P3** | `DEV-1` | Поддержка / DevEx | Detekt + ktlint + Compose Rules (`detekt-baseline.xml`), `build-logic` Convention Plugins, постепенный вынос оставшихся хардкод-строк в `strings.xml` | Поддерживаемость |
 
@@ -90,10 +92,9 @@
 
 12. **`SEC-5`:** `setRecentsScreenshotEnabled(false)` (API 33+) при включённом `hideBalanceOnLaunch`.
 13. **`SEC-6`:** Проверки переполнения в `Money` (`Math.addExact` / верхний предел суммы на входе).
-14. **`SEC-7`:** `permissions: contents: read` и SHA-пининг actions в `.github/workflows/android-ci.yml`.
-15. **`SEC-8`:** Пояснение перед запросом `RECORD_AUDIO` (`shouldShowRequestPermissionRationale`) и удаление `Log.*` в release через R8.
-16. **`PERF-4`:** `remember(iconRes)` в [CategoryIcon.kt:51](../core/uikit/src/main/java/com/example/financetracker/core/uikit/components/category/CategoryIcon.kt#L51), `remember` мапперов в [AnalyticsScreen.kt:225-226](../feature/analytics/src/main/java/com/example/financetracker/feature/analytics/presentation/AnalyticsScreen.kt#L225-L226), кэш `Brush` в `VoiceControlPill`, `graphicsLayer { alpha }` вместо `Modifier.alpha`, а затем замеры **Macrobenchmark / Baseline Profiles** строго на release-сборке.
-17. **`DEV-1`:** Подключить Detekt + ktlint + Compose Rules (`detekt-baseline.xml`), рассмотреть `build-logic` Convention Plugins и продолжать выносить оставшиеся строки в `strings.xml` по правилу бойскаута.
+14. **`SEC-8`:** Пояснение перед запросом `RECORD_AUDIO` (`shouldShowRequestPermissionRationale`).
+15. **`PERF-4`:** `remember(iconRes)` в [CategoryIcon.kt:51](../core/uikit/src/main/java/com/example/financetracker/core/uikit/components/category/CategoryIcon.kt#L51), `remember` мапперов в [AnalyticsScreen.kt:225-226](../feature/analytics/src/main/java/com/example/financetracker/feature/analytics/presentation/AnalyticsScreen.kt#L225-L226), кэш `Brush` в `VoiceControlPill`, `graphicsLayer { alpha }` вместо `Modifier.alpha`, а затем замеры **Macrobenchmark / Baseline Profiles** строго на release-сборке.
+16. **`DEV-1`:** Подключить Detekt + ktlint + Compose Rules (`detekt-baseline.xml`), рассмотреть `build-logic` Convention Plugins и продолжать выносить оставшиеся строки в `strings.xml` по правилу бойскаута.
 
 ---
 
