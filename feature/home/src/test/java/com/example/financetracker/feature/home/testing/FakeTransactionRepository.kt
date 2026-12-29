@@ -11,10 +11,12 @@ import kotlinx.coroutines.flow.map
 
 class FakeTransactionRepository: TransactionRepository {
     private val transactionsFlow = MutableStateFlow<List<Transaction>>(emptyList())
+    private val changesFlow = MutableStateFlow(0)
     private val deletedFlow = MutableStateFlow<List<Transaction>>(emptyList())
     private val summaryFlow = MutableStateFlow(MonthlySummary())
 
     val requestedLimits = mutableListOf<Int>()
+    val requestedCursors = mutableListOf<Pair<Long, String>>()
     val addedTransactions = mutableListOf<Transaction>()
     val requestedHistoryRanges = mutableListOf<Pair<Long, Long>>()
     val deletedTransactionIds = mutableListOf<String>()
@@ -25,6 +27,7 @@ class FakeTransactionRepository: TransactionRepository {
 
     fun setTransactions(list: List<Transaction>) {
         transactionsFlow.value = list
+        changesFlow.value++
     }
 
     fun setDeletedTransactions(list: List<Transaction>) {
@@ -40,12 +43,68 @@ class FakeTransactionRepository: TransactionRepository {
         return transactionsFlow.map { it.take(limit) }
     }
 
+    override fun observeTransactionsChanges(): Flow<Unit> = changesFlow.map { }
+
+    override suspend fun getRecentTransactionsPage(limit: Int): List<Transaction> {
+        requestedLimits += limit
+        return transactionsFlow.value
+            .filter { !it.isDeleted }
+            .sortedWith(compareByDescending<Transaction> { it.dateTime }.thenByDescending { it.id.toLongOrNull() ?: 0L })
+            .take(limit)
+    }
+
+    override suspend fun getRecentTransactionsBefore(
+        beforeDateTime: Long,
+        beforeId: String,
+        limit: Int,
+    ): List<Transaction> {
+        requestedCursors += beforeDateTime to beforeId
+        val cursorId = beforeId.toLongOrNull() ?: Long.MAX_VALUE
+        return transactionsFlow.value
+            .filter { tx ->
+                !tx.isDeleted && (
+                    tx.dateTime < beforeDateTime ||
+                        (tx.dateTime == beforeDateTime && (tx.id.toLongOrNull() ?: 0L) < cursorId)
+                    )
+            }
+            .sortedWith(compareByDescending<Transaction> { it.dateTime }.thenByDescending { it.id.toLongOrNull() ?: 0L })
+            .take(limit)
+    }
+
+    override suspend fun getAccountTransactionsPage(accountId: String, limit: Int): List<Transaction> {
+        requestedLimits += limit
+        return transactionsFlow.value
+            .filter { it.accountId == accountId || it.targetAccountId == accountId }
+            .sortedWith(compareByDescending<Transaction> { it.dateTime }.thenByDescending { it.id.toLongOrNull() ?: 0L })
+            .take(limit)
+    }
+
+    override suspend fun getAccountTransactionsBefore(
+        accountId: String,
+        beforeDateTime: Long,
+        beforeId: String,
+        limit: Int,
+    ): List<Transaction> {
+        requestedCursors += beforeDateTime to beforeId
+        val cursorId = beforeId.toLongOrNull() ?: Long.MAX_VALUE
+        return transactionsFlow.value
+            .filter { tx ->
+                (tx.accountId == accountId || tx.targetAccountId == accountId) && (
+                    tx.dateTime < beforeDateTime ||
+                        (tx.dateTime == beforeDateTime && (tx.id.toLongOrNull() ?: 0L) < cursorId)
+                    )
+            }
+            .sortedWith(compareByDescending<Transaction> { it.dateTime }.thenByDescending { it.id.toLongOrNull() ?: 0L })
+            .take(limit)
+    }
+
     override suspend fun addTransaction(transaction: Transaction): Outcome<TransactionError, Long> {
         exceptionToThrow?.let { throw it }
         nextError?.let { return Outcome.Failure(it) }
         addedTransactions += transaction
         val newId = (transactionsFlow.value.size + 1).toLong()
         transactionsFlow.value = listOf(transaction.copy(id = newId.toString())) + transactionsFlow.value
+        changesFlow.value++
         return Outcome.Success(newId)
     }
 
@@ -61,6 +120,7 @@ class FakeTransactionRepository: TransactionRepository {
     override suspend fun updateTransaction(transaction: Transaction): Outcome<TransactionError, Unit> {
         exceptionToThrow?.let { throw it }
         nextError?.let { return Outcome.Failure(it) }
+        changesFlow.value++
         return Outcome.Success(Unit)
     }
 
@@ -68,6 +128,7 @@ class FakeTransactionRepository: TransactionRepository {
         exceptionToThrow?.let { throw it }
         nextError?.let { return Outcome.Failure(it) }
         deletedTransactionIds += id
+        changesFlow.value++
         return Outcome.Success(Unit)
     }
 
@@ -75,6 +136,7 @@ class FakeTransactionRepository: TransactionRepository {
         exceptionToThrow?.let { throw it }
         nextError?.let { return Outcome.Failure(it) }
         restoredTransactionIds += id
+        changesFlow.value++
         return Outcome.Success(Unit)
     }
 

@@ -28,6 +28,46 @@ class TransactionRepositoryImpl(
         }
     }
 
+    override fun observeTransactionsChanges(): Flow<Unit> =
+        transactionDao.observeTransactionsVersion().map { Unit }
+
+    override suspend fun getRecentTransactionsPage(limit: Int): List<Transaction> =
+        transactionDao.getRecentTransactionsPage(limit).map { it.toDomain() }
+
+    override suspend fun getRecentTransactionsBefore(
+        beforeDateTime: Long,
+        beforeId: String,
+        limit: Int,
+    ): List<Transaction> {
+        val cursorId = beforeId.toLongOrNull() ?: return emptyList()
+        return transactionDao
+            .getRecentTransactionsBefore(beforeDateTime, cursorId, limit)
+            .map { it.toDomain() }
+    }
+
+    override suspend fun getAccountTransactionsPage(
+        accountId: String,
+        limit: Int,
+    ): List<Transaction> {
+        val accId = accountId.toLongOrNull() ?: return emptyList()
+        return transactionDao
+            .getTransactionsByAccountPage(accId, limit)
+            .map { it.toDomain() }
+    }
+
+    override suspend fun getAccountTransactionsBefore(
+        accountId: String,
+        beforeDateTime: Long,
+        beforeId: String,
+        limit: Int,
+    ): List<Transaction> {
+        val accId = accountId.toLongOrNull() ?: return emptyList()
+        val cursorId = beforeId.toLongOrNull() ?: return emptyList()
+        return transactionDao
+            .getTransactionsByAccountBefore(accId, beforeDateTime, cursorId, limit)
+            .map { it.toDomain() }
+    }
+
     override suspend fun addTransaction(
         transaction: Transaction
     ): Outcome<TransactionError, Long> = appDatabase.withTransaction {

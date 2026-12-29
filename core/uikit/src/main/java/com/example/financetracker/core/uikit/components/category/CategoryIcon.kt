@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,7 +49,7 @@ fun CategoryIcon(
     iconTint: Color? = null,
     size: Dp = 44.dp
 ) {
-    val style = CategoryStyleRegistry.getStyle(iconRes)
+    val style = remember(iconRes) { CategoryStyleRegistry.getStyle(iconRes) }
     AppCircleIcon(
         iconRes = style.iconResId,
         backgroundColor = backgroundColor ?: style.backgroundColor,

@@ -1,13 +1,16 @@
 package com.example.financetracker.feature.home.presentation.accountdetail
 
-import androidx.compose.runtime.Immutable
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.MonthlySummary
 import com.example.financetracker.core.model.TransactionDayGroup
 import com.example.financetracker.core.uikit.error.UiError
 
-@Immutable
+/**
+ * Реактивное состояние экрана деталей счёта.
+ *
+ * Аннотация `@Immutable` снята: списки сравниваются по ссылке за `O(1)` под Strong Skipping Mode.
+ */
 data class AccountDetailUiState(
     val isLoading: Boolean = true,
     val account: Account? = null,

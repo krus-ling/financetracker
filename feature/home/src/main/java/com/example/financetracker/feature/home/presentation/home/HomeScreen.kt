@@ -359,7 +359,7 @@ fun HomeScreenContent(
                     )
                 ) {
                     // Шапка профиля
-                    item {
+                    item(key = "home_header", contentType = "home_header") {
                         HomeHeader(
                             userName = uiState.userName,
                             userAvatarPath = uiState.userAvatarPath,
@@ -371,7 +371,7 @@ fun HomeScreenContent(
                     }
 
                     // Общий баланс
-                    item {
+                    item(key = "home_balance", contentType = "home_balance") {
                         val periodBadge = uiState.currentMonthName
                             .takeIf { it.isNotBlank() }
                             ?.replaceFirstChar { it.titlecase(Locale.forLanguageTag("ru")) }
@@ -415,7 +415,7 @@ fun HomeScreenContent(
                     }
 
                     // Карусель счетов
-                    item {
+                    item(key = "home_accounts", contentType = "home_accounts") {
                         HomeAccountsSection(
                             accounts = uiState.accounts,
                             cardWidth = accountCardWidth,
@@ -432,7 +432,7 @@ fun HomeScreenContent(
                     }
 
                     // Заголовок ленты операций + кнопки поиска и фильтров
-                    item(key = "history_header") {
+                    item(key = "history_header", contentType = "history_header") {
                         HomeHistoryHeader(
                             isSearchVisible = isSearchVisible,
                             hasSearchQuery = searchQuery.isNotBlank(),
@@ -458,7 +458,7 @@ fun HomeScreenContent(
                     }
 
                     // Раскрываемая строка поиска
-                    item(key = "history_search") {
+                    item(key = "history_search", contentType = "history_search") {
                         HomeHistorySearchBar(
                             visible = isSearchVisible,
                             query = searchQuery,
@@ -474,7 +474,7 @@ fun HomeScreenContent(
 
                     // Быстрый фильтр «Ровно N ₽» при поиске по числу
                     if (isSearchVisible && parsedQueryAmount != null && !isExactAmountActive) {
-                        item(key = "history_exact_amount_chip") {
+                        item(key = "history_exact_amount_chip", contentType = "history_exact_chip") {
                             HomeHistoryExactAmountQuickChip(
                                 queryAmount = parsedQueryAmount,
                                 isExactActive = false,
@@ -494,7 +494,7 @@ fun HomeScreenContent(
 
                     // Лента активных чипов (только если есть активные фильтры)
                     if (uiState.historyFilter.hasActiveFilters) {
-                        item(key = "history_active_chips") {
+                        item(key = "history_active_chips", contentType = "history_chips") {
                             HomeHistoryActiveChipsRow(
                                 filter = uiState.historyFilter,
                                 accountsMap = accountsMap,
@@ -509,7 +509,7 @@ fun HomeScreenContent(
 
                     // Сводка результатов поиска/фильтрации
                     if (uiState.historyFilter.isActive) {
-                        item(key = "history_results_summary") {
+                        item(key = "history_results_summary", contentType = "history_summary") {
                             HomeHistoryResultsSummary(
                                 summary = uiState.filteredSummary,
                                 isBalanceHidden = uiState.isBalanceHidden,
@@ -526,7 +526,7 @@ fun HomeScreenContent(
                     // Секция ленты операций
                     when {
                         uiState.historyFilter.isActive && uiState.recentTransaction.isEmpty() -> {
-                            item(key = "history_empty_search") {
+                            item(key = "history_empty_search", contentType = "history_empty_search") {
                                 HomeHistoryEmptySearchCard(
                                     onResetAll = {
                                         isSearchVisible = false
@@ -540,14 +540,18 @@ fun HomeScreenContent(
                         }
 
                         uiState.recentTransaction.isEmpty() -> {
-                            item(key = "history_empty") {
+                            item(key = "history_empty", contentType = "history_empty") {
                                 HomeEmptyTransactionsView(horizontalPadding = HomeScreenHorizontalPadding)
                             }
                         }
 
                         uiState.historyFilter.isActive && !uiState.historyFilter.sortOrder.isDateSorted -> {
                             // Плоский список при сортировке по сумме (без заголовков дней — показываем дату в строке)
-                            items(uiState.flatFilteredTransactions, key = { it.id }) { tx ->
+                            items(
+                                items = uiState.flatFilteredTransactions,
+                                key = { it.id },
+                                contentType = { "flat_transaction_row" },
+                            ) { tx ->
                                 val colors = MaterialTheme.colorScheme
                                 Surface(
                                     modifier = Modifier.padding(
@@ -592,13 +596,13 @@ fun HomeScreenContent(
                     }
 
                     if (uiState.isLoadingMore) {
-                        item(key = "pagination_loader") {
+                        item(key = "pagination_loader", contentType = "pagination_loader") {
                             HomePaginationLoader()
                         }
                     }
 
                     if (isSearchVisible && imeBottomDp > 0.dp) {
-                        item(key = "history_search_bottom_filler") {
+                        item(key = "history_search_bottom_filler", contentType = "ime_filler") {
                             Spacer(modifier = Modifier.height(imeBottomDp))
                         }
                     }
@@ -790,7 +794,11 @@ private fun HomeAccountsSection(
             horizontalArrangement = Arrangement.spacedBy(cardSpacing),
             modifier = Modifier.nestedScroll(blockHorizontalPagerScroll)
         ) {
-            items(accounts, key = { it.id }) { account ->
+            items(
+                items = accounts,
+                key = { it.id },
+                contentType = { "account_card" },
+            ) { account ->
                 HomeAccountCard(
                     account = account,
                     modifier = Modifier
@@ -800,7 +808,7 @@ private fun HomeAccountsSection(
                     isBalanceHidden = isBalanceHidden,
                 )
             }
-            item(key = "add_account_button") {
+            item(key = "add_account_button", contentType = "add_account_card") {
                 AddAccountCardItem(
                     modifier = Modifier
                         .width(cardWidth)

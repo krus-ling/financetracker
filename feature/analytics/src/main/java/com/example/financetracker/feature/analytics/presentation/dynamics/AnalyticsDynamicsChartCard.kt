@@ -40,11 +40,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -620,7 +620,7 @@ private fun DynamicsBucketColumn(
 ) {
     val colors = MaterialTheme.colorScheme
     val appColors = MaterialTheme.appColors
-    val alpha by animateFloatAsState(targetValue = if (dimmed) 0.30f else 1f, label = "DynamicsBarAlpha")
+    val alphaState = animateFloatAsState(targetValue = if (dimmed) 0.30f else 1f, label = "DynamicsBarAlpha")
     val isNegFocus = mode == DynamicsChartMode.NET && bucket.net.isNegative
 
     val selection = if (accessibility == null) {
@@ -643,7 +643,7 @@ private fun DynamicsBucketColumn(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(DynamicsPlotHeight)
-                    .alpha(alpha),
+                    .graphicsLayer { alpha = alphaState.value },
                 horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.Bottom,
             ) {
@@ -671,7 +671,7 @@ private fun DynamicsBucketColumn(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(DynamicsPlotHeight)
-                    .alpha(alpha),
+                    .graphicsLayer { alpha = alphaState.value },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(

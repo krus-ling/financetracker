@@ -1,23 +1,21 @@
 package com.example.financetracker.feature.analytics.presentation.categorydetail
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +51,8 @@ import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
+import com.example.financetracker.core.uikit.components.card.GroupedCardRow
+import com.example.financetracker.core.uikit.components.card.groupedCardRowPosition
 import com.example.financetracker.core.uikit.components.category.EditCategoryLimitSheet
 import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.scroll.BottomEdgeFade
@@ -268,9 +268,8 @@ fun CategoryAnalyticsScreenContent(
                     top = CompactTopBarHeight + 4.dp,
                     bottom = innerPadding.calculateBottomPadding() + 16.dp,
                 ),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                item(key = "hero") {
+                item(key = "hero", contentType = "hero") {
                     CategoryAnalyticsHeroCard(
                         iconRes = uiState.category?.iconRes,
                         periodTitle = periodTitle,
@@ -297,11 +296,12 @@ fun CategoryAnalyticsScreenContent(
                             activeSheet =
                                 if (limitItem != null) ActiveDetailSheet.BUDGET else ActiveDetailSheet.EDIT_LIMIT
                         },
+                        modifier = Modifier.padding(bottom = 14.dp),
                     )
                 }
 
                 uiState.chartWindow?.let { window ->
-                    item(key = "chart") {
+                    item(key = "chart", contentType = "chart") {
                         CategoryAdaptiveChartCard(
                             window = window,
                             focusedBucketKey = uiState.focusedBucketKey,
@@ -315,12 +315,13 @@ fun CategoryAnalyticsScreenContent(
                             onWindowTitleClick = { activeSheet = ActiveDetailSheet.CHART_WINDOW },
                             limitMinorUnits = limitProgress?.limit?.minorUnits,
                             limitText = chartLimitText,
+                            modifier = Modifier.padding(bottom = 14.dp),
                         )
                     }
                 }
 
                 uiState.insights?.let { insights ->
-                    item(key = "insights") {
+                    item(key = "insights", contentType = "insights") {
                         CategoryInsightsSection(
                             insights = insights,
                             scopeLabel = periodTitle,
@@ -338,40 +339,76 @@ fun CategoryAnalyticsScreenContent(
                             },
                             onBudgetClick = { activeSheet = ActiveDetailSheet.BUDGET },
                             onComparisonClick = { activeSheet = ActiveDetailSheet.COMPARISON },
+                            modifier = Modifier.padding(bottom = 14.dp),
                         )
                     }
                 }
 
-                item(key = "ops_header") {
-                    OperationsSectionHeader(transactionCount = uiState.transactionCount)
+                item(key = "ops_header", contentType = "ops_header") {
+                    OperationsSectionHeader(
+                        transactionCount = uiState.transactionCount,
+                        modifier = Modifier.padding(bottom = 14.dp),
+                    )
                 }
 
                 if (!uiState.isLoading && uiState.dayGroups.isEmpty()) {
-                    item(key = "ops_empty") {
+                    item(key = "ops_empty", contentType = "ops_empty") {
                         AppEmptyStateCard(
                             iconRes = AppIcons.Receipt,
                             title = stringResource(R.string.analytics_detail_operations_empty_title),
                             description = stringResource(R.string.analytics_detail_operations_empty_desc),
+                            modifier = Modifier.padding(bottom = 14.dp),
                         )
                     }
                 } else {
-                    items(
-                        items = uiState.dayGroups,
-                        key = { it.date.toEpochDay() },
-                    ) { group ->
-                        CategoryDayGroupSection(
-                            group = group,
-                            title = formatDayGroupTitle(
-                                group.date,
-                                today,
-                                todayLabel,
-                                yesterdayLabel
-                            ),
-                            category = uiState.category,
-                            accountsById = uiState.accountsById,
-                            isBalanceHidden = isBalanceHidden,
-                            onTransactionClick = onTransactionClick,
-                        )
+                    uiState.dayGroups.forEach { group ->
+                        val epochDay = group.date.toEpochDay()
+                        item(
+                            key = "day_header_$epochDay",
+                            contentType = "day_header",
+                        ) {
+                            DateHeader(
+                                title = formatDayGroupTitle(
+                                    group.date,
+                                    today,
+                                    todayLabel,
+                                    yesterdayLabel,
+                                ),
+                                dailyTotal = group.dailyTotal,
+                                horizontalPadding = 4.dp,
+                                isAmountHidden = isBalanceHidden,
+                                modifier = Modifier.padding(bottom = 6.dp),
+                            )
+                        }
+
+                        if (group.transactions.isNotEmpty()) {
+                            val lastIndex = group.transactions.lastIndex
+                            itemsIndexed(
+                                items = group.transactions,
+                                key = { _, tx -> tx.id },
+                                contentType = { _, _ -> "transaction_row" },
+                            ) { index, tx ->
+                                GroupedCardRow(
+                                    position = groupedCardRowPosition(index, lastIndex),
+                                ) {
+                                    TransactionListRow(
+                                        transaction = tx,
+                                        category = uiState.category,
+                                        account = tx.accountId?.let(uiState.accountsById::get),
+                                        trailingMode = TransactionTrailingMode.TIME,
+                                        onClick = { onTransactionClick(tx) },
+                                        isAmountHidden = isBalanceHidden,
+                                    )
+                                }
+                            }
+                        }
+
+                        item(
+                            key = "day_spacer_$epochDay",
+                            contentType = "day_spacer",
+                        ) {
+                            Spacer(modifier = Modifier.height(14.dp))
+                        }
                     }
                 }
             }
@@ -501,67 +538,6 @@ private fun OperationsSectionHeader(
                 color = colors.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             )
-        }
-    }
-}
-
-/**
- * Дневная секция операций: заголовок [DateHeader] и карточка со строками [TransactionListRow].
- *
- * @param group Модель группы операций за один день.
- * @param title Отформатированный заголовок дня.
- * @param category Текущая категория экрана.
- * @param accountsById Словарь счетов по `id` (включая удалённые).
- * @param isBalanceHidden Признак скрытия денежных сумм.
- * @param onTransactionClick Колбэк нажатия на строку операции.
- * @param modifier Внешний [Modifier] секции.
- */
-@Composable
-private fun CategoryDayGroupSection(
-    group: CategoryDayGroup,
-    title: String,
-    category: Category?,
-    accountsById: Map<String, Account>,
-    isBalanceHidden: Boolean,
-    onTransactionClick: (Transaction) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = MaterialTheme.colorScheme
-
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        DateHeader(
-            title = title,
-            dailyTotal = group.dailyTotal,
-            horizontalPadding = 4.dp,
-            isAmountHidden = isBalanceHidden,
-        )
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            color = colors.surface,
-            border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.5f)),
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                group.transactions.forEachIndexed { index, tx ->
-                    TransactionListRow(
-                        transaction = tx,
-                        category = category,
-                        account = tx.accountId?.let(accountsById::get),
-                        trailingMode = TransactionTrailingMode.TIME,
-                        onClick = { onTransactionClick(tx) },
-                        isAmountHidden = isBalanceHidden,
-                    )
-                    if (index < group.transactions.lastIndex) {
-                        HorizontalDivider(
-                            color = colors.outlineVariant.copy(alpha = 0.35f),
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                        )
-                    }
-                }
-            }
         }
     }
 }

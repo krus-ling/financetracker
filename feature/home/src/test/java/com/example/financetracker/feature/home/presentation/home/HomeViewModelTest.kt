@@ -158,14 +158,14 @@ class HomeViewModelTest {
     }
 
     /**
-     * Проверяет сохранене фраз быстрого ввода в историю и их присутствие в [HomeUiState.recentFastInputPhrases].
+     * Проверяет сохранение фраз быстрого ввода в отдельный поток [HomeViewModel.recentFastInputPhrases].
      */
     @Test
-    fun learnFromFastInput_savesPhraseToHistoryAndExposesInUiState() =
+    fun learnFromFastInput_savesPhraseToHistoryAndExposesInSeparateFlow() =
         runTest(mainDispatcherRule.testDispatcher) {
             val viewModel = createViewModel()
 
-            viewModel.uiState.test {
+            viewModel.recentFastInputPhrases.test {
                 awaitItem()
                 advanceUntilIdle()
 
@@ -176,8 +176,7 @@ class HomeViewModelTest {
                 )
                 advanceUntilIdle()
 
-                val state = expectMostRecentItem()
-                assertEquals(listOf("такси 500"), state.recentFastInputPhrases)
+                assertEquals(listOf("такси 500"), expectMostRecentItem())
                 assertEquals(listOf("такси 500"), fastInputHistoryRepository.addedPhrases)
 
                 cancelAndIgnoreRemainingEvents()
@@ -188,23 +187,22 @@ class HomeViewModelTest {
      * Проверяет очистку истории фраз быстрого ввода методом [HomeViewModel.clearFastInputHistory].
      */
     @Test
-    fun clearFastInputHistory_clearsPhrasesAndUpdatesUiState() =
+    fun clearFastInputHistory_clearsPhrasesAndUpdatesSeparateFlow() =
         runTest(mainDispatcherRule.testDispatcher) {
             val viewModel = createViewModel()
 
-            viewModel.uiState.test {
+            viewModel.recentFastInputPhrases.test {
                 awaitItem()
                 advanceUntilIdle()
 
                 viewModel.learnFromFastInput("кофе 200", "1", "1")
                 advanceUntilIdle()
-                assertEquals(listOf("кофе 200"), expectMostRecentItem().recentFastInputPhrases)
+                assertEquals(listOf("кофе 200"), expectMostRecentItem())
 
                 viewModel.clearFastInputHistory()
                 advanceUntilIdle()
 
-                val clearedState = expectMostRecentItem()
-                assertTrue(clearedState.recentFastInputPhrases.isEmpty())
+                assertTrue(expectMostRecentItem().isEmpty())
                 assertTrue(fastInputHistoryRepository.wasCleared)
 
                 cancelAndIgnoreRemainingEvents()
@@ -212,11 +210,13 @@ class HomeViewModelTest {
         }
 
     /**
-     * Проверяет постраничную пагинацию истории: увеличение лимита с 30 до 60 и остановку при исчерпании списка.
+     * Проверяет keyset-пагинацию истории: первая страница 30 строк, дозагрузка строго по курсору
+     * без повторного чтения 60 записей и остановка при исчерпании списка.
      */
     @Test
-    fun loadMoreTransactions_increasesLimitFrom30To60AndStopsWhenNoMore() =
+    fun loadMoreTransactions_usesKeysetCursorAndStopsWhenNoMore() =
         runTest(mainDispatcherRule.testDispatcher) {
+            val baseTime = System.currentTimeMillis()
             val transactionsList = (1..35).map { index ->
                 Transaction(
                     id = "$index",
@@ -224,7 +224,7 @@ class HomeViewModelTest {
                     categoryId = "1",
                     accountId = "1",
                     type = TransactionType.EXPENSE,
-                    dateTime = System.currentTimeMillis() - index * 1000L
+                    dateTime = baseTime - index * 1000L
                 )
             }
             transactionRepository.setTransactions(transactionsList)
@@ -239,6 +239,7 @@ class HomeViewModelTest {
                 assertEquals(30, state1.recentTransaction.size)
                 assertTrue(state1.hasMoreTransactions)
                 assertEquals(listOf(30), transactionRepository.requestedLimits)
+                assertTrue(transactionRepository.requestedCursors.isEmpty())
 
                 viewModel.loadMoreTransactions()
                 advanceUntilIdle()
@@ -246,12 +247,99 @@ class HomeViewModelTest {
                 val state2 = expectMostRecentItem()
                 assertEquals(35, state2.recentTransaction.size)
                 assertFalse(state2.hasMoreTransactions)
-                assertEquals(listOf(30, 60), transactionRepository.requestedLimits)
+                assertEquals(listOf(30), transactionRepository.requestedLimits)
+                assertEquals(listOf((baseTime - 30 * 1000L) to "30"), transactionRepository.requestedCursors)
 
                 viewModel.loadMoreTransactions()
                 advanceUntilIdle()
 
-                assertEquals(listOf(30, 60), transactionRepository.requestedLimits)
+                assertEquals(1, transactionRepository.requestedCursors.size)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    /** Проверяет постраничный вывод отфильтрованных результатов (`60` -> `75`) при сохранении полной сводки. */
+    @Test
+    fun historyFilter_paginatesFilteredResultsWhileKeepingFullSummary() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val now = System.currentTimeMillis()
+            val items = (1..75).map { idx ->
+                Transaction(
+                    id = "$idx",
+                    amount = Money.ofMajor(10),
+                    categoryId = "1",
+                    accountId = "1",
+                    type = TransactionType.EXPENSE,
+                    dateTime = now - idx * 1000L,
+                    note = "Кофе #$idx",
+                )
+            }
+            transactionRepository.setTransactions(items)
+            val viewModel = createViewModel()
+
+            viewModel.uiState.test {
+                awaitItem()
+                advanceUntilIdle()
+
+                viewModel.updateHistorySearchQuery("кофе")
+                advanceUntilIdle()
+
+                val firstPage = expectMostRecentItem()
+                assertEquals(75, firstPage.filteredSummary.totalCount)
+                assertEquals(Money.ofMajor(750), firstPage.filteredSummary.totalExpense)
+                assertEquals(60, firstPage.recentTransaction.size)
+                assertTrue(firstPage.hasMoreTransactions)
+
+                viewModel.loadMoreTransactions()
+                advanceUntilIdle()
+
+                val secondPage = expectMostRecentItem()
+                assertEquals(75, secondPage.recentTransaction.size)
+                assertFalse(secondPage.hasMoreTransactions)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    /** Проверяет debounce текстового поиска: серия быстрых вводов (< 200 мс) не запускает промежуточные выборки. */
+    @Test
+    fun searchQuery_debouncesRapidTyping() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            transactionRepository.setTransactions(
+                listOf(
+                    Transaction(
+                        id = "1",
+                        amount = Money.ofMajor(250),
+                        categoryId = "1",
+                        accountId = "1",
+                        type = TransactionType.EXPENSE,
+                        dateTime = System.currentTimeMillis(),
+                        note = "кофе",
+                    )
+                )
+            )
+            val viewModel = createViewModel()
+
+            viewModel.uiState.test {
+                awaitItem()
+                advanceUntilIdle()
+                assertTrue(transactionRepository.requestedHistoryRanges.isEmpty())
+
+                viewModel.updateHistorySearchQuery("к")
+                testScheduler.advanceTimeBy(80L)
+                viewModel.updateHistorySearchQuery("ко")
+                testScheduler.advanceTimeBy(80L)
+                viewModel.updateHistorySearchQuery("коф")
+                testScheduler.advanceTimeBy(80L)
+                viewModel.updateHistorySearchQuery("кофе")
+                testScheduler.advanceTimeBy(100L)
+                assertTrue(transactionRepository.requestedHistoryRanges.isEmpty())
+
+                testScheduler.advanceTimeBy(150L)
+                testScheduler.runCurrent()
+                assertEquals(1, transactionRepository.requestedHistoryRanges.size)
+                assertEquals("кофе", expectMostRecentItem().historyFilter.query)
 
                 cancelAndIgnoreRemainingEvents()
             }
@@ -716,10 +804,8 @@ class HomeViewModelTest {
         runTest(mainDispatcherRule.testDispatcher) {
             val viewModel = createViewModel()
 
-            viewModel.uiState.test {
-                awaitItem()
-                advanceUntilIdle()
-                assertTrue(expectMostRecentItem().recentFastInputPhrases.isEmpty())
+            viewModel.recentFastInputPhrases.test {
+                assertTrue(awaitItem().isEmpty())
 
                 viewModel.learnFromFastInput("кофе 300", categoryId = null, accountId = null)
                 viewModel.learnFromFastInput("такси 500", categoryId = null, accountId = null)
@@ -728,13 +814,13 @@ class HomeViewModelTest {
 
                 assertEquals(
                     listOf("Кофе 300", "такси 500"),
-                    expectMostRecentItem().recentFastInputPhrases
+                    expectMostRecentItem()
                 )
 
                 viewModel.clearFastInputHistory()
                 advanceUntilIdle()
 
-                assertTrue(expectMostRecentItem().recentFastInputPhrases.isEmpty())
+                assertTrue(expectMostRecentItem().isEmpty())
 
                 cancelAndIgnoreRemainingEvents()
             }

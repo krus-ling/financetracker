@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.MonthlySummary
+import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionDayGroup
 import com.example.financetracker.core.model.repository.AccountRepository
 import com.example.financetracker.core.model.repository.CategoryRepository
@@ -12,6 +13,8 @@ import com.example.financetracker.core.model.repository.TransactionRepository
 import com.example.financetracker.core.uikit.error.UiError
 import com.example.financetracker.feature.home.util.DateTimeUtils
 import com.example.financetracker.feature.home.util.groupTransactionByDay
+import com.example.financetracker.feature.home.util.mergeTransactionDayGroups
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
@@ -22,15 +25,16 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private data class PagingData(
+    val transactions: List<Transaction> = emptyList(),
     val groupedDays: List<TransactionDayGroup> = emptyList(),
     val hasMore: Boolean = true,
     val isLoadingMore: Boolean = false,
@@ -44,8 +48,7 @@ class AccountDetailViewModel(
     private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
 
-    private val _transactionLimit = MutableStateFlow(PAGE_SIZE)
-    private val _isLoadingMore = MutableStateFlow(false)
+    private val _pagedState = MutableStateFlow(PagingData())
 
     /** Состояние ошибок одиночных асинхронных операций */
     private val _errorState = MutableStateFlow<UiError?>(null)
@@ -68,31 +71,33 @@ class AccountDetailViewModel(
         }
     ) { active, deleted -> active + deleted }
 
-    // Пагинация + фоновая группировка по дням
+    // Keyset-пагинация + фоновая группировка по дням
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val transactionPagingFlow = combine(
-        _transactionLimit.flatMapLatest { limit ->
-            transactionRepository.observeTransactionsByAccountId(accountId, limit)
-                .catch {
-                    _errorState.update { UiError.UnknownError }
-                    emit(emptyList())
-                }
-                .onEach { _isLoadingMore.value = false }
-                .map { list ->
-                    val hasMore = list.size >= limit
+    private val transactionPagingFlow: Flow<PagingData> = run {
+        val dbRefresh = transactionRepository.observeTransactionsChanges()
+            .catch {
+                _errorState.update { UiError.UnknownError }
+            }
+            .flatMapLatest {
+                flow {
+                    val current = _pagedState.value
+                    val windowSize = maxOf(PAGE_SIZE, current.transactions.size)
+                    val list = transactionRepository.getAccountTransactionsPage(accountId, windowSize)
                     val grouped = withContext(defaultDispatcher) {
-                        groupTransactionByDay(list)
+                        groupTransactionByDay(list, presorted = true)
                     }
-                    grouped to hasMore
+                    val refreshed = PagingData(
+                        transactions = list,
+                        groupedDays = grouped,
+                        hasMore = list.size >= windowSize,
+                        isLoadingMore = false,
+                    )
+                    _pagedState.value = refreshed
+                    emit(refreshed)
                 }
-        },
-        _isLoadingMore
-    ) { (grouped, hasMore), isLoadingMore ->
-        PagingData(
-            groupedDays = grouped,
-            hasMore = hasMore,
-            isLoadingMore = isLoadingMore
-        )
+            }
+        combine(_pagedState, dbRefresh) { state, _ -> state }
+            .distinctUntilChanged()
     }
 
     // Сводка за месяц
@@ -133,14 +138,47 @@ class AccountDetailViewModel(
     )
 
     /**
-     * Запрашивает дозагрузку следующей порции истории транзакций.
+     * Запрашивает дозагрузку следующей порции истории транзакций по keyset-курсору `(dateTime, id)`.
      */
     fun loadMoreTransactions() {
         val state = uiState.value
         if (state.isLoading || state.isLoadingMore || !state.hasMoreTransactions) return
 
-        _isLoadingMore.value = true
-        _transactionLimit.update { currentLimit -> currentLimit + PAGE_SIZE }
+        val current = _pagedState.value
+        if (current.isLoadingMore || !current.hasMore) return
+        val cursor = current.transactions.lastOrNull() ?: return
+
+        _pagedState.update { it.copy(isLoadingMore = true) }
+        viewModelScope.launch(errorHandler) {
+            try {
+                val nextPage = transactionRepository.getAccountTransactionsBefore(
+                    accountId = accountId,
+                    beforeDateTime = cursor.dateTime,
+                    beforeId = cursor.id,
+                    limit = PAGE_SIZE,
+                )
+                val appendedGroups = withContext(defaultDispatcher) {
+                    groupTransactionByDay(nextPage, presorted = true)
+                }
+                _pagedState.update { prev ->
+                    if (prev.transactions.lastOrNull()?.id != cursor.id) {
+                        prev.copy(isLoadingMore = false)
+                    } else {
+                        PagingData(
+                            transactions = prev.transactions + nextPage,
+                            groupedDays = mergeTransactionDayGroups(prev.groupedDays, appendedGroups),
+                            hasMore = nextPage.size >= PAGE_SIZE,
+                            isLoadingMore = false,
+                        )
+                    }
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                _pagedState.update { it.copy(isLoadingMore = false) }
+                throw t
+            }
+        }
     }
 
     /**

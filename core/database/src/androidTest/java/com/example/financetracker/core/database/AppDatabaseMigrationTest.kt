@@ -169,6 +169,13 @@ class AppDatabaseMigrationTest {
             cursor.moveToFirst()
             assertEquals(1, cursor.getInt(0))
         }
+
+        val indexCursor = db.openHelper.writableDatabase.query(
+            "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'index_transactions_isDeleted_dateTime'",
+        )
+        indexCursor.use { cursor ->
+            assertEquals(1, cursor.count)
+        }
     }
 
     private companion object {
