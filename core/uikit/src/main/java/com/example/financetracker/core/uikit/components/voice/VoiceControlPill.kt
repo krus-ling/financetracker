@@ -6,12 +6,12 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -24,9 +24,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -159,58 +161,69 @@ private fun VoiceWaveformCanvas(
         label = "voiceWavePhase",
     )
 
-    Canvas(modifier = modifier.height(34.dp)) {
-        if (size.width <= 0f || size.height < 8.dp.toPx()) return@Canvas
+    Spacer(
+        modifier = modifier
+            .height(34.dp)
+            .drawWithCache {
+                if (size.width <= 0f || size.height < 8.dp.toPx()) {
+                    return@drawWithCache onDrawBehind {}
+                }
 
-        val barCount = 11
-        val barWidth = minOf(3.5.dp.toPx(), size.width / (2 * barCount - 1))
-        val gap = ((size.width - barCount * barWidth) / (barCount + 1))
-            .coerceIn(0f, 8.dp.toPx())
-
-        val totalWidth = barCount * barWidth + (barCount - 1) * gap
-        val startX = (size.width - totalWidth) / 2f
-        val midY = size.height / 2f
-
-        val rms = rmsProvider().coerceIn(0f, 1f)
-        val phase = phaseState.value
-        val halfIndex = (barCount - 1) / 2f
-
-        val speechWeight = ((rms - 0.1f) / 0.25f).coerceIn(0f, 1f)
-
-        for (i in 0 until barCount) {
-            val dist = abs(i - halfIndex) / halfIndex
-            val envelope = (1f - dist * 0.78f).pow(1.35f)
-
-            val idleWave = 0.5f + 0.5f * sin(phase - i * 0.6f)
-            val speechWave = 0.5f + 0.5f * sin(phase * 3f - i * 0.72f)
-
-            val idleAmplitude = 0.08f + 0.14f * idleWave
-            val speechAmplitude = (0.20f + 0.80f * speechWave) * rms
-
-            val amplitude = (idleAmplitude + (speechAmplitude - idleAmplitude) * speechWeight) * envelope
-
-            val barHeight = (4.dp.toPx() + amplitude * (size.height - 6.dp.toPx()))
-                .coerceIn(4.dp.toPx(), size.height - 4.dp.toPx())
-
-            val x = startX + i * (barWidth + gap)
-            val y = midY - barHeight / 2f
-
-            val idleAlpha = 0.38f + 0.25f * envelope
-            val speechAlpha = 0.55f + 0.45f * envelope
-
-            drawRoundRect(
-                brush = Brush.verticalGradient(
+                val barBrush = Brush.verticalGradient(
                     colors = listOf(accent, brand),
-                    startY = y,
-                    endY = y + barHeight,
-                ),
-                topLeft = Offset(x, y),
-                size = Size(barWidth, barHeight),
-                cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f),
-                alpha = idleAlpha * (1f - speechWeight) + speechAlpha * speechWeight,
-            )
-        }
-    }
+                    startY = 0f,
+                    endY = size.height,
+                )
+                val barCount = 11
+                val barWidth = minOf(3.5.dp.toPx(), size.width / (2 * barCount - 1))
+                val gap = ((size.width - barCount * barWidth) / (barCount + 1))
+                    .coerceIn(0f, 8.dp.toPx())
+                val totalWidth = barCount * barWidth + (barCount - 1) * gap
+                val startX = (size.width - totalWidth) / 2f
+                val midY = size.height / 2f
+                val halfIndex = (barCount - 1) / 2f
+                val minBarHeight = 4.dp.toPx()
+                val maxBarHeight = size.height - minBarHeight
+                val maxAmplitudeHeight = size.height - 6.dp.toPx()
+                val cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
+
+                onDrawBehind {
+                    val rms = rmsProvider().coerceIn(0f, 1f)
+                    val phase = phaseState.value
+                    val speechWeight = ((rms - 0.1f) / 0.25f).coerceIn(0f, 1f)
+
+                    for (i in 0 until barCount) {
+                        val dist = abs(i - halfIndex) / halfIndex
+                        val envelope = (1f - dist * 0.78f).pow(1.35f)
+
+                        val idleWave = 0.5f + 0.5f * sin(phase - i * 0.6f)
+                        val speechWave = 0.5f + 0.5f * sin(phase * 3f - i * 0.72f)
+
+                        val idleAmplitude = 0.08f + 0.14f * idleWave
+                        val speechAmplitude = (0.20f + 0.80f * speechWave) * rms
+
+                        val amplitude = (idleAmplitude + (speechAmplitude - idleAmplitude) * speechWeight) * envelope
+
+                        val barHeight = (minBarHeight + amplitude * maxAmplitudeHeight)
+                            .coerceIn(minBarHeight, maxBarHeight)
+
+                        val x = startX + i * (barWidth + gap)
+                        val y = midY - barHeight / 2f
+
+                        val idleAlpha = 0.38f + 0.25f * envelope
+                        val speechAlpha = 0.55f + 0.45f * envelope
+
+                        drawRoundRect(
+                            brush = barBrush,
+                            topLeft = Offset(x, y),
+                            size = Size(barWidth, barHeight),
+                            cornerRadius = cornerRadius,
+                            alpha = idleAlpha * (1f - speechWeight) + speechAlpha * speechWeight,
+                        )
+                    }
+                }
+            },
+    )
 }
 
 /**
@@ -224,6 +237,9 @@ private fun VoiceMicrophoneButton(
     modifier: Modifier = Modifier,
 ) {
     val appColors = MaterialTheme.appColors
+    val buttonBrush = remember(appColors.primaryAccent, appColors.brand) {
+        Brush.linearGradient(listOf(appColors.primaryAccent, appColors.brand))
+    }
 
     IconButton(
         onClick = onStop,
@@ -248,9 +264,7 @@ private fun VoiceMicrophoneButton(
             }
             .padding(1.dp)
             .background(
-                brush = Brush.linearGradient(
-                    listOf(appColors.primaryAccent, appColors.brand)
-                ),
+                brush = buttonBrush,
                 shape = CircleShape,
             ),
     ) {

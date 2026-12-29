@@ -85,6 +85,7 @@ fun MainScaffold(
     appSettingsRepository: AppSettingsRepository = koinInject(),
 ) {
     val homeUiState by homeViewModel.uiState.collectAsStateWithLifecycle()
+    val recentFastInputPhrases by homeViewModel.recentFastInputPhrases.collectAsStateWithLifecycle()
     val settingsFlow = remember(appSettingsRepository) { appSettingsRepository.observeSettings() }
     val settings by settingsFlow.collectAsStateWithLifecycle(initialValue = AppSettings())
 
@@ -165,7 +166,7 @@ fun MainScaffold(
                 onOpenCategoryDetail = onOpenCategoryDetail
             )
         },
-        recentFastInputPhrases = homeUiState.recentFastInputPhrases,
+        recentFastInputPhrases = recentFastInputPhrases,
         onClearFastInputHistory = { homeViewModel.clearFastInputHistory() },
         historyFilterActions = remember(homeViewModel) {
             HomeHistoryFilterActions(

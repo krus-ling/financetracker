@@ -27,7 +27,7 @@ import com.example.financetracker.core.database.entity.TransactionEntity
         CategoryKeywordEntity::class,
         AccountAliasEntity::class,
     ],
-    version = 15,
+    version = 16,
     exportSchema = true
 )
 @TypeConverters(DatabaseConverters::class)
@@ -242,6 +242,14 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_15_16 = object : Migration(15, 16) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_transactions_isDeleted_dateTime` ON `transactions` (`isDeleted`, `dateTime`)"
+                )
+            }
+        }
+
         internal val ALL_MIGRATIONS = arrayOf(
             MIGRATION_7_8,
             MIGRATION_8_9,
@@ -251,6 +259,7 @@ abstract class AppDatabase : RoomDatabase() {
             MIGRATION_12_13,
             MIGRATION_13_14,
             MIGRATION_14_15,
+            MIGRATION_15_16,
         )
 
         fun buildDatabase(context: Context): AppDatabase {

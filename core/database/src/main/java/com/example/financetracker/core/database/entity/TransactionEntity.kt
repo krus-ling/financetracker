@@ -32,7 +32,8 @@ import com.example.financetracker.core.model.TransactionType
     indices = [
         Index("accountId"),
         Index("categoryId"),
-        Index("targetAccountId")
+        Index("targetAccountId"),
+        Index(value = ["isDeleted", "dateTime"])
     ]
 )
 data class TransactionEntity (

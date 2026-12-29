@@ -26,8 +26,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -218,7 +218,7 @@ private fun QuickAddTransactionContent(
         mutableStateOf(initialLaunchMode.takeIf { restoredDraft == null && it != QuickAddDefaultMode.MANUAL })
     }
 
-    val chipAlpha by animateFloatAsState(
+    val chipAlphaState = animateFloatAsState(
         targetValue = if (state.isFastInputExpanded) 0f else 1f,
         label = "fastInputChipAlpha"
     )
@@ -240,7 +240,7 @@ private fun QuickAddTransactionContent(
                 },
                 enabled = !state.isFastInputExpanded,
                 modifier = Modifier
-                    .alpha(chipAlpha)
+                    .graphicsLayer { alpha = chipAlphaState.value }
                     .then(
                         if (state.isFastInputExpanded) {
                             Modifier.clearAndSetSemantics {}

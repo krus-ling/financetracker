@@ -1,6 +1,5 @@
 package com.example.financetracker.feature.home.presentation.home
 
-import androidx.compose.runtime.Immutable
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.Money
@@ -10,7 +9,12 @@ import com.example.financetracker.core.uikit.error.UiError
 import com.example.financetracker.feature.home.domain.history.FilteredHistorySummary
 import com.example.financetracker.feature.home.domain.history.TransactionHistoryFilter
 
-@Immutable
+/**
+ * Реактивное состояние главного экрана.
+ *
+ * Аннотация `@Immutable` намеренно снята: под Strong Skipping Mode стандартные `List`
+ * сравниваются по ссылке за `O(1)` вместо глубокого `O(N)` `.equals()`.
+ */
 data class HomeUiState(
     val isLoading: Boolean = true,
     val accounts: List<Account> = emptyList(),
@@ -27,10 +31,7 @@ data class HomeUiState(
     val isLoadingMore: Boolean = false,
     // Есть ли еще что подгружать
     val hasMoreTransactions: Boolean = true,
-    val learnedCategoryKeywords: Map<String, String> = emptyMap(),
-    val learnedAccountAliases: Map<String, String> = emptyMap(),
     val isBalanceHidden: Boolean = false,
-    val recentFastInputPhrases: List<String> = emptyList(),
     val historyFilter: TransactionHistoryFilter = TransactionHistoryFilter(),
     val filteredSummary: FilteredHistorySummary = FilteredHistorySummary(),
     val flatFilteredTransactions: List<Transaction> = emptyList(),

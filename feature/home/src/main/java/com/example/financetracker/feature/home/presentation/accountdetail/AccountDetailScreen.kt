@@ -263,7 +263,7 @@ fun AccountDetailScreenContent(
                 )
             ) {
                 // Карточка баланса и месячной сводки
-                item(key = "balance_card") {
+                item(key = "balance_card", contentType = "balance_card") {
                     AccountBalanceSection(
                         account = account,
                         monthName = uiState.currentMonthName,
@@ -278,7 +278,7 @@ fun AccountDetailScreenContent(
 
                 // Кнопки быстрых действий или баннер архивного счёта
                 if (!account.isDeleted) {
-                    item(key = "quick_actions") {
+                    item(key = "quick_actions", contentType = "quick_actions") {
                         AccountQuickActionsRow(
                             onActionClick = onActionClick,
                             modifier = Modifier
@@ -287,7 +287,7 @@ fun AccountDetailScreenContent(
                         )
                     }
                 } else {
-                    item(key = "deleted_banner") {
+                    item(key = "deleted_banner", contentType = "deleted_banner") {
                         DeletedAccountBanner(
                             modifier = Modifier
                                 .padding(horizontal = AccountDetailHorizontalPadding)
@@ -297,7 +297,7 @@ fun AccountDetailScreenContent(
                 }
 
                 // Заголовок ленты операций
-                item(key = "transactions_header") {
+                item(key = "transactions_header", contentType = "transactions_header") {
                     Text(
                         text = "Операции",
                         style = MaterialTheme.typography.titleLarge,
@@ -311,13 +311,13 @@ fun AccountDetailScreenContent(
                 // Первичная загрузка, пустое состояние или список операций по дням
                 when {
                     uiState.isLoading -> {
-                        item(key = "initial_loader") {
+                        item(key = "initial_loader", contentType = "loader") {
                             AccountPaginationLoader()
                         }
                     }
 
                     uiState.groupedDays.isEmpty() -> {
-                        item(key = "empty_transactions") {
+                        item(key = "empty_transactions", contentType = "empty_state") {
                             AccountTransactionsEmptyState()
                         }
                     }
@@ -341,7 +341,7 @@ fun AccountDetailScreenContent(
 
                 // Индикатор дозагрузки следующей страницы внизу списка
                 if (uiState.isLoadingMore) {
-                    item(key = "pagination_loader") {
+                    item(key = "pagination_loader", contentType = "loader") {
                         AccountPaginationLoader()
                     }
                 }

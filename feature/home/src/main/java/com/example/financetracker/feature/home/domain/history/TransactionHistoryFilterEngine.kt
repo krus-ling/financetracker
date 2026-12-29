@@ -97,6 +97,7 @@ object TransactionHistoryFilterEngine {
                 sorted,
                 zoneId = zoneId,
                 ascending = filter.sortOrder == HistorySortOrder.OLDEST,
+                presorted = true,
             )
         } else {
             emptyList()

@@ -66,10 +66,11 @@ class AppDatabaseSchemaTest {
             "\"tableName\": \"transactions\"",
             "\"tableName\": \"category_keywords\"",
             "\"tableName\": \"account_aliases\"",
-        ).forEach { expectedTable ->
+            "\"name\": \"index_transactions_isDeleted_dateTime\"",
+        ).forEach { expectedEntry ->
             assertTrue(
-                "В схеме ${latestFile.name} не найдена таблица $expectedTable",
-                schemaContent.contains(expectedTable),
+                "В схеме ${latestFile.name} не найдена запись $expectedEntry",
+                schemaContent.contains(expectedEntry),
             )
         }
     }
