@@ -361,6 +361,8 @@ fun HomeScreenContent(
                     // Шапка профиля
                     item {
                         HomeHeader(
+                            userName = uiState.userName,
+                            userAvatarPath = uiState.userAvatarPath,
                             onProfileClick = onProfileClick,
                             modifier = Modifier
                                 .fillMaxWidth()

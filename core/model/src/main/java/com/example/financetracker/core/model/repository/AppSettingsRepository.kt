@@ -15,4 +15,7 @@ interface AppSettingsRepository {
 
     /** Включает или отключает голосовой ввод при удержании «+». */
     suspend fun setQuickAddLongPressVoice(enabled: Boolean)
+
+    /** Атомарно обновляет локальное имя пользователя и путь к файлу аватара. */
+    suspend fun updateUserProfile(name: String, avatarPath: String?)
 }

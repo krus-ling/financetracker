@@ -32,4 +32,13 @@ class FakeAppSettingsRepository : AppSettingsRepository {
     override suspend fun setQuickAddLongPressVoice(enabled: Boolean) {
         settings.update { it.copy(quickAddLongPressVoice = enabled) }
     }
+
+    override suspend fun updateUserProfile(name: String, avatarPath: String?) {
+        settings.update {
+            it.copy(
+                userName = name.trim().take(AppSettings.MAX_USER_NAME_LENGTH),
+                userAvatarPath = avatarPath?.takeIf { path -> path.isNotBlank() },
+            )
+        }
+    }
 }

@@ -39,6 +39,8 @@ class AppSettingsRepositoryImpl(
                     hideBalanceOnLaunch = prefs[KEY_HIDE_BALANCE_ON_LAUNCH] ?: false,
                     quickAddDefaultMode = quickAddMode,
                     quickAddLongPressVoice = prefs[KEY_QUICK_ADD_LONG_PRESS_VOICE] ?: true,
+                    userName = prefs[KEY_USER_NAME].orEmpty(),
+                    userAvatarPath = prefs[KEY_USER_AVATAR_PATH]?.takeIf { it.isNotBlank() },
                 )
             }
 
@@ -66,10 +68,30 @@ class AppSettingsRepositoryImpl(
         }
     }
 
+    override suspend fun updateUserProfile(name: String, avatarPath: String?) {
+        context.appPreferencesDataStore.edit { prefs ->
+            val normalizedName = name.trim().take(AppSettings.MAX_USER_NAME_LENGTH)
+
+            if (normalizedName.isEmpty()) {
+                prefs.remove(KEY_USER_NAME)
+            } else {
+                prefs[KEY_USER_NAME] = normalizedName
+            }
+
+            if (avatarPath.isNullOrBlank()) {
+                prefs.remove(KEY_USER_AVATAR_PATH)
+            } else {
+                prefs[KEY_USER_AVATAR_PATH] = avatarPath
+            }
+        }
+    }
+
     private companion object {
         val KEY_THEME_MODE = stringPreferencesKey("app_theme_mode")
         val KEY_HIDE_BALANCE_ON_LAUNCH = booleanPreferencesKey("hide_balance_on_launch")
         val KEY_QUICK_ADD_DEFAULT_MODE = stringPreferencesKey("quick_add_default_mode")
         val KEY_QUICK_ADD_LONG_PRESS_VOICE = booleanPreferencesKey("quick_add_long_press_voice")
+        val KEY_USER_NAME = stringPreferencesKey("user_name")
+        val KEY_USER_AVATAR_PATH = stringPreferencesKey("user_avatar_path")
     }
 }

@@ -416,6 +416,7 @@ internal fun AppFormSheetFooter(
  * @param bottomKeyboardContent Слот под кнопками формы. В превью переданная
  *   функция снятия фокуса оставляет состояние формы без изменений.
  * @param overlayContent Оверлей поверх содержимого шторки (например, окно голосового ввода).
+ * @param showHeader Показывает заголовок и ручку перетаскивания.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -430,6 +431,7 @@ internal fun AppFormSheetPreview(
     isPrimaryEnabled: Boolean,
     bottomKeyboardContent: (@Composable (clearFocus: () -> Unit) -> Unit)? = null,
     overlayContent: (@Composable BoxScope.() -> Unit)? = null,
+    showHeader: Boolean = true,
     content: @Composable ColumnScope.(clearFocus: () -> Unit) -> Unit
 ) {
     Surface(
@@ -443,18 +445,21 @@ internal fun AppFormSheetPreview(
                     .fillMaxWidth()
                     .padding(bottom = 8.dp)
             ) {
-                AppFormSheetDragHandle()
+                if (showHeader) {
+                    AppFormSheetDragHandle()
 
-                AppFormSheetHeader(
-                    title = title,
-                    titleLeadingContent = titleLeadingContent,
-                    titleTrailingContent = titleTrailingContent
-                )
+                    AppFormSheetHeader(
+                        title = title,
+                        titleLeadingContent = titleLeadingContent,
+                        titleTrailingContent = titleTrailingContent,
+                    )
+                }
 
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
+                        .padding(horizontal = 20.dp)
+                        .padding(top = if (showHeader) 0.dp else 20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     content {}

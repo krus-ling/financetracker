@@ -3,7 +3,6 @@ package com.example.financetracker.feature.profile.presentation.profile.componen
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -28,19 +27,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.financetracker.core.uikit.components.icon.AppCircleIcon
+import com.example.financetracker.core.uikit.components.avatar.UserAvatar
 import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.feature.profile.R
 
 /**
- * Показывает гостевой профиль и сводку по данным на устройстве.
+ * Показывает локальный профиль и сводку по данным на устройстве.
  *
  * @param accountsCount Количество активных счетов.
  * @param categoriesCount Общее количество категорий расходов и доходов.
  * @param transactionsCount Количество операций вне корзины.
  * @param modifier Модификатор карточки.
+ * @param userName Имя пользователя. Если оно пустое, карточка показывает «Гость».
+ * @param userAvatarPath Путь к локальному файлу аватара.
+ * @param onClick Открывает редактирование профиля.
  */
 @Composable
 internal fun ProfileHeroCard(
@@ -48,34 +50,34 @@ internal fun ProfileHeroCard(
     categoriesCount: Int,
     transactionsCount: Int,
     modifier: Modifier = Modifier,
+    userName: String = "",
+    userAvatarPath: String? = null,
+    onClick: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
-    val appColors = MaterialTheme.appColors
 
     Surface(
         modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
         shape = RoundedCornerShape(22.dp),
         border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.5f)),
         color = colors.surface,
+        onClick = onClick,
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AppCircleIcon(
-                iconRes = AppIcons.Profile,
-                backgroundColor = appColors.primaryTint,
-                iconTint = appColors.primaryAccent,
-                modifier = Modifier.border(1.dp, colors.primaryContainer, CircleShape),
+            UserAvatar(
+                avatarModel = userAvatarPath,
+                userName = userName,
                 size = 54.dp,
-                iconScale = 26f / 54f,
             )
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                ProfileGuestHeader()
+                ProfileHeroHeader(userName = userName)
                 Text(
                     text = stringResource(
                         R.string.profile_summary,
@@ -87,13 +89,19 @@ internal fun ProfileHeroCard(
                     color = colors.onSurfaceVariant,
                 )
             }
+            Icon(
+                painter = painterResource(AppIcons.ChevronRight),
+                contentDescription = null,
+                tint = colors.onSurfaceVariant.copy(alpha = 0.6f),
+                modifier = Modifier.size(18.dp),
+            )
         }
     }
 }
 
 /** Переносит плашку локального профиля под имя, когда им не хватает места в одной строке. */
 @Composable
-private fun ProfileGuestHeader() {
+private fun ProfileHeroHeader(userName: String) {
     val appColors = MaterialTheme.appColors
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -101,7 +109,7 @@ private fun ProfileGuestHeader() {
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = stringResource(R.string.profile_guest),
+            text = userName.ifBlank { stringResource(R.string.profile_guest) },
             style = MaterialTheme.typography.titleMedium,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
@@ -138,12 +146,27 @@ private fun ProfileGuestHeader() {
 private fun ProfileHeroCardPreview() {
     FinancetrackerTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
-            ProfileHeroCard(
-                accountsCount = 4,
-                categoriesCount = 24,
-                transactionsCount = 767,
+            Column(
                 modifier = Modifier.padding(16.dp),
-            )
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                ProfileHeroCard(
+                    accountsCount = 4,
+                    categoriesCount = 24,
+                    transactionsCount = 767,
+                    userName = "",
+                    userAvatarPath = null,
+                    onClick = {},
+                )
+                ProfileHeroCard(
+                    accountsCount = 4,
+                    categoriesCount = 24,
+                    transactionsCount = 767,
+                    userName = "Егор",
+                    userAvatarPath = null,
+                    onClick = {},
+                )
+            }
         }
     }
 }

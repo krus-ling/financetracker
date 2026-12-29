@@ -817,4 +817,36 @@ class HomeViewModelTest {
                 cancelAndIgnoreRemainingEvents()
             }
         }
+
+    /** Проверяет реактивное обновление имени и пути к аватару в [HomeUiState]. */
+    @Test
+    fun userProfile_updatesReactivelyFromAppSettings() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = createViewModel()
+
+            viewModel.uiState.test {
+                awaitItem()
+                advanceUntilIdle()
+
+                val initial = expectMostRecentItem()
+                assertEquals("", initial.userName)
+                assertEquals(null, initial.userAvatarPath)
+
+                appSettingsRepository.updateUserProfile("  Егор  ", "/avatars/avatar_1.jpg")
+                advanceUntilIdle()
+
+                val updated = expectMostRecentItem()
+                assertEquals("Егор", updated.userName)
+                assertEquals("/avatars/avatar_1.jpg", updated.userAvatarPath)
+
+                appSettingsRepository.updateUserProfile("", null)
+                advanceUntilIdle()
+
+                val cleared = expectMostRecentItem()
+                assertEquals("", cleared.userName)
+                assertEquals(null, cleared.userAvatarPath)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
 }

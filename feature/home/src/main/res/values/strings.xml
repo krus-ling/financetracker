@@ -99,4 +99,10 @@
     <string name="account_recent_transactions_empty">Операций по счёту не найдено</string>
     <string name="account_all_transactions_button">Все операции (%1$d)</string>
     <string name="account_purge_warning">Старый счёт «%1$s» и его привязка к корзине будут удалены безвозвратно.</string>
+
+    <!-- Шапка главного экрана -->
+    <string name="home_guest_name">Гость</string>
+    <string name="home_local_sync_status">Только на устройстве</string>
+    <string name="home_profile_cd">Профиль</string>
+    <string name="home_notifications_cd">Уведомления</string>
 </resources>

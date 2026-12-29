@@ -1,9 +1,11 @@
 package com.example.financetracker.feature.profile.di
 
 import com.example.financetracker.feature.profile.data.export.AndroidExportFileWriter
+import com.example.financetracker.feature.profile.data.profile.AndroidUserAvatarStorage
 import com.example.financetracker.feature.profile.domain.export.CsvTransactionExporter
 import com.example.financetracker.feature.profile.domain.export.ExportFileWriter
 import com.example.financetracker.feature.profile.domain.export.JsonBackupExporter
+import com.example.financetracker.feature.profile.domain.profile.UserAvatarStorage
 import com.example.financetracker.feature.profile.presentation.accounts.AccountsViewModel
 import com.example.financetracker.feature.profile.presentation.categories.CategoriesViewModel
 import com.example.financetracker.feature.profile.presentation.export.DataExportViewModel
@@ -43,7 +45,8 @@ val profileModule = module {
             accountRepository = get(),
             transactionRepository = get(),
             categoryRepository = get(),
-            appSettingsRepository = get()
+            appSettingsRepository = get(),
+            userAvatarStorage = get(),
         )
     }
 
@@ -75,4 +78,12 @@ val profileModule = module {
             defaultDispatcher = get(named("default")),
         )
     }
+
+    single<UserAvatarStorage> {
+        AndroidUserAvatarStorage(
+            context = androidContext(),
+            ioDispatcher = get(named("io")),
+        )
+    }
+
 }

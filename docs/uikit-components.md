@@ -43,13 +43,14 @@
 
 ---
 
-### 3. `category/`, `color/`, `icon/`, `indicator/` — Иконки, палитры и индикаторы
+### 3. `avatar/`, `category/`, `color/`, `icon/`, `indicator/` — Аватар, иконки, палитры и индикаторы
+- **`UserAvatar.kt`** (`avatar/`): круглая локальная аватарка пользователя на базе Coil 3 (`Box` с заглушкой под `AsyncImage`, `File`-обёртка локального пути, безопасное отображение в `@Preview`). Если фото не задано или недоступно — показывает первую заглавную букву имени (`codePointAt(0)`) на `primaryTint` / `primaryAccent`, а для пустого имени — иконку `AppIcons.Profile`.
 - **`CategoryStyle.kt`** и **`CategoryIcon.kt`**: каталог из **64 векторных иконок** категорий с поддержкой кодирования пользовательских цветов в строку `"<iconKey>|<BG_HEX>|<FG_HEX>"`, плюс вертикальный **`CategoryIconChip.kt`** для выбора категории.
 - **`EditCategoryLimitSheet.kt`** (`category/`): модальная шторка установки, редактирования и удаления месячного лимита категории поверх `AppFormBottomSheet` (используется в Аналитике и на экране «Месячные лимиты»).
 - **`AppColorPickerDialog.kt`** (`color/`): нативный HSV-пикер произвольных цветов фона и иконки.
 - **`AppIconStylePanel.kt`** (`color/`): общая сворачиваемая панель цветовых пресетов подложки и штриха иконки (используется и в категориях, и в счетах).
 - **`AppCircleIcon.kt`** (`icon/`) и **`AppPagerIndicator.kt`** (`indicator/`): базовая круглая иконка (`@DrawableRes` / `Painter`) и индикатор страниц сетки/пейджера.
-- **`AppIcons.kt`** (`icon/`): единый реестр из **51 системной Lucide-иконки** (`ic_ui_*.xml`, `24dp`, `strokeWidth="2"`, `round`, `autoMirrored` для направленных стрелок) и сетка размеров `AppIconSize` (`TopBar`/`NavBar` `24.dp`, `CardAction` `20.dp`, `Inline` `18.dp`). Полностью заменяет Material Icons.
+- **`AppIcons.kt`** (`icon/`): единый реестр из **52 системных Lucide-иконок** (`ic_ui_*.xml`, `24dp`, `strokeWidth="2"`, `round`, `autoMirrored` для направленных стрелок, включая `Camera`) и сетка размеров `AppIconSize` (`TopBar`/`NavBar` `24.dp`, `CardAction` `20.dp`, `Inline` `18.dp`). Полностью заменяет Material Icons.
 - **`AppBudgetProgressBar.kt`** (`indicator/`): горизонтальная шкала прогресса месячного лимита (`6.dp`, `CircleShape`, без точки на `0%` и с защитой от `NaN`/`Infinity`) и хелпер цвета светофора `budgetLimitStatusColor`.
 
 ---
@@ -113,7 +114,7 @@
 
 [`ScrollEdgeFade.kt`](../core/uikit/src/main/java/com/example/financetracker/core/uikit/components/scroll/ScrollEdgeFade.kt) содержит два зеркальных градиента на основе `MaterialTheme.colorScheme.background`. Размещайте их в `Box` поверх `LazyColumn` с обычным направлением прокрутки, под кнопками и панелями. Градиенты не перехватывают касания.
 
-- `TopEdgeFade` и `BottomEdgeFade` принимают высоту слоя `height` и лямбду `alpha`. Непрозрачность цвета меняется от края к центру по ступеням 1 → 0,96 → 0,72 → 0,25 → 0.
+- `TopEdgeFade` и `BottomEdgeFade` принимают высоту слоя `height` и лямбду `alpha`. Градиент задан через явные `colorStops`: непрозрачность меняется от края к центру по ступеням `1 → 0,99 (32%) → 0,86 (52%) → 0,50 (72%) → 0,16 (88%) → 0`. Вынесены общие константы `StandardBottomEdgeFadeHeight = 96.dp` и `TopBarEdgeFadeExtraHeight = 52.dp`.
 - `rememberTopEdgeFadeAlpha` усиливает верхний градиент с начала прокрутки. `rememberBottomEdgeFadeAlpha` ослабляет нижний при приближении к концу с учётом нижнего `contentPadding`. Если весь список помещается на экране, оба слоя прозрачны.
 - `fadeDistance` задаёт расстояние прокрутки для перехода, по умолчанию `32.dp`. Читайте `State.value` внутри переданной лямбды, чтобы при прокрутке обновлялась только Draw-фаза (`drawBehind`) градиента.
 

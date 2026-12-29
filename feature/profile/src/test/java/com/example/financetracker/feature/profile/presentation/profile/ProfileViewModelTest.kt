@@ -13,12 +13,14 @@ import com.example.financetracker.feature.profile.testing.FakeAccountRepository
 import com.example.financetracker.feature.profile.testing.FakeAppSettingsRepository
 import com.example.financetracker.feature.profile.testing.FakeCategoryRepository
 import com.example.financetracker.feature.profile.testing.FakeTransactionRepository
+import com.example.financetracker.feature.profile.testing.FakeUserAvatarStorage
 import com.example.financetracker.feature.profile.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -37,6 +39,7 @@ class ProfileViewModelTest {
     private lateinit var transactionRepository: FakeTransactionRepository
     private lateinit var categoryRepository: FakeCategoryRepository
     private lateinit var appSettingsRepository: FakeAppSettingsRepository
+    private lateinit var userAvatarStorage: FakeUserAvatarStorage
 
     @Before
     fun setUp() {
@@ -44,13 +47,15 @@ class ProfileViewModelTest {
         transactionRepository = FakeTransactionRepository()
         categoryRepository = FakeCategoryRepository()
         appSettingsRepository = FakeAppSettingsRepository()
+        userAvatarStorage = FakeUserAvatarStorage()
     }
 
     private fun createViewModel() = ProfileViewModel(
         accountRepository = accountRepository,
         transactionRepository = transactionRepository,
         categoryRepository = categoryRepository,
-        appSettingsRepository = appSettingsRepository
+        appSettingsRepository = appSettingsRepository,
+        userAvatarStorage = userAvatarStorage,
     )
 
     /**
@@ -177,6 +182,79 @@ class ProfileViewModelTest {
             assertFalse(textState.quickAddLongPressVoice)
 
             cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun saveUserProfile_replacesNameAndAvatar() = runTest(mainDispatcherRule.testDispatcher) {
+        val oldPath = "/avatars/previous.jpg"
+        val sourceUri = "content://photos/new"
+        appSettingsRepository.updateUserProfile("Старое имя", oldPath)
+        val viewModel = createViewModel()
+
+        viewModel.uiState.test {
+            awaitItem()
+            advanceUntilIdle()
+
+            viewModel.saveUserProfile("  Егор  ", AvatarChange.Replace(sourceUri))
+            advanceUntilIdle()
+
+            val saved = expectMostRecentItem()
+            assertEquals("Егор", saved.userName)
+            assertEquals("/avatars/avatar_1.jpg", saved.userAvatarPath)
+            assertEquals(listOf(sourceUri), userAvatarStorage.savedUris)
+            assertEquals(listOf(oldPath), userAvatarStorage.deletedPaths)
+            assertEquals(ProfileEvent.Saved, saved.profileEvent)
+            assertFalse(saved.isSavingProfile)
+
+            viewModel.consumeProfileEvent()
+            advanceUntilIdle()
+            assertNull(expectMostRecentItem().profileEvent)
+        }
+    }
+
+    @Test
+    fun saveUserProfile_removesAvatar() = runTest(mainDispatcherRule.testDispatcher) {
+        val oldPath = "/avatars/previous.jpg"
+        appSettingsRepository.updateUserProfile("Егор", oldPath)
+        val viewModel = createViewModel()
+
+        viewModel.uiState.test {
+            awaitItem()
+            advanceUntilIdle()
+
+            viewModel.saveUserProfile("Егор", AvatarChange.Remove)
+            advanceUntilIdle()
+
+            val saved = expectMostRecentItem()
+            assertNull(saved.userAvatarPath)
+            assertEquals(listOf(oldPath), userAvatarStorage.deletedPaths)
+            assertTrue(userAvatarStorage.savedUris.isEmpty())
+            assertEquals(ProfileEvent.Saved, saved.profileEvent)
+            assertFalse(saved.isSavingProfile)
+        }
+    }
+
+    @Test
+    fun saveUserProfile_keepsPreviousProfileWhenAvatarSaveFails() = runTest(mainDispatcherRule.testDispatcher) {
+        val oldPath = "/avatars/previous.jpg"
+        appSettingsRepository.updateUserProfile("Старое имя", oldPath)
+        userAvatarStorage.shouldFailSave = true
+        val viewModel = createViewModel()
+
+        viewModel.uiState.test {
+            awaitItem()
+            advanceUntilIdle()
+
+            viewModel.saveUserProfile("Новое имя", AvatarChange.Replace("content://photos/new"))
+            advanceUntilIdle()
+
+            val failed = expectMostRecentItem()
+            assertEquals("Старое имя", failed.userName)
+            assertEquals(oldPath, failed.userAvatarPath)
+            assertTrue(userAvatarStorage.deletedPaths.isEmpty())
+            assertEquals(ProfileEvent.AvatarSaveFailed, failed.profileEvent)
+            assertFalse(failed.isSavingProfile)
         }
     }
 }

@@ -34,4 +34,6 @@ data class HomeUiState(
     val historyFilter: TransactionHistoryFilter = TransactionHistoryFilter(),
     val filteredSummary: FilteredHistorySummary = FilteredHistorySummary(),
     val flatFilteredTransactions: List<Transaction> = emptyList(),
+    val userName: String = "",
+    val userAvatarPath: String? = null,
 )
