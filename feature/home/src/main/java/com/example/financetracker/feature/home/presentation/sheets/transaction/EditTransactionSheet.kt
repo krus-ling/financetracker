@@ -105,11 +105,14 @@ private fun EditTransactionContent(
         AmountFormatter.formatForInput(transaction.amount)
     }
     val initialNote = transaction.note.orEmpty()
-    val initialExpenseCategoryId = remember(transaction.id, categories) {
+    val availableCategories = remember(categories, transaction.categoryId) {
+        categories.filter { !it.isHidden || it.id == transaction.categoryId }
+    }
+    val initialExpenseCategoryId = remember(transaction.id, availableCategories) {
         if (transaction.type == TransactionType.EXPENSE) {
             transaction.categoryId.ifBlank { null }
         } else {
-            categories.firstOrNull { it.type == CategoryType.EXPENSE }?.id
+            availableCategories.firstOrNull { it.type == CategoryType.EXPENSE }?.id
         }
     }
     val initialIncomeCategoryId = remember(transaction.id) {
@@ -146,10 +149,10 @@ private fun EditTransactionContent(
         spacing = TransactionAccountCardSpacing
     ).coerceAtMost(220.dp)
 
-    val filteredCategories = remember(selectedType, categories) {
+    val filteredCategories = remember(selectedType, availableCategories) {
         when (selectedType) {
-            TransactionType.EXPENSE -> categories.filter { it.type == CategoryType.EXPENSE }
-            TransactionType.INCOME -> categories.filter { it.type == CategoryType.INCOME }
+            TransactionType.EXPENSE -> availableCategories.filter { it.type == CategoryType.EXPENSE }
+            TransactionType.INCOME -> availableCategories.filter { it.type == CategoryType.INCOME }
             TransactionType.TRANSFER -> emptyList()
         }
     }

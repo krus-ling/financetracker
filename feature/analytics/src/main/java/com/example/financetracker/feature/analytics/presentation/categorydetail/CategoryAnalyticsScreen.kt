@@ -56,6 +56,7 @@ import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.category.EditCategoryLimitSheet
 import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.scroll.BottomEdgeFade
+import com.example.financetracker.core.uikit.components.scroll.StandardBottomEdgeFadeHeight
 import com.example.financetracker.core.uikit.components.scroll.rememberBottomEdgeFadeAlpha
 import com.example.financetracker.core.uikit.components.state.AppEmptyStateCard
 import com.example.financetracker.core.uikit.components.text.DateHeader
@@ -377,7 +378,7 @@ fun CategoryAnalyticsScreenContent(
 
             BottomEdgeFade(
                 alpha = { bottomFadeAlpha.value },
-                height = 64.dp + innerPadding.calculateBottomPadding(),
+                height = StandardBottomEdgeFadeHeight + innerPadding.calculateBottomPadding(),
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
 

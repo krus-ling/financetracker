@@ -30,6 +30,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.components.icon.AppIcons
+import com.example.financetracker.core.uikit.components.scroll.TopBarEdgeFadeExtraHeight
 import com.example.financetracker.core.uikit.components.scroll.TopEdgeFade
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 
@@ -89,7 +90,7 @@ fun CollapsibleTopBar(
 
         TopEdgeFade(
             alpha = collapseFraction,
-            height = CompactTopBarHeight + 24.dp
+            height = CompactTopBarHeight + TopBarEdgeFadeExtraHeight
         )
 
         Row(

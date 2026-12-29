@@ -137,12 +137,33 @@ class CategoryRepositoryImpl(
     }
 
     override suspend fun updateCategory(category: Category) {
-        categoryDao.updateCategory(category.toEntity())
+        val longId = category.id.toLongOrNull() ?: return
+        val existing = categoryDao.getCategoryById(longId)
+        val sanitized = if (existing != null && existing.isSystem) {
+            val isSystemOther = existing.toDomain().isSystemOther
+            category.toEntity().copy(
+                id = existing.id,
+                name = existing.name,
+                type = existing.type,
+                isSystem = true,
+                isHidden = if (isSystemOther) false else category.isHidden,
+            )
+        } else {
+            category.toEntity().copy(isHidden = false)
+        }
+        categoryDao.updateCategory(sanitized)
     }
 
     override suspend fun updateBudgetLimit(categoryId: String, budgetLimit: Money?) {
         val longId = categoryId.toLongOrNull() ?: return
         categoryDao.updateBudgetLimit(longId, budgetLimit?.minorUnits)
+    }
+
+    override suspend fun setCategoryHidden(categoryId: String, isHidden: Boolean) {
+        val longId = categoryId.toLongOrNull() ?: return
+        val existing = categoryDao.getCategoryById(longId) ?: return
+        if (isHidden && !existing.toDomain().canBeHidden) return
+        categoryDao.setCategoryHidden(longId, isHidden)
     }
 
     override suspend fun deleteCategory(categoryId: String) {

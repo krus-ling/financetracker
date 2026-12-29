@@ -310,4 +310,39 @@ class MonthlyLimitsViewModelTest {
                 assertEquals(listOf("2", "1", "3"), state.withoutLimit.map { it.category.id })
             }
         }
+
+    @Test
+    fun hiddenCategory_isExcludedUntilRestoredAndKeepsSavedLimit() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val auto = category("auto", Money(8_000)).copy(isSystem = true, isHidden = false)
+            val food = category("food", Money(20_000)).copy(isSystem = true, isHidden = false)
+            categories.setCategories(listOf(auto, food))
+            transactions.setTransactions(
+                listOf(
+                    expense("e1", "auto", Money(2_000)),
+                    expense("e2", "food", Money(5_000)),
+                )
+            )
+
+            createViewModel().uiState.test {
+                awaitItem()
+                val initial = awaitItem()
+                assertEquals(2, initial.withLimit.size)
+                assertEquals(Money(7_000), initial.totalSpent)
+                assertEquals(Money(28_000), initial.totalLimit)
+
+                categories.setCategoryHidden("auto", true)
+                val hidden = awaitItem()
+                assertEquals(listOf("food"), hidden.withLimit.map { it.category.id })
+                assertEquals(Money(5_000), hidden.totalSpent)
+                assertEquals(Money(20_000), hidden.totalLimit)
+
+                categories.setCategoryHidden("auto", false)
+                val restored = awaitItem()
+                assertEquals(2, restored.withLimit.size)
+                assertEquals(Money(7_000), restored.totalSpent)
+                assertEquals(Money(28_000), restored.totalLimit)
+                assertEquals(Money(8_000), restored.withLimit.first { it.category.id == "auto" }.limit)
+            }
+        }
 }

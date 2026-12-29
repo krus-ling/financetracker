@@ -75,7 +75,9 @@ class ProfileViewModelTest {
                 Category(id = "1", name = "Продукты", type = CategoryType.EXPENSE, iconRes = "ic_food", budgetLimit = Money.ofMajor(20_000)),
                 Category(id = "2", name = "Кафе", type = CategoryType.EXPENSE, iconRes = "ic_cafe", budgetLimit = Money.ZERO),
                 Category(id = "3", name = "Транспорт", type = CategoryType.EXPENSE, iconRes = "ic_transport", budgetLimit = null),
-                Category(id = "4", name = "Зарплата", type = CategoryType.INCOME, iconRes = "ic_salary", budgetLimit = Money.ofMajor(50_000))
+                Category(id = "4", name = "Зарплата", type = CategoryType.INCOME, iconRes = "ic_salary", budgetLimit = Money.ofMajor(50_000)),
+                Category(id = "5", name = "Авто", type = CategoryType.EXPENSE, iconRes = "ic_car", budgetLimit = Money.ofMajor(8_000), isSystem = true, isHidden = true),
+                Category(id = "6", name = "Инвестиции", type = CategoryType.INCOME, iconRes = "ic_invest", isSystem = true, isHidden = true),
             )
         )
 

@@ -56,7 +56,7 @@ class MonthlyLimitsViewModel(
             .mapValues { (_, expenses) -> expenses.sumOfMoney { it.amount } }
 
         val (withLimit, rawWithoutLimit) = categories
-            .filter { it.type == CategoryType.EXPENSE }
+            .filter { it.type == CategoryType.EXPENSE && !it.isHidden }
             .map { category ->
                 MonthlyLimitItem(
                     category,
@@ -66,9 +66,8 @@ class MonthlyLimitsViewModel(
             .partition { it.limit != null }
 
         val sortedWithoutLimit = rawWithoutLimit.sortedWith(
-            compareBy<MonthlyLimitItem> {
-                it.category.isSystem && it.category.name.equals("Другое", ignoreCase = true)
-            }.thenByDescending { it.spent.minorUnits }
+            compareBy<MonthlyLimitItem> { it.category.isSystemOther }
+                .thenByDescending { it.spent.minorUnits }
         )
 
         MonthlyLimitsUiState(

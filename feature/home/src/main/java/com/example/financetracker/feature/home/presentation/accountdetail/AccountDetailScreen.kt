@@ -44,6 +44,7 @@ import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
 import com.example.financetracker.core.uikit.components.account.DeletedAccountBanner
 import com.example.financetracker.core.uikit.components.scroll.BottomEdgeFade
+import com.example.financetracker.core.uikit.components.scroll.StandardBottomEdgeFadeHeight
 import com.example.financetracker.core.uikit.components.scroll.rememberBottomEdgeFadeAlpha
 import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeight
 import com.example.financetracker.core.uikit.components.topbar.rememberTopBarCollapseFraction
@@ -348,7 +349,7 @@ fun AccountDetailScreenContent(
 
             BottomEdgeFade(
                 alpha = { bottomFadeAlpha.value },
-                height = 64.dp + innerPadding.calculateBottomPadding(),
+                height = StandardBottomEdgeFadeHeight + innerPadding.calculateBottomPadding(),
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
 

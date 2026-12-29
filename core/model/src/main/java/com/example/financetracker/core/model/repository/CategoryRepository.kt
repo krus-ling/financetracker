@@ -17,5 +17,6 @@ interface CategoryRepository {
     ): Long
     suspend fun updateCategory(category: Category)
     suspend fun updateBudgetLimit(categoryId: String, budgetLimit: Money?)
+    suspend fun setCategoryHidden(categoryId: String, isHidden: Boolean)
     suspend fun deleteCategory(categoryId: String)
 }

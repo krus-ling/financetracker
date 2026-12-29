@@ -62,7 +62,9 @@ fun CategoryNameWithPreviewRow(
     imeAction: ImeAction,
     onNameChanged: (String) -> Unit,
     onPreviewClick: () -> Unit,
-    onDone: () -> Unit
+    onDone: () -> Unit,
+    nameReadOnly: Boolean = false,
+    lockedSupportingText: String? = null,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -79,18 +81,35 @@ fun CategoryNameWithPreviewRow(
         AppTextField(
             value = name,
             onValueChange = { input ->
-                if (input.length <= MaxCategoryNameLength) {
+                if (!nameReadOnly && input.length <= MaxCategoryNameLength) {
                     onNameChanged(input)
                 }
             },
             label = "Название",
             placeholder = "Например, Спорт или Авто",
-            isError = isError,
+            readOnly = nameReadOnly,
+            enabled = !nameReadOnly,
+            isError = !nameReadOnly && isError,
+            trailingIcon = if (nameReadOnly) {
+                {
+                    Icon(
+                        painter = painterResource(AppIcons.Lock),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            } else {
+                null
+            },
             supportingText = {
-                if (isError) {
-                    Text(text = "Введите название категории")
-                } else {
-                    Text(
+                when {
+                    nameReadOnly && !lockedSupportingText.isNullOrBlank() -> Text(
+                        text = lockedSupportingText,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    !nameReadOnly && isError -> Text(text = "Введите название категории")
+                    !nameReadOnly -> Text(
                         text = "${name.length}/$MaxCategoryNameLength",
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

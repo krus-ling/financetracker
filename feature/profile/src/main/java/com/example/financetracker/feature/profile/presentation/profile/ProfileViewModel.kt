@@ -49,14 +49,15 @@ class ProfileViewModel(
         appSettingsRepository.observeSettings().catch { emit(AppSettings()) },
     ) { accounts, categories, transactionCount, trashCounts, settings ->
         val (deletedAccountsCount, deletedTransactionsCount) = trashCounts
+        val visibleCategories = categories.filter { !it.isHidden }
 
         ProfileUiState(
             isLoading = false,
             accountsCount = accounts.size,
             totalBalance = accounts.sumOfMoney { it.balance },
-            expenseCategoriesCount = categories.count { it.type == CategoryType.EXPENSE },
-            incomeCategoriesCount = categories.count { it.type == CategoryType.INCOME },
-            activeLimitsCount = categories.count {
+            expenseCategoriesCount = visibleCategories.count { it.type == CategoryType.EXPENSE },
+            incomeCategoriesCount = visibleCategories.count { it.type == CategoryType.INCOME },
+            activeLimitsCount = visibleCategories.count {
                 it.type == CategoryType.EXPENSE && it.budgetLimit?.isPositive == true
             },
             transactionsCount = transactionCount,

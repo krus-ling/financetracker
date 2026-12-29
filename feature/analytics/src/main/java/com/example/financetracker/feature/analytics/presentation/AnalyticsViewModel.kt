@@ -660,7 +660,12 @@ class AnalyticsViewModel(
             .mapValues { (_, txs) -> txs.sumOfMoney { it.amount } }
 
         return categories
-            .filter { it.type == CategoryType.EXPENSE && it.budgetLimit != null && it.budgetLimit!!.isPositive }
+            .filter {
+                !it.isHidden &&
+                    it.type == CategoryType.EXPENSE &&
+                    it.budgetLimit != null &&
+                    it.budgetLimit!!.isPositive
+            }
             .map { category ->
                 val limit = requireNotNull(category.budgetLimit)
                 val spent = spentByCategory[category.id] ?: Money.ZERO

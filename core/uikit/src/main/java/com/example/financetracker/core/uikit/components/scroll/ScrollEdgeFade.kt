@@ -26,6 +26,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 
+/** Стандартная высота нижнего градиента растворения на дочерних экранах (без учёта системной панели). */
+val StandardBottomEdgeFadeHeight = 96.dp
+
+/** Дополнительная высота верхнего градиента ниже компактной шапки для плавного растворения контента. */
+val TopBarEdgeFadeExtraHeight = 52.dp
+
 /**
  * Рисует у верхнего края списка градиент высотой [height] от цвета фона к прозрачному.
  * В [alpha] читайте значение состояния, которое возвращает [rememberTopEdgeFadeAlpha].
@@ -63,14 +69,26 @@ private fun ScrollEdgeFade(
 ) {
     val background = MaterialTheme.colorScheme.background
     val gradient = remember(background, isTop) {
-        val colors = listOf(
-            background,
-            background.copy(alpha = 0.96f),
-            background.copy(alpha = 0.72f),
-            background.copy(alpha = 0.25f),
-            background.copy(alpha = 0f),
-        )
-        Brush.verticalGradient(if (isTop) colors else colors.reversed())
+        val stops = if (isTop) {
+            arrayOf(
+                0.00f to background,
+                0.32f to background.copy(alpha = 0.99f),
+                0.52f to background.copy(alpha = 0.86f),
+                0.72f to background.copy(alpha = 0.50f),
+                0.88f to background.copy(alpha = 0.16f),
+                1.00f to background.copy(alpha = 0f),
+            )
+        } else {
+            arrayOf(
+                0.00f to background.copy(alpha = 0f),
+                0.12f to background.copy(alpha = 0.16f),
+                0.28f to background.copy(alpha = 0.50f),
+                0.48f to background.copy(alpha = 0.86f),
+                0.68f to background.copy(alpha = 0.99f),
+                1.00f to background,
+            )
+        }
+        Brush.verticalGradient(colorStops = stops)
     }
 
     Spacer(
@@ -154,8 +172,8 @@ private fun ScrollEdgeFadePreview() {
                     )
                 }
             }
-            TopEdgeFade({ top.value }, 64.dp, Modifier.align(Alignment.TopCenter))
-            BottomEdgeFade({ bottom.value }, 64.dp, Modifier.align(Alignment.BottomCenter))
+            TopEdgeFade({ top.value }, 88.dp, Modifier.align(Alignment.TopCenter))
+            BottomEdgeFade({ bottom.value }, 88.dp, Modifier.align(Alignment.BottomCenter))
         }
     }
 }

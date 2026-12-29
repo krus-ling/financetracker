@@ -210,13 +210,13 @@ internal fun MainTabsContent(
 
             TopEdgeFade(
                 alpha = { interpolatePagerAlpha(pagerState, topFades) },
-                height = statusBarTop + 44.dp,
+                height = statusBarTop + 72.dp,
                 modifier = Modifier.align(Alignment.TopCenter),
             )
 
             BottomEdgeFade(
                 alpha = { interpolatePagerAlpha(pagerState, bottomFades) },
-                height = innerPadding.calculateBottomPadding() + 44.dp,
+                height = innerPadding.calculateBottomPadding() + 64.dp,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }

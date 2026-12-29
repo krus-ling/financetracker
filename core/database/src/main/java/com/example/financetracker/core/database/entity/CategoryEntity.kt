@@ -12,5 +12,6 @@ data class CategoryEntity (
     val type: CategoryType,
     val iconRes: String,
     val budgetLimit: Long? = null,
-    val isSystem: Boolean = false
+    val isSystem: Boolean = false,
+    val isHidden: Boolean = false,
 )
