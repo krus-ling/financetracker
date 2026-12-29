@@ -471,9 +471,7 @@ fun CategoryAnalyticsScreenContent(
                     onUpdateBudgetLimit(newLimit)
                     coroutineScope.launch {
                         snackbarHostState.currentSnackbarData?.dismiss()
-                        snackbarHostState.showSnackbar(
-                            if (newLimit != null) limitSavedMessage else limitRemovedMessage
-                        )
+                        snackbarHostState.showSnackbar(limitSavedMessage)
                     }
                 },
                 onRemove = {

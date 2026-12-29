@@ -171,9 +171,7 @@ internal fun MonthlyLimitsScreenContent(
                 onUpdateBudgetLimit(entry.category.id, newLimit)
                 snackbarScope.launch {
                     snackbarHostState.currentSnackbarData?.dismiss()
-                    snackbarHostState.showSnackbar(
-                        if (newLimit != null) limitSavedMessage else limitRemovedMessage
-                    )
+                    snackbarHostState.showSnackbar(limitSavedMessage)
                 }
             },
             onRemove = {

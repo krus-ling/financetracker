@@ -439,7 +439,7 @@ private fun EditTransactionHeaderActions(
     val focusManager = LocalFocusManager.current
 
     Row(
-        modifier = Modifier.heightIn(min = 36.dp),
+        modifier = Modifier.height(48.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -474,8 +474,7 @@ private fun EditTransactionHeaderActions(
             onClick = {
                 focusManager.clearFocus(force = true)
                 onDeleteClick()
-            },
-            modifier = Modifier.size(36.dp)
+            }
         ) {
             Icon(
                 painter = painterResource(AppIcons.Delete),

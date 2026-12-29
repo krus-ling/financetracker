@@ -1,6 +1,9 @@
 package com.example.financetracker.core.uikit.components.calendar
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -21,6 +24,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -28,13 +34,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -62,11 +72,17 @@ import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import java.util.Locale
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 
 private val RuLocale: Locale = Locale.forLanguageTag("ru")
 private const val CalendarRows = 6
 private const val DaysInWeek = 7
+private val CalendarBodyHeight = 308.dp
+private val DefaultMinMonth: YearMonth = YearMonth.of(1970, 1)
+private val DefaultMaxMonth: YearMonth = YearMonth.of(2100, 12)
 
 /**
  * Нижний плавающий календарь выбора одной даты в стиле Samsung One UI 9.
@@ -81,7 +97,7 @@ fun AppDatePickerSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     minDate: LocalDate? = null,
-    maxDate: LocalDate? = null,
+    maxDate: LocalDate? = LocalDate.now(),
     today: LocalDate = LocalDate.now(),
 ) {
     var displayedMonth by remember(selectedDate) { mutableStateOf(YearMonth.from(selectedDate)) }
@@ -108,26 +124,16 @@ fun AppDatePickerSheet(
             },
             headerCaption = null,
             footer = {
-                val isTodayAllowed = isDateInBounds(today, minDate, maxDate)
-                if (isTodayAllowed && (displayedMonth != YearMonth.from(today) || isPickingYearMonth)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.Center,
-                    ) {
-                        TextButton(
-                            onClick = {
-                                onDateSelected(today)
-                                onDismiss()
-                            },
-                        ) {
-                            Text(
-                                text = stringResource(R.string.calendar_today_action),
-                                color = MaterialTheme.appColors.primaryAccent,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
-                }
+                QuickDateChipsRow(
+                    selectedDate = selectedDate,
+                    today = today,
+                    minDate = minDate,
+                    maxDate = maxDate,
+                    onDateClick = { date ->
+                        onDateSelected(date)
+                        onDismiss()
+                    },
+                )
             },
         )
     }
@@ -284,8 +290,65 @@ private fun CalendarSheetContent(
 ) {
     val colors = MaterialTheme.colorScheme
     val appColors = MaterialTheme.appColors
-    val canGoPrev = minDate == null || displayedMonth.minusMonths(1).atEndOfMonth() >= minDate
-    val canGoNext = maxDate == null || displayedMonth.plusMonths(1).atDay(1) <= maxDate
+    val coroutineScope = rememberCoroutineScope()
+
+    val minMonth = remember(minDate) { minDate?.let(YearMonth::from) ?: DefaultMinMonth }
+    val maxMonth = remember(maxDate) {
+        val candidate = maxDate?.let(YearMonth::from) ?: DefaultMaxMonth
+        if (candidate.isBefore(minMonth)) minMonth else candidate
+    }
+    val totalMonths = remember(minMonth, maxMonth) {
+        (ChronoUnit.MONTHS.between(minMonth, maxMonth).toInt() + 1).coerceAtLeast(1)
+    }
+
+    fun monthToPage(month: YearMonth): Int =
+        ChronoUnit.MONTHS.between(minMonth, month).toInt().coerceIn(0, totalMonths - 1)
+
+    fun pageToMonth(page: Int): YearMonth =
+        minMonth.plusMonths(page.coerceIn(0, totalMonths - 1).toLong())
+
+    val clampedDisplayedMonth = displayedMonth.coerceIn(minMonth, maxMonth)
+    val currentDisplayedMonth by rememberUpdatedState(displayedMonth)
+    val pagerState = key(isPickingYearMonth, minMonth, maxMonth) {
+        rememberPagerState(
+            initialPage = monthToPage(clampedDisplayedMonth),
+            pageCount = { totalMonths },
+        )
+    }
+
+    val activePagerMonth by remember(pagerState, minMonth, totalMonths) {
+        derivedStateOf { pageToMonth(pagerState.currentPage) }
+    }
+    val headerMonth = if (isPickingYearMonth) clampedDisplayedMonth else activePagerMonth
+
+    LaunchedEffect(pagerState, minMonth, maxMonth) {
+        snapshotFlow { pagerState.settledPage }
+            .distinctUntilChanged()
+            .collect { page ->
+                val pageMonth = pageToMonth(page)
+                if (pageMonth != currentDisplayedMonth) {
+                    onMonthChange(pageMonth)
+                }
+            }
+    }
+
+    LaunchedEffect(displayedMonth, isPickingYearMonth, minMonth, maxMonth) {
+        val targetPage = monthToPage(displayedMonth.coerceIn(minMonth, maxMonth))
+        if (!pagerState.isScrollInProgress && pagerState.currentPage != targetPage) {
+            pagerState.scrollToPage(targetPage)
+        }
+    }
+
+    val canGoPrev by remember(pagerState) {
+        derivedStateOf { pagerState.targetPage > 0 }
+    }
+    val canGoNext by remember(pagerState, totalMonths) {
+        derivedStateOf { pagerState.targetPage < totalMonths - 1 }
+    }
+    val canGoPrevYear = minDate == null || clampedDisplayedMonth.minusYears(1).atEndOfMonth() >= minDate
+    val canGoNextYear = maxDate == null || clampedDisplayedMonth.plusYears(1).atDay(1) <= maxDate
+    val prevEnabled = if (isPickingYearMonth) canGoPrevYear else canGoPrev
+    val nextEnabled = if (isPickingYearMonth) canGoNextYear else canGoNext
 
     Column(modifier = Modifier.fillMaxWidth()) {
         if (headerCaption != null) {
@@ -312,102 +375,135 @@ private fun CalendarSheetContent(
             IconButton(
                 onClick = {
                     if (isPickingYearMonth) {
-                        onMonthChange(displayedMonth.minusYears(1))
+                        onMonthChange(clampedDisplayedMonth.minusYears(1).coerceIn(minMonth, maxMonth))
                     } else {
-                        onMonthChange(displayedMonth.minusMonths(1))
+                        val targetPage = (pagerState.targetPage - 1).coerceAtLeast(0)
+                        coroutineScope.launch { pagerState.animateScrollToPage(targetPage) }
                     }
                 },
-                enabled = if (isPickingYearMonth) {
-                    minDate == null || displayedMonth.minusYears(1).atEndOfMonth() >= minDate
-                } else {
-                    canGoPrev
-                },
+                enabled = prevEnabled,
             ) {
                 Icon(
                     painter = painterResource(AppIcons.ChevronLeft),
                     contentDescription = stringResource(R.string.calendar_prev_month_cd),
-                    tint = colors.onSurface.copy(alpha = if (canGoPrev || isPickingYearMonth) 1f else 0.28f),
+                    tint = colors.onSurface.copy(alpha = if (prevEnabled) 1f else 0.28f),
                 )
             }
 
             Box(
                 modifier = Modifier
-                    .minimumInteractiveComponentSize()
+                    .weight(1f)
+                    .padding(horizontal = 4.dp)
+                    .height(44.dp)
                     .clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = onToggleYearMonth)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                    .clickable(
+                        role = Role.Button,
+                        onClick = {
+                            if (!isPickingYearMonth) {
+                                val targetMonth = pageToMonth(pagerState.targetPage)
+                                if (targetMonth != displayedMonth) {
+                                    onMonthChange(targetMonth)
+                                }
+                            }
+                            onToggleYearMonth()
+                        },
+                    )
+                    .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = if (isPickingYearMonth) {
-                        stringResource(R.string.calendar_year_suffix, displayedMonth.year)
+                        stringResource(R.string.calendar_year_suffix, headerMonth.year)
                     } else {
                         stringResource(
                             R.string.calendar_month_year_format,
-                            displayedMonth.month.getDisplayName(TextStyle.FULL_STANDALONE, RuLocale)
+                            headerMonth.month.getDisplayName(TextStyle.FULL_STANDALONE, RuLocale)
                                 .lowercase(RuLocale),
-                            displayedMonth.year,
+                            headerMonth.year,
                         )
                     },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
             IconButton(
                 onClick = {
                     if (isPickingYearMonth) {
-                        onMonthChange(displayedMonth.plusYears(1))
+                        onMonthChange(clampedDisplayedMonth.plusYears(1).coerceIn(minMonth, maxMonth))
                     } else {
-                        onMonthChange(displayedMonth.plusMonths(1))
+                        val targetPage = (pagerState.targetPage + 1).coerceAtMost(totalMonths - 1)
+                        coroutineScope.launch { pagerState.animateScrollToPage(targetPage) }
                     }
                 },
-                enabled = if (isPickingYearMonth) {
-                    maxDate == null || displayedMonth.plusYears(1).atDay(1) <= maxDate
-                } else {
-                    canGoNext
-                },
+                enabled = nextEnabled,
             ) {
                 Icon(
                     painter = painterResource(AppIcons.ChevronRight),
                     contentDescription = stringResource(R.string.calendar_next_month_cd),
-                    tint = colors.onSurface.copy(alpha = if (canGoNext || isPickingYearMonth) 1f else 0.28f),
+                    tint = colors.onSurface.copy(alpha = if (nextEnabled) 1f else 0.28f),
                 )
             }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        AnimatedContent(
-            targetState = isPickingYearMonth,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "calendarModeSwitch",
-        ) { pickingMonth ->
-            if (pickingMonth) {
-                MonthPickerGrid(
-                    displayedMonth = displayedMonth,
-                    minDate = minDate,
-                    maxDate = maxDate,
-                    onMonthSelected = { month ->
-                        onMonthChange(YearMonth.of(displayedMonth.year, month))
-                        onToggleYearMonth()
-                    },
-                )
-            } else {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    WeekdayHeaderRow()
-                    Spacer(modifier = Modifier.height(4.dp))
-                    MonthDaysGrid(
-                        displayedMonth = displayedMonth,
-                        selectedDate = selectedDate,
-                        rangeStart = rangeStart,
-                        rangeEnd = rangeEnd,
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(CalendarBodyHeight),
+        ) {
+            AnimatedContent(
+                targetState = isPickingYearMonth,
+                transitionSpec = {
+                    (fadeIn(animationSpec = tween(durationMillis = 150, delayMillis = 75)) togetherWith
+                        fadeOut(animationSpec = tween(durationMillis = 75)))
+                        .using(SizeTransform(clip = false) { _, _ -> snap() })
+                },
+                modifier = Modifier.fillMaxSize(),
+                label = "calendarModeSwitch",
+            ) { pickingMonth ->
+                if (pickingMonth) {
+                    MonthPickerGrid(
+                        displayedMonth = clampedDisplayedMonth,
                         minDate = minDate,
                         maxDate = maxDate,
-                        today = today,
-                        onDayClick = onDayClick,
+                        onMonthSelected = { month ->
+                            onMonthChange(YearMonth.of(clampedDisplayedMonth.year, month).coerceIn(minMonth, maxMonth))
+                            onToggleYearMonth()
+                        },
+                        modifier = Modifier.fillMaxSize(),
                     )
+                } else {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        WeekdayHeaderRow()
+                        Spacer(modifier = Modifier.height(4.dp))
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier.fillMaxWidth(),
+                            beyondViewportPageCount = 1,
+                            pageSpacing = 20.dp,
+                            flingBehavior = PagerDefaults.flingBehavior(
+                                state = pagerState,
+                                snapPositionalThreshold = 0.25f,
+                            ),
+                            key = { page -> page },
+                        ) { page ->
+                            MonthDaysGrid(
+                                displayedMonth = pageToMonth(page),
+                                selectedDate = selectedDate,
+                                rangeStart = rangeStart,
+                                rangeEnd = rangeEnd,
+                                minDate = minDate,
+                                maxDate = maxDate,
+                                today = today,
+                                onDayClick = onDayClick,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -455,9 +551,15 @@ private fun MonthDaysGrid(
     today: LocalDate,
     onDayClick: (LocalDate) -> Unit,
 ) {
-    val firstOfMonth = displayedMonth.atDay(1)
-    val leadingDays = firstOfMonth.dayOfWeek.value - 1
-    val gridStart = firstOfMonth.minusDays(leadingDays.toLong())
+    val monthCells = remember(displayedMonth) {
+        val firstOfMonth = displayedMonth.atDay(1)
+        val leadingDays = firstOfMonth.dayOfWeek.value - 1
+        val gridStart = firstOfMonth.minusDays(leadingDays.toLong())
+        List(CalendarRows * DaysInWeek) { index ->
+            val date = gridStart.plusDays(index.toLong())
+            date to (YearMonth.from(date) == displayedMonth)
+        }
+    }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -466,8 +568,7 @@ private fun MonthDaysGrid(
         repeat(CalendarRows) { row ->
             Row(modifier = Modifier.fillMaxWidth()) {
                 repeat(DaysInWeek) { col ->
-                    val date = gridStart.plusDays((row * DaysInWeek + col).toLong())
-                    val isCurrentMonth = YearMonth.from(date) == displayedMonth
+                    val (date, isCurrentMonth) = monthCells[row * DaysInWeek + col]
                     val isEnabled = isDateInBounds(date, minDate, maxDate)
                     val isToday = date == today
                     val isSelected = selectedDate == date || rangeStart == date || rangeEnd == date
@@ -570,21 +671,94 @@ private fun DayCell(
 }
 
 @Composable
+private fun QuickDateChipsRow(
+    selectedDate: LocalDate,
+    today: LocalDate,
+    minDate: LocalDate?,
+    maxDate: LocalDate?,
+    onDateClick: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val chips = listOf(
+        Triple(stringResource(R.string.calendar_day_before_yesterday_action), today.minusDays(2), 1.2f),
+        Triple(stringResource(R.string.calendar_yesterday_action), today.minusDays(1), 0.85f),
+        Triple(stringResource(R.string.calendar_today_action), today, 1f),
+    )
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        chips.forEach { (label, date, weight) ->
+            QuickDateChip(
+                label = label,
+                isSelected = selectedDate == date,
+                enabled = isDateInBounds(date, minDate, maxDate),
+                onClick = { onDateClick(date) },
+                modifier = Modifier.weight(weight),
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuickDateChip(
+    label: String,
+    isSelected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val appColors = MaterialTheme.appColors
+
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.height(40.dp),
+        shape = CircleShape,
+        color = if (isSelected) appColors.primaryTint else colors.surfaceVariant,
+        border = if (isSelected) BorderStroke(1.dp, appColors.primaryAccent.copy(alpha = 0.45f)) else null,
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                color = when {
+                    isSelected -> appColors.primaryAccent
+                    !enabled -> colors.onSurfaceVariant.copy(alpha = 0.35f)
+                    else -> colors.onSurface
+                },
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
 private fun MonthPickerGrid(
     displayedMonth: YearMonth,
     minDate: LocalDate?,
     maxDate: LocalDate?,
     onMonthSelected: (Month) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val appColors = MaterialTheme.appColors
     val months = Month.entries.chunked(3)
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
         months.forEach { rowMonths ->
             Row(
@@ -658,7 +832,15 @@ private fun AppDatePickerDarkPreview() {
                         today = LocalDate.of(2026, 12, 30),
                         onDayClick = {},
                         headerCaption = null,
-                        footer = {},
+                        footer = {
+                            QuickDateChipsRow(
+                                selectedDate = LocalDate.of(2026, 12, 30),
+                                today = LocalDate.of(2026, 12, 30),
+                                minDate = null,
+                                maxDate = LocalDate.of(2026, 12, 30),
+                                onDateClick = {},
+                            )
+                        },
                     )
                 }
             }

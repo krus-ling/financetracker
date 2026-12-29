@@ -30,6 +30,7 @@ import com.example.financetracker.core.uikit.components.input.AmountInputField
 import com.example.financetracker.core.uikit.components.input.AppTextField
 import com.example.financetracker.core.uikit.components.input.DateTimePickerRow
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
@@ -50,6 +51,7 @@ internal fun TransactionDatePickerDialog(
     onDismiss: () -> Unit
 ) {
     val zoneId = remember { ZoneId.systemDefault() }
+    val today = remember(zoneId) { LocalDate.now(zoneId) }
     val initialZoned = remember(currentDateTime, zoneId) {
         Instant.ofEpochMilli(currentDateTime).atZone(zoneId)
     }
@@ -64,6 +66,8 @@ internal fun TransactionDatePickerDialog(
             onDateSelected(updatedMillis)
         },
         onDismiss = onDismiss,
+        maxDate = today,
+        today = today,
     )
 }
 

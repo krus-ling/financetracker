@@ -68,6 +68,8 @@
     <string name="calendar_next_month_cd">Следующий месяц</string>
     <string name="calendar_toggle_year_month_cd">Выбрать месяц и год</string>
     <string name="calendar_today_action">Сегодня</string>
+    <string name="calendar_yesterday_action">Вчера</string>
+    <string name="calendar_day_before_yesterday_action">Позавчера</string>
     <string name="calendar_cancel">Отмена</string>
     <string name="calendar_apply">Применить</string>
     <string name="calendar_range_select_start">Выберите дату начала</string>
