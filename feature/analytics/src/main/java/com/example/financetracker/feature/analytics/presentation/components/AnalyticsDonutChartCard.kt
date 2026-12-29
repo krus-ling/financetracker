@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +34,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -87,6 +92,26 @@ fun AnalyticsDonutChartCard(
     val selectedSegment = arcs.firstOrNull { it.segment.id == selectedSegmentId }?.segment
     val currentOnSegmentClick by rememberUpdatedState(onSegmentClick)
 
+    val donutContentDescription = if (selectedSegment != null) {
+        stringResource(
+            R.string.analytics_donut_cd_selected,
+            selectedSegment.name,
+            selectedSegment.amountText,
+            selectedSegment.percent,
+        )
+    } else {
+        stringResource(R.string.analytics_donut_cd_summary, centerTitle, totalAmountText, subtitleText)
+    }
+    val clearSelectionLabel = stringResource(R.string.analytics_donut_action_clear)
+    val segmentActionLabels = arcs.map { arc ->
+        stringResource(
+            R.string.analytics_donut_action_select,
+            arc.segment.name,
+            arc.segment.amountText,
+            arc.segment.percent,
+        )
+    }
+
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
@@ -99,7 +124,34 @@ fun AnalyticsDonutChartCard(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(
-                modifier = Modifier.widthIn(max = 204.dp).aspectRatio(1f),
+                modifier = Modifier
+                    .widthIn(max = 204.dp)
+                    .aspectRatio(1f)
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = donutContentDescription
+                        if (arcs.isNotEmpty()) {
+                            val actions = buildList {
+                                arcs.forEachIndexed { index, arc ->
+                                    val seg = arc.segment
+                                    add(
+                                        CustomAccessibilityAction(label = segmentActionLabels[index]) {
+                                            currentOnSegmentClick(if (seg.id == selectedSegment?.id) null else seg.id)
+                                            true
+                                        },
+                                    )
+                                }
+                                if (selectedSegment != null) {
+                                    add(
+                                        CustomAccessibilityAction(label = clearSelectionLabel) {
+                                            currentOnSegmentClick(null)
+                                            true
+                                        },
+                                    )
+                                }
+                            }
+                            customActions = actions
+                        }
+                    },
                 contentAlignment = Alignment.Center,
             ) {
                 Canvas(
@@ -183,7 +235,8 @@ fun AnalyticsDonutChartCard(
                         onClick = { onCategoryDetailClick(selectedSegment.id) },
                         shape = CircleShape,
                         color = colors.primaryContainer.copy(alpha = 0.45f),
-                        contentColor = colors.onPrimaryContainer
+                        contentColor = colors.onPrimaryContainer,
+                        modifier = Modifier.minimumInteractiveComponentSize(),
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),

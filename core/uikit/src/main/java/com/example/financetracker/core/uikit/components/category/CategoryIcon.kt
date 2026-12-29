@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -28,10 +29,15 @@ fun CategoryIcon(
     modifier: Modifier = Modifier,
     size: Dp = 44.dp
 ) {
+    val surface = MaterialTheme.colorScheme.surface
+    val isDarkTheme = surface.luminance() < 0.5f
+    val themedStyle = remember(style, isDarkTheme, surface) {
+        CategoryStyleRegistry.resolveForTheme(style, isDarkTheme, surface)
+    }
     AppCircleIcon(
-        iconRes = style.iconResId,
-        backgroundColor = style.backgroundColor,
-        iconTint = style.iconColor,
+        iconRes = themedStyle.iconResId,
+        backgroundColor = themedStyle.backgroundColor,
+        iconTint = themedStyle.iconColor,
         modifier = modifier,
         size = size
     )
@@ -49,7 +55,15 @@ fun CategoryIcon(
     iconTint: Color? = null,
     size: Dp = 44.dp
 ) {
-    val style = remember(iconRes) { CategoryStyleRegistry.getStyle(iconRes) }
+    val surface = MaterialTheme.colorScheme.surface
+    val isDarkTheme = surface.luminance() < 0.5f
+    val style = remember(iconRes, isDarkTheme, surface) {
+        CategoryStyleRegistry.resolveForTheme(
+            style = CategoryStyleRegistry.getStyle(iconRes),
+            isDarkTheme = isDarkTheme,
+            darkSurface = surface,
+        )
+    }
     AppCircleIcon(
         iconRes = style.iconResId,
         backgroundColor = backgroundColor ?: style.backgroundColor,

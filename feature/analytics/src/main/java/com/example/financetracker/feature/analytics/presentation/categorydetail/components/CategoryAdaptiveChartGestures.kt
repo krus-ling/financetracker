@@ -157,7 +157,11 @@ internal fun Modifier.chartGestures(
                         val slop = viewConfiguration.touchSlop
                         if (dy > slop && dy >= dx) break
                         if (dx <= slop || dx <= dy) continue
-                        if (motion.isWaitingForWindow(current)) break
+                        if (motion.isWaitingForWindow(current)) {
+                            // Поглощаем горизонтальный свайп во время подгрузки окна, чтобы не уйти в HorizontalPager
+                            change.consume()
+                            continue
+                        }
                         settle?.cancel()
                         offsetSlots = motion.slotsFor(current)
                         origin = current

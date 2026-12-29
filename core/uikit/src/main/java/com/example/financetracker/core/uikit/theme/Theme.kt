@@ -2,7 +2,9 @@ package com.example.financetracker.core.uikit.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -14,6 +16,16 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+
+/** Единая шкала скруглений форм приложения (Samsung One UI 9). */
+val AppShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(28.dp),
+)
 
 private val LightColorScheme = lightColorScheme(
     primary = Primary,
@@ -39,6 +51,10 @@ private val LightColorScheme = lightColorScheme(
     onError = OnPrimary,
     errorContainer = ExpenseSoft,
     onErrorContainer = Expense,
+
+    inverseSurface = InkPrimary,
+    inverseOnSurface = SurfaceLight,
+    inversePrimary = PrimaryAccentDark,
 )
 
 private val DarkColorScheme = darkColorScheme(
@@ -65,6 +81,10 @@ private val DarkColorScheme = darkColorScheme(
     onError = OnErrorDark,
     errorContainer = ExpenseDark.copy(alpha = 0.15f),
     onErrorContainer = ExpenseDark,
+
+    inverseSurface = InkPrimaryDark,
+    inverseOnSurface = SurfaceDark,
+    inversePrimary = Primary,
 )
 
 /** Применяет цветовую схему, типографику и дополнительные цвета приложения. */
@@ -91,6 +111,7 @@ fun FinancetrackerTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,
+            shapes = AppShapes,
             content = content
         )
     }

@@ -386,27 +386,31 @@ fun HomeScreenContent(
                             trailingContent = {
                                 IconButton(
                                     onClick = onToggleBalanceVisibility,
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .background(
-                                            MaterialTheme.appColors.onBrand.copy(alpha = 0.14f),
-                                            CircleShape,
-                                        )
                                 ) {
-                                    Icon(
-                                        painter = painterResource(
-                                            if (uiState.isBalanceHidden) AppIcons.EyeOff else AppIcons.Eye
-                                        ),
-                                        contentDescription = stringResource(
-                                            if (uiState.isBalanceHidden) {
-                                                R.string.home_show_balance_cd
-                                            } else {
-                                                R.string.home_hide_balance_cd
-                                            }
-                                        ),
-                                        modifier = Modifier.size(AppIconSize.CardAction),
-                                        tint = MaterialTheme.appColors.onBrand
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .background(
+                                                MaterialTheme.appColors.onBrand.copy(alpha = 0.14f),
+                                                CircleShape,
+                                            ),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(
+                                                if (uiState.isBalanceHidden) AppIcons.EyeOff else AppIcons.Eye
+                                            ),
+                                            contentDescription = stringResource(
+                                                if (uiState.isBalanceHidden) {
+                                                    R.string.home_show_balance_cd
+                                                } else {
+                                                    R.string.home_hide_balance_cd
+                                                }
+                                            ),
+                                            modifier = Modifier.size(AppIconSize.CardAction),
+                                            tint = MaterialTheme.appColors.onBrand
+                                        )
+                                    }
                                 }
                             },
                             incomeAmount = uiState.monthlyIncome,

@@ -529,6 +529,10 @@ class HomeViewModel(
         }
     }
 
+    /** Возвращает операцию по идентификатору для восстановления формы редактирования после поворота. */
+    suspend fun getTransactionById(id: String): Transaction? =
+        transactionRepository.getTransactionById(id)
+
     /**
      * Возвращает список операций для конкретного счёта с лимитом.
      */

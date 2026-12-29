@@ -30,6 +30,10 @@
     <string name="analytics_donut_percent_of_total">%1$d%% от суммы</string>
     <string name="analytics_donut_hint">Нажмите на сектор, чтобы выделить категорию</string>
     <string name="analytics_donut_detail_action">%1$s · Подробнее</string>
+    <string name="analytics_donut_cd_summary">%1$s: %2$s, %3$s</string>
+    <string name="analytics_donut_cd_selected">%1$s: %2$s, %3$d%% от суммы</string>
+    <string name="analytics_donut_action_select">Выбрать %1$s: %2$s (%3$d%%)</string>
+    <string name="analytics_donut_action_clear">Снять выделение категории</string>
     <plurals name="analytics_categories_count">
         <item quantity="one">%d категория</item>
         <item quantity="few">%d категории</item>

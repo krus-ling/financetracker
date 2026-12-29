@@ -55,4 +55,11 @@
     <string name="voice_input_permission_subtitle">Разрешите в настройках</string>
     <string name="voice_input_unavailable_title">Голосовой ввод недоступен</string>
     <string name="voice_input_unavailable_subtitle">Проверьте сервис речи на устройстве</string>
+
+    <!-- Общие действия шторок -->
+    <string name="sheet_close_cd">Закрыть</string>
+    <string name="form_discard_title">Выйти без сохранения?</string>
+    <string name="form_discard_message">Введённые изменения не сохранятся.</string>
+    <string name="form_discard_confirm">Выйти</string>
+    <string name="form_discard_stay">Остаться</string>
 </resources>
