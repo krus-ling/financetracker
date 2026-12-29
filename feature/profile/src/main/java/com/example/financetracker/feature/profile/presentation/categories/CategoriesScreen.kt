@@ -1,12 +1,15 @@
 package com.example.financetracker.feature.profile.presentation.categories
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -81,6 +85,7 @@ import com.example.financetracker.feature.profile.R
 import com.example.financetracker.feature.profile.presentation.categories.sheet.AddCategorySheet
 import com.example.financetracker.feature.profile.presentation.categories.sheet.EditCategorySheet
 import com.example.financetracker.feature.profile.presentation.components.ProfileSectionCountHeader
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
@@ -121,6 +126,7 @@ fun CategoriesScreenContent(
     modifier: Modifier = Modifier,
     onSetCategoryHidden: (categoryId: String, isHidden: Boolean) -> Unit = { _, _ -> },
     onClearError: () -> Unit = {},
+    initialHiddenExpanded: Boolean = false,
 ) {
     val tabs = remember { listOf(CategoryType.EXPENSE, CategoryType.INCOME) }
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { tabs.size })
@@ -132,7 +138,7 @@ fun CategoriesScreenContent(
     val layoutDirection = LocalLayoutDirection.current
     val currentType = tabs[pagerState.currentPage]
 
-    var isHiddenExpanded by rememberSaveable { mutableStateOf(true) }
+    var isHiddenExpanded by rememberSaveable { mutableStateOf(initialHiddenExpanded) }
     var editingCategory by remember { mutableStateOf<Category?>(null) }
     var categoryToDelete by remember { mutableStateOf<Category?>(null) }
     var showAddCategorySheet by remember { mutableStateOf(false) }
@@ -366,6 +372,34 @@ private fun CategoryTabPage(
             .filter { it.isHidden }
             .sortedBy { it.isSystemOther }
     }
+    var expandScrollTrigger by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(expandScrollTrigger) {
+        if (expandScrollTrigger == 0) return@LaunchedEffect
+        for (waitMs in listOf(120L, 220L)) {
+            delay(waitMs)
+            val layout = listState.layoutInfo
+            val viewportTop = layout.viewportStartOffset + layout.beforeContentPadding
+            val viewportBottom = layout.viewportEndOffset - layout.afterContentPadding
+            val headerItem = layout.visibleItemsInfo.firstOrNull { it.key == "header_hidden" }
+            val cardItem = layout.visibleItemsInfo.firstOrNull { it.key == "card_hidden" }
+            if (cardItem == null) {
+                listState.animateScrollToItem((layout.totalItemsCount - 1).coerceAtLeast(0))
+            } else {
+                val neededScroll = (cardItem.offset + cardItem.size - viewportBottom).coerceAtLeast(0)
+                val maxScrollKeepingHeader = headerItem
+                    ?.let { (it.offset - viewportTop).coerceAtLeast(0) }
+                    ?: neededScroll
+                val delta = minOf(neededScroll, maxScrollKeepingHeader)
+                if (delta > 0) {
+                    listState.animateScrollBy(
+                        delta.toFloat(),
+                        tween(durationMillis = 260, easing = FastOutSlowInEasing),
+                    )
+                }
+            }
+        }
+    }
 
     LazyColumn(
         state = listState,
@@ -445,7 +479,11 @@ private fun CategoryTabPage(
                     ),
                     muted = true,
                     trailingIconRes = if (isHiddenExpanded) AppIcons.ChevronUp else AppIcons.ChevronDown,
-                    onClick = onToggleHiddenExpanded,
+                    onClick = {
+                        val willExpand = !isHiddenExpanded
+                        onToggleHiddenExpanded()
+                        if (willExpand) expandScrollTrigger++
+                    },
                     modifier = Modifier.padding(
                         top = if (customCategories.isNotEmpty() || systemCategories.isNotEmpty()) 12.dp else 0.dp,
                     ),
@@ -723,6 +761,7 @@ private fun CategoriesScreenLightPreview() {
             onSaveCategory = {},
             onCreateCategory = { _, _, _, _ -> },
             onDeleteCategory = {},
+            initialHiddenExpanded = true,
         )
     }
 }
@@ -740,6 +779,7 @@ private fun CategoriesScreenDarkPreview() {
             onSaveCategory = {},
             onCreateCategory = { _, _, _, _ -> },
             onDeleteCategory = {},
+            initialHiddenExpanded = true,
         )
     }
 }
@@ -757,6 +797,7 @@ private fun CategoriesScreenLargeFontPreview() {
             onSaveCategory = {},
             onCreateCategory = { _, _, _, _ -> },
             onDeleteCategory = {},
+            initialHiddenExpanded = true,
         )
     }
 }

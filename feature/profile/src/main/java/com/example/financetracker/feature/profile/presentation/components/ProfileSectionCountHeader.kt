@@ -1,8 +1,10 @@
 package com.example.financetracker.feature.profile.presentation.components
 
+import android.content.res.Configuration
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,7 +23,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.financetracker.core.uikit.components.icon.AppIcons
+import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 
 /**
  * Заголовок секции с пилюлей-счётчиком справа в стиле One UI 9
@@ -90,6 +95,60 @@ internal fun ProfileSectionCountHeader(
                     contentDescription = null,
                     tint = colors.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "1. Заголовок секции — Светлая тема", showBackground = true)
+@Composable
+private fun ProfileSectionCountHeaderLightPreview() {
+    FinancetrackerTheme(darkTheme = false) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                ProfileSectionCountHeader(
+                    title = "Счета",
+                    countLabel = "4 счёта",
+                )
+                ProfileSectionCountHeader(
+                    title = "Скрытые категории",
+                    countLabel = "2 категории",
+                    muted = true,
+                    trailingIconRes = AppIcons.ChevronDown,
+                    onClick = {},
+                )
+            }
+        }
+    }
+}
+
+@Preview(
+    name = "2. Заголовок секции — Тёмная тема",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+private fun ProfileSectionCountHeaderDarkPreview() {
+    FinancetrackerTheme(darkTheme = true) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                ProfileSectionCountHeader(
+                    title = "Счета",
+                    countLabel = "4 счёта",
+                )
+                ProfileSectionCountHeader(
+                    title = "Скрытые категории",
+                    countLabel = "2 категории",
+                    muted = true,
+                    trailingIconRes = AppIcons.ChevronDown,
+                    onClick = {},
                 )
             }
         }

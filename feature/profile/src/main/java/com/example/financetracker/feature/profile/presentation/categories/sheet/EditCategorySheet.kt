@@ -3,6 +3,7 @@ package com.example.financetracker.feature.profile.presentation.categories.sheet
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -396,19 +398,36 @@ private fun EditCategoryHeaderActions(
         }
 
         if (onHideCategory != null) {
-            IconButton(
+            val appColors = MaterialTheme.appColors
+            Surface(
                 onClick = {
                     focusManager.clearFocus(force = true)
                     onHideCategory()
                 },
-                modifier = Modifier.size(36.dp)
+                shape = CircleShape,
+                color = appColors.primaryTint,
+                border = BorderStroke(1.dp, appColors.primaryAccent),
             ) {
-                Icon(
-                    painter = painterResource(AppIcons.EyeOff),
-                    contentDescription = stringResource(R.string.category_edit_hide_cd),
-                    tint = MaterialTheme.appColors.primaryAccent,
-                    modifier = Modifier.size(20.dp)
-                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(AppIcons.EyeOff),
+                        contentDescription = null,
+                        tint = appColors.primaryAccent,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.category_edit_hide_button),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = appColors.primaryAccent,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
             }
         }
 

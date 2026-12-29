@@ -95,7 +95,7 @@
     <string name="categories_hidden_with_limit">Лимит %1$s ₽ · временно скрыт</string>
     <string name="categories_hidden_subtitle">Скрыта из новых операций</string>
     <string name="categories_restore_button">Вернуть</string>
-    <string name="category_edit_hide_cd">Скрыть категорию</string>
+    <string name="category_edit_hide_button">Скрыть</string>
     <string name="category_edit_system_name_locked">Название системной категории зафиксировано для автоподбора</string>
     <string name="category_edit_other_info">Базовая категория — её нельзя скрыть</string>
 
