@@ -1,12 +1,17 @@
-# Add project specific R8 rules here.
-# AGP will combine all keep rule files in src/main/keepRules to pass to R8
-#
-# For more details, see
-#   https://d.android.com/r/tools/r8/keep-rules
+# Project-specific R8 rules (auto-picked up by AGP 9 from src/main/keepRules).
+# AndroidX, Kotlin, Coroutines, Room, Parcelable, Enums, and kotlinx-serialization
+# ship their own consumer keep rules — do not add redundant blanket rules for them.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# ONNX Runtime Android (1.32.0) consumer proguard.txt only keeps telemetry classes,
+# not the JNI-accessed Java wrapper classes called from libonnxruntime4j_jni.so.
+-keep class ai.onnxruntime.** { *; }
+
+# Strip android.util.Log calls in release builds to avoid leaking error details to logcat (SEC-8).
+-assumenosideeffects class android.util.Log {
+    public static boolean isLoggable(java.lang.String, int);
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+    public static int w(...);
+    public static int e(...);
+}
