@@ -78,6 +78,26 @@
     <string name="trash_cleared">Корзина очищена</string>
     <string name="category_created">Категория создана</string>
     <string name="category_deleted">Категория «%1$s» удалена</string>
+    <string name="category_hidden">Категория «%1$s» скрыта</string>
+    <string name="category_restored">Категория «%1$s» возвращена</string>
+    <string name="category_undo">Отменить</string>
+    <string name="categories_back_cd">Назад</string>
+    <string name="categories_new_cd">Новая категория</string>
+    <string name="categories_tab_expense">Расходы</string>
+    <string name="categories_tab_income">Доходы</string>
+    <string name="categories_section_custom">Пользовательские</string>
+    <string name="categories_section_system">Системные</string>
+    <string name="categories_section_hidden">Скрытые</string>
+    <string name="categories_empty">В этом разделе пока нет категорий</string>
+    <string name="categories_limit_value">Лимит: %1$s ₽ / мес</string>
+    <string name="categories_limit_none">Без лимита</string>
+    <string name="categories_income_subtitle">Категория дохода</string>
+    <string name="categories_hidden_with_limit">Лимит %1$s ₽ · временно скрыт</string>
+    <string name="categories_hidden_subtitle">Скрыта из новых операций</string>
+    <string name="categories_restore_button">Вернуть</string>
+    <string name="category_edit_hide_cd">Скрыть категорию</string>
+    <string name="category_edit_system_name_locked">Название системной категории зафиксировано для автоподбора</string>
+    <string name="category_edit_other_info">Базовая категория — её нельзя скрыть</string>
 
     <!-- Настройки и выбор темы -->
     <string name="profile_section_settings">Настройки</string>
@@ -135,7 +155,7 @@
     <string name="accounts_total_balance">Общий баланс</string>
     <string name="accounts_show_balances_cd">Показать суммы</string>
     <string name="accounts_hide_balances_cd">Скрыть суммы</string>
-    <string name="accounts_section_title">Счета\u00A0· %1$d</string>
+    <string name="accounts_section_title">Счета</string>
     <string name="accounts_add_account">Добавить счёт</string>
     <string name="accounts_default_badge">Основной</string>
     <string name="accounts_empty_title">Счетов пока нет</string>

@@ -7,14 +7,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
@@ -41,8 +46,10 @@ import com.example.financetracker.core.uikit.components.category.CategoryStyleRe
 import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.sheet.AppFormBottomSheet
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
+import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.core.uikit.util.AmountFormatter
 import com.example.financetracker.core.uikit.util.toMoneyOrNull
+import com.example.financetracker.feature.profile.R
 import com.example.financetracker.feature.profile.presentation.categories.components.CategoryBudgetLimitSlot
 import com.example.financetracker.feature.profile.presentation.categories.components.CategoryIconAndStyleSection
 import com.example.financetracker.feature.profile.presentation.categories.components.CategoryNameWithPreviewRow
@@ -69,13 +76,15 @@ fun EditCategorySheet(
     category: Category,
     onDismiss: () -> Unit,
     onSaveCategory: (Category) -> Unit,
-    onDeleteCategory: (() -> Unit)? = null
+    onDeleteCategory: (() -> Unit)? = null,
+    onHideCategory: (() -> Unit)? = null,
 ) {
     EditCategorySheetContent(
         category = category,
         onDismiss = onDismiss,
         onSaveCategory = onSaveCategory,
-        onDeleteCategory = onDeleteCategory
+        onDeleteCategory = onDeleteCategory,
+        onHideCategory = onHideCategory,
     )
 }
 
@@ -98,6 +107,7 @@ private fun EditCategorySheetContent(
     onDismiss: () -> Unit,
     onSaveCategory: (Category) -> Unit,
     onDeleteCategory: (() -> Unit)? = null,
+    onHideCategory: (() -> Unit)? = null,
     initialStylePanelVisible: Boolean = false,
     previewName: String? = null,
     previewLimitText: String? = null
@@ -144,7 +154,9 @@ private fun EditCategorySheetContent(
     }
 
     // Валидация и вычисление изменений относительно исходной категории
-    val trimmedName = name.trim()
+    val isNameLocked = category.isSystem
+    val effectiveName = if (isNameLocked) category.name else name
+    val trimmedName = effectiveName.trim()
     val isNameValid = trimmedName.isNotEmpty()
 
     val parsedLimit = remember(category.type, limitText) {
@@ -168,13 +180,13 @@ private fun EditCategorySheetContent(
             backgroundArgb != initialBgArgb ||
             iconArgb != initialFgArgb
 
-    val hasDataChanges = trimmedName != category.name.trim() ||
+    val hasDataChanges = (!isNameLocked && trimmedName != category.name.trim()) ||
             hasVisualChanges ||
             (category.type == CategoryType.EXPENSE && effectiveLimit != initialLimit)
 
     // Кнопка «Сбросить» появляется и при промежуточных правках (пробелы, некорректный ввод)
     val hasResettableChanges = hasDataChanges ||
-            name != category.name ||
+            (!isNameLocked && name != category.name) ||
             limitText != initialLimitText
 
     val canSave = isNameValid && !isLimitFormatError && hasDataChanges && !isSubmitting
@@ -227,7 +239,8 @@ private fun EditCategorySheetContent(
             EditCategoryHeaderActions(
                 canReset = hasResettableChanges,
                 onReset = resetToInitial,
-                onDeleteCategory = onDeleteCategory
+                onDeleteCategory = onDeleteCategory,
+                onHideCategory = onHideCategory,
             )
         }
     ) { clearFocus ->
@@ -236,20 +249,53 @@ private fun EditCategorySheetContent(
             iconResId = selectedIconOption.iconResId,
             backgroundColor = backgroundColor,
             iconColor = iconColor,
-            name = name,
+            name = effectiveName,
             isError = !isNameValid,
             imeAction = if (category.type == CategoryType.EXPENSE) {
                 ImeAction.Next
             } else {
                 ImeAction.Done
             },
-            onNameChanged = { name = it },
+            onNameChanged = { if (!isNameLocked) name = it },
             onPreviewClick = {
                 clearFocus()
                 isStylePanelVisible = !isStylePanelVisible
             },
-            onDone = clearFocus
+            onDone = clearFocus,
+            nameReadOnly = isNameLocked,
+            lockedSupportingText = if (isNameLocked) {
+                stringResource(R.string.category_edit_system_name_locked)
+            } else {
+                null
+            },
         )
+
+        if (category.isSystemOther) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.appColors.primaryTint,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(AppIcons.Info),
+                        contentDescription = null,
+                        tint = MaterialTheme.appColors.primaryAccent,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.category_edit_other_info),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.appColors.primaryAccent,
+                    )
+                }
+            }
+        }
 
         // Сетка иконок и раскрывающаяся панель цветов
         CategoryIconAndStyleSection(
@@ -312,7 +358,8 @@ private fun EditCategorySheetContent(
 private fun EditCategoryHeaderActions(
     canReset: Boolean,
     onReset: () -> Unit,
-    onDeleteCategory: (() -> Unit)?
+    onDeleteCategory: (() -> Unit)?,
+    onHideCategory: (() -> Unit)?,
 ) {
     val focusManager = LocalFocusManager.current
 
@@ -344,6 +391,23 @@ private fun EditCategoryHeaderActions(
                     text = "Сбросить",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+
+        if (onHideCategory != null) {
+            IconButton(
+                onClick = {
+                    focusManager.clearFocus(force = true)
+                    onHideCategory()
+                },
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(
+                    painter = painterResource(AppIcons.EyeOff),
+                    contentDescription = stringResource(R.string.category_edit_hide_cd),
+                    tint = MaterialTheme.appColors.primaryAccent,
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
@@ -386,7 +450,28 @@ private fun EditCategorySystemExpensePreview() {
             ),
             onDismiss = {},
             onSaveCategory = {},
-            onDeleteCategory = null
+            onDeleteCategory = null,
+            onHideCategory = {},
+        )
+    }
+}
+
+@Preview(name = "1б. Системная «Другое» (Тёмная)", showBackground = true)
+@Composable
+private fun EditCategorySystemOtherDarkPreview() {
+    FinancetrackerTheme(darkTheme = true) {
+        EditCategorySheet(
+            category = Category(
+                id = "other",
+                name = Category.OTHER_CATEGORY_NAME,
+                type = CategoryType.EXPENSE,
+                iconRes = "ic_category_other",
+                isSystem = true,
+            ),
+            onDismiss = {},
+            onSaveCategory = {},
+            onDeleteCategory = null,
+            onHideCategory = null,
         )
     }
 }

@@ -23,10 +23,9 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -37,6 +36,7 @@ import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.text.AmountText
 import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.feature.profile.R
+import com.example.financetracker.feature.profile.presentation.components.ProfileSectionCountHeader
 import com.example.financetracker.feature.profile.presentation.profile.components.ProfileItemCard
 
 /** Отображает активные счета в одной карточке в порядке репозитория. */
@@ -52,12 +52,13 @@ internal fun AccountsListCard(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = stringResource(R.string.accounts_section_title, accounts.size),
-            modifier = Modifier.padding(start = 6.dp).semantics { heading() },
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.appColors.primaryAccent,
+        ProfileSectionCountHeader(
+            title = stringResource(R.string.accounts_section_title),
+            countLabel = pluralStringResource(
+                R.plurals.profile_accounts_plural,
+                accounts.size,
+                accounts.size,
+            ),
         )
         Surface(
             modifier = Modifier.fillMaxWidth(),

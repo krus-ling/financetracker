@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -36,8 +37,8 @@ import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.state.AppEmptyStateCard
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
-import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.feature.profile.R
+import com.example.financetracker.feature.profile.presentation.components.ProfileSectionCountHeader
 import com.example.financetracker.feature.profile.presentation.monthlylimits.MonthlyLimitItem
 import com.example.financetracker.feature.profile.presentation.monthlylimits.MonthlyLimitsUiState
 import java.time.YearMonth
@@ -134,14 +135,14 @@ private fun LazyListScope.monthlyLimitSection(
     if (entries.isEmpty()) return
 
     item(key = "section-$title", contentType = "section_header") {
-        Text(
-            text = stringResource(title),
-            modifier = Modifier
-                .padding(start = 6.dp, top = 18.dp, bottom = 8.dp)
-                .semantics { heading() },
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.appColors.primaryAccent,
+        ProfileSectionCountHeader(
+            title = stringResource(title),
+            countLabel = pluralStringResource(
+                R.plurals.profile_categories_plural,
+                entries.size,
+                entries.size,
+            ),
+            modifier = Modifier.padding(top = 18.dp, bottom = 6.dp),
         )
     }
 
