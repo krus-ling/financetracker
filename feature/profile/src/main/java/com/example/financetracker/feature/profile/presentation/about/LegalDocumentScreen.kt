@@ -37,6 +37,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.financetracker.core.uikit.components.scroll.BottomEdgeFade
+import com.example.financetracker.core.uikit.components.scroll.StandardBottomEdgeFadeHeight
 import com.example.financetracker.core.uikit.components.scroll.rememberBottomEdgeFadeAlpha
 import com.example.financetracker.core.uikit.components.topbar.CollapsibleTopBar
 import com.example.financetracker.core.uikit.components.topbar.CompactTopBarHeight
@@ -153,7 +154,7 @@ fun LegalDocumentScreen(
 
             BottomEdgeFade(
                 alpha = { bottomFadeAlpha.value },
-                height = 64.dp + innerPadding.calculateBottomPadding(),
+                height = StandardBottomEdgeFadeHeight + innerPadding.calculateBottomPadding(),
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
 
