@@ -106,6 +106,7 @@ val LocalAppFormSheetDismiss = staticCompositionLocalOf<() -> Unit> { {} }
  *   под клавиатуру не выделяется.
  * @param overlayContent Оверлей поверх содержимого шторки без прокрутки с формой.
  * @param isOverlayActive Блокирует свайп и закрытие шторки, пока поверх неё показан активный оверлей.
+ * @param showHeader Показывает заголовок и ручку перетаскивания.
  * @param content Поля формы в прокручиваемой колонке. Переданная функция `clearFocus`
  *   снимает фокус и скрывает системную клавиатуру.
  */
@@ -132,6 +133,7 @@ fun AppFormBottomSheet(
     bottomKeyboardContent: (@Composable (clearFocus: () -> Unit) -> Unit)? = null,
     overlayContent: (@Composable BoxScope.() -> Unit)? = null,
     isOverlayActive: Boolean = false,
+    showHeader: Boolean = true,
     content: @Composable ColumnScope.(clearFocus: () -> Unit) -> Unit
 ) {
     if (LocalInspectionMode.current) {
@@ -146,6 +148,7 @@ fun AppFormBottomSheet(
             isPrimaryEnabled = isPrimaryEnabled,
             bottomKeyboardContent = bottomKeyboardContent,
             overlayContent = overlayContent,
+            showHeader = showHeader,
             content = content
         )
         return
@@ -324,23 +327,24 @@ fun AppFormBottomSheet(
                         detectTapGestures(onTap = { clearAllFocus() })
                     }
             ) {
-                // 1. Верхняя ручка и шапка — за них шторку можно потянуть вниз
-                AppFormSheetDragHandle(
-                    isCompact = isShortWindow,
-                    onTap = clearAllFocus,
-                )
+                if (showHeader) {
+                    AppFormSheetDragHandle(
+                        isCompact = isShortWindow,
+                        onTap = clearAllFocus,
+                    )
 
-                AppFormSheetHeader(
-                    title = title,
-                    titleLeadingContent = titleLeadingContent,
-                    titleTrailingContent = titleTrailingContent,
-                    bottomPadding = when {
-                        isLandscapeLayout -> 6.dp
-                        isShortWindow -> 8.dp
-                        else -> 12.dp
-                    },
-                    onHeaderTap = clearAllFocus
-                )
+                    AppFormSheetHeader(
+                        title = title,
+                        titleLeadingContent = titleLeadingContent,
+                        titleTrailingContent = titleTrailingContent,
+                        bottomPadding = when {
+                            isLandscapeLayout -> 6.dp
+                            isShortWindow -> 8.dp
+                            else -> 12.dp
+                        },
+                        onHeaderTap = clearAllFocus,
+                    )
+                }
 
                 // 2. Всё ниже шапки: при allowContentSheetDrag = false вертикальный свайп самой шторки отключён
                 if (isLandscapeLayout) {

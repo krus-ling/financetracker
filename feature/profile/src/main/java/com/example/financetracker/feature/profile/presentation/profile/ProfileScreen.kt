@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,10 +66,12 @@ import com.example.financetracker.feature.profile.presentation.export.ExportData
 import com.example.financetracker.feature.profile.presentation.export.ExportEvent
 import com.example.financetracker.feature.profile.presentation.profile.components.ProfileHeroCard
 import com.example.financetracker.feature.profile.presentation.profile.components.ProfileItemCard
+import com.example.financetracker.feature.profile.presentation.profile.sheets.EditProfileSheet
 import com.example.financetracker.feature.profile.presentation.profile.sheets.QuickAddSettingsSheet
 import com.example.financetracker.feature.profile.presentation.profile.sheets.ThemePickerSheet
 import com.example.financetracker.feature.profile.presentation.profile.sheets.quickAddSubtitle
 import com.example.financetracker.feature.profile.presentation.profile.sheets.titleRes
+import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -105,8 +108,11 @@ fun ProfileScreen(
     val exportUiState by exportViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
+    val snackbarScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val editProfileSnackbarHostState = remember { SnackbarHostState() }
     var showExportSheet by rememberSaveable { mutableStateOf(false) }
+    var showEditProfileSheet by rememberSaveable { mutableStateOf(false) }
 
     val appVersionName = remember(context) { context.resolveAppVersionName() }
 
@@ -147,6 +153,25 @@ fun ProfileScreen(
         }
     }
 
+    val profileSavedMsg = stringResource(R.string.profile_saved)
+    val profileAvatarSaveErrorMsg = stringResource(R.string.profile_avatar_save_error)
+
+    LaunchedEffect(uiState.profileEvent) {
+        when (uiState.profileEvent) {
+            ProfileEvent.Saved -> {
+                showEditProfileSheet = false
+                viewModel.consumeProfileEvent()
+                snackbarScope.launch { snackbarHostState.showSnackbar(profileSavedMsg) }
+            }
+            ProfileEvent.AvatarSaveFailed -> {
+                val hostState = if (showEditProfileSheet) editProfileSnackbarHostState else snackbarHostState
+                viewModel.consumeProfileEvent()
+                snackbarScope.launch { hostState.showSnackbar(profileAvatarSaveErrorMsg) }
+            }
+            null -> Unit
+        }
+    }
+
     ProfileScreenContent(
         uiState = uiState,
         appVersionName = appVersionName,
@@ -155,6 +180,7 @@ fun ProfileScreen(
         onOpenTrash = onOpenTrash,
         onOpenMonthlyLimits = onOpenMonthlyLimits,
         onOpenExport = { showExportSheet = true },
+        onEditProfile = { showEditProfileSheet = true },
         onOpenAbout = onOpenAbout,
         onThemeSelected = viewModel::setThemeMode,
         onQuickAddModeSelected = viewModel::setQuickAddDefaultMode,
@@ -166,6 +192,22 @@ fun ProfileScreen(
         listState = listState,
         isBalanceHidden = isBalanceHidden,
     )
+
+    if (showEditProfileSheet && !uiState.isLoading) {
+        EditProfileSheet(
+            initialName = uiState.userName,
+            initialAvatarPath = uiState.userAvatarPath,
+            isSaving = uiState.isSavingProfile,
+            onSave = viewModel::saveUserProfile,
+            onDismiss = {
+                if (!uiState.isSavingProfile) {
+                    editProfileSnackbarHostState.currentSnackbarData?.dismiss()
+                    showEditProfileSheet = false
+                }
+            },
+            snackbarHostState = editProfileSnackbarHostState,
+        )
+    }
 
     if (showExportSheet) {
         ExportDataSheet(
@@ -199,6 +241,7 @@ internal fun ProfileScreenContent(
     onOpenTrash: () -> Unit,
     onOpenMonthlyLimits: () -> Unit,
     onOpenExport: () -> Unit,
+    onEditProfile: () -> Unit,
     onOpenAbout: () -> Unit,
     onThemeSelected: (AppThemeMode) -> Unit,
     onQuickAddModeSelected: (QuickAddDefaultMode) -> Unit,
@@ -242,6 +285,9 @@ internal fun ProfileScreenContent(
                     categoriesCount = uiState.totalCategoriesCount,
                     transactionsCount = uiState.transactionsCount,
                     modifier = Modifier.padding(bottom = 18.dp),
+                    userName = uiState.userName,
+                    userAvatarPath = uiState.userAvatarPath,
+                    onClick = onEditProfile,
                 )
             }
             item(key = "profile_finance") {
@@ -539,6 +585,7 @@ private fun ProfileScreenPreview() {
                     deletedTransactionsCount = if (isDark) 0 else 2,
                     themeMode = if (isDark) AppThemeMode.DARK else AppThemeMode.SYSTEM,
                     hideBalanceOnLaunch = isDark,
+                    userName = if (isDark) "Егор" else "",
                 ),
                 appVersionName = "0.7.0-beta.1",
                 onOpenAccounts = {},
@@ -546,6 +593,7 @@ private fun ProfileScreenPreview() {
                 onOpenTrash = {},
                 onOpenMonthlyLimits = {},
                 onOpenExport = {},
+                onEditProfile = {},
                 onOpenAbout = {},
                 onThemeSelected = {},
                 onQuickAddModeSelected = {},
