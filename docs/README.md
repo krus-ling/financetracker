@@ -1,42 +1,28 @@
-# 📚 Документация проекта «Трекер личных финансов»
+# 📚 Документация проекта Finance Tracker
 
-Добро пожаловать в базу знаний и архитектурную документацию проекта. Ниже представлены подробные руководства по ключевым слоям приложения.
+База знаний и техническая документация проекта. Продуктовое описание для пользователей находится в корневом [README.md](../README.md).
 
 ---
 
 ## 📑 Разделы документации
 
-1. [**🎨 UI Kit и Дизайн-система (`docs/uikit-components.md`)**](uikit-components.md)
-   - Архитектурные правила построения компонентов.
-   - Каталог всех UI-элементов: карточки счетов, чипы категорий, специализированные поля ввода, кнопки, пружинный селектор типа операции, компонент денежной суммы и базовая адаптивная шторка `AppFormBottomSheet`.
-   - Оптимизация производительности: утилита `AmountFormatter`, исключение лишних рекомпозиций и нагрузки на GC.
+1. [**🛠 Руководство разработчика (`docs/development.md`)**](development.md)
+   - Актуальный стек и версии библиотек (`libs.versions.toml`), карта итераций 1–8, сборка, тесты, правила веток и коммитов.
 
-2. [**🗄️ База данных и слой хранения (`docs/database-architecture.md`)**](database-architecture.md)
-   - Схема таблиц Room (`accounts`, `categories`, `transactions`).
-   - Внешние ключи (Foreign Keys), каскадное удаление и защита от рассинхронизации.
-   - Атомарность операций через `appDatabase.withTransaction`.
-   - Безопасная инициализация базы без гонок потоков и автопосев категорий.
-   - Внедрение зависимостей через Koin (`databaseModule`).
+2. [**📋 Сводный отчёт по аудитам (`docs/audit-summary.md`)**](audit-summary.md)
+   - Единый актуальный трекер оставшихся проблем (безопасность, Room, производительность, доступность, UX, стиль) с приоритетами P0–P3 и планом исправления по 5 волнам.
 
 3. [**🏛️ Общая архитектура приложения (`docs/app-architecture.md`)**](app-architecture.md)
-   - Многомодульная структура (`:app`, `:feature:home`, `:core:database`, `:core:uikit`, `:core:model`).
-   - Однонаправленный поток данных (Unidirectional Data Flow) и связка `Flow` $\rightarrow$ `HomeViewModel` $\rightarrow$ `StateFlow` $\rightarrow$ `Compose`.
-   - Паттерн Stateful/Stateless для `MainScaffold` и быстрая работа Compose Preview.
-   - Цепочки вызова модальных окон (BottomSheet Chaining) и адаптивный Edge-to-Edge дизайн.
+   - 8 Gradle-модулей, 5 Koin-модулей, 10 ViewModel, двухуровневая навигация (4 вкладки `HorizontalPager` + Navigation 3 с 9 маршрутами), поток данных UDF.
 
-4. [**🧠 Быстрый ввод текста и голоса (`docs/fast-input-nlp-architecture.md`)**](fast-input-nlp-architecture.md)
-   - 7-стадийный пайплайн `FastTransactionParser` и защита от коллизии дат/сумм.
-   - 4-уровневый Entity Matcher (стемминг, Дамерау-Левенштейн, Room-память, On-Device BERT ONNX).
+4. [**🗄️ База данных и слой хранения (`docs/database-architecture.md`)**](database-architecture.md)
+   - Схема таблиц Room **v15**, внешние ключи, снимки удалённых счетов и категорий, скрытие категорий (`isHidden`), транзакционность и DataStore `AppSettings`.
 
-5. [**🔍 Архитектурный аудит и бэклог техдолга (`docs/architecture-audit.md`)**](architecture-audit.md)
-   - Выявленные недочёты в коде с оценкой серьёзности (`Double` для денег, тихие ошибки, God-объекты, тестируемость) и пошаговым планом исправления.
-   - Отложенные задачи на будущие итерации (Detekt, `build-logic`, харденинг Room, Baseline Profiles).
+5. [**🎨 UI Kit и Дизайн-система (`docs/uikit-components.md`)**](uikit-components.md)
+   - Каталог компонентов `:core:uikit`: тема One UI 9, 52 Lucide-иконки `AppIcons`, `UserAvatar`, `ScrollEdgeFade`, `AppFormBottomSheet`, `AmountCalculatorKeyboard`, `VoiceInputOverlay`.
 
-6. [**🛡️ Аудит безопасности (`docs/security-audit.md`)**](security-audit.md)
-   - Проверка манифестов, хранения данных, release-сборки, зависимостей и CI с оценкой рисков и статусом находок.
-
-7. [**🎨 UI/UX, One UI 9 и Performance-аудит (`docs/ui-ux-performance-audit.md`)**](ui-ux-performance-audit.md)
-   - Причины лагов истории на Главной (`HomeScreen`, виртуализация дней, индексы Room, `@Immutable`), находки по UX/доступности, фрагментация стиля, соответствие One UI 9 и приоритетный план работ.
+6. [**🧠 Быстрый ввод текста и голоса (`docs/fast-input-nlp-architecture.md`)**](fast-input-nlp-architecture.md)
+   - 7-стадийный пайплайн `FastTransactionParser`, 4-уровневый Entity Matcher и On-Device BERT (ONNX Runtime).
 
 ---
 
@@ -46,3 +32,6 @@
 - [Итерация 2: Scaffolding, зависимости и чистая архитектура](../iterations/iteration-2/README.md)
 - [Итерация 3: Многомодульность, Room DB и навигация](../iterations/iteration-3/README.md)
 - [Итерация 4: Дашборд, счета и бюджеты](../iterations/iteration-4/README.md)
+- [Итерация 5: Быстрый ввод, ONNX, кастомизация категорий и UX](../iterations/iteration-5/README.md)
+- [Итерация 6: Полный CRUD операций, корзина, снимки счетов и скрытие баланса](../iterations/iteration-6/README.md)
+- [Итерация 7: `Money`, Аналитика, Динамика, калькулятор, голос, экспорт и One UI 9](../iterations/iteration-7/README.md)

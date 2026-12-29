@@ -1,0 +1,116 @@
+# 📋 Сводный отчёт по аудитам и план доработок
+
+Единый актуальный трекер всех оставшихся проблем по безопасности, надёжности данных, производительности, доступности, UX и консистентности UI. Обобщён по результатам проверок (аудит безопасности, аудит производительности и UX/One UI 9, архитектурный аудит, UX/UI-бэклог Этапов 1–5) с повторной сверкой по коду ветки `iter-7` (`0f373fd`).
+
+---
+
+## 1. Что уже закрыто в Итерации 7
+
+Ниже задачи, которые **уже реализованы и влиты в `iter-7`** — их больше не нужно держать в очереди:
+
+* **Архитектура и качество кода:**
+  * `A1` — денежные суммы переведены с `Double` на `@JvmInline value class Money(val minorUnits: Long)` + Room `MIGRATION_11_12`.
+  * `A2` / `A3` — типизированные ошибки `Outcome<TransactionError, T>` и `UiError` + `stringResource(...)`, утечка `throwable.localizedMessage` устранена.
+  * `A4` — DI диспетчеров (`dispatchersModule`), инъекция во все ViewModel и `OnDeviceBertEmbedder`, удалены `withContext` из Composable.
+  * `A5` — выделены 10 независимых ViewModel по фичам (`Home`, `AccountDetail`, `Analytics`, `CategoryAnalytics`, `Profile`, `Accounts`, `Categories`, `MonthlyLimits`, `Trash`, `DataExport`), подключены `entryDecorators` Navigation 3.
+  * `A6` — декомпозированы топ-3 файла-гиганта (`AddAccountBottomSheet`, `AccountDetailScreen`, `QuickAddTransactionSheet`).
+  * `A7` — базовое покрытие JVM unit-тестами на ViewModel, `Money`, `AmountFormatter`, парсер, экспорт и Room-тесты.
+  * `A8` — документация синхронизирована с кодом и `libs.versions.toml` (обновлено в этом коммите).
+  * `A9` (цвета) — единая палитра One UI 9 через `MaterialTheme.colorScheme` и `MaterialTheme.appColors`.
+* **Производительность:**
+  * `P1` — прямое чтение `listState.layoutInfo.viewportEndOffset - viewportStartOffset` в теле `HomeScreenContent` удалено (PR #44); оставшиеся чтения `listState.layoutInfo` в `HomeScreen.kt` находятся внутри `derivedStateOf` (подгрузка) и `LaunchedEffect` (однократный автоскролл поиска).
+* **UX/UI-бэклог (Этапы 1–5):**
+  * Закрыты **все 18/18 задач** (PR #44–#49): палитра One UI 9, 52 собственные Lucide-иконки (`AppIcons`) и удаление `material-icons-extended`, парящий `BottomNavBar` (4 вкладки + раздвижной `+`), `ScrollEdgeFade` (усилен градиент `colorStops`), разблокированный нативный Predictive Back, режимы быстрого ввода и long-press голос, фильтры с 6 частыми категориями, редизайн карточки баланса/лимитов/корзины, скрытие категорий (`Room v15`) и локальный профиль (`UserAvatar` + Photo Picker).
+
+---
+
+## 2. Сводная матрица оставшихся проблем
+
+| Приоритет | ID | Область | Суть проблемы | Влияние |
+|:---:|:---|:---|:---|:---|
+| **🔴 P0** | `SEC-1` | Безопасность / Сторы | ONNX Runtime `1.32.0` тянет `INTERNET`, `ACCESS_NETWORK_STATE` и `TelemetryInitializer` в release-манифест — конфликт с Политикой конфиденциальности | Сторы / приватность |
+| **🔴 P0** | `SEC-2 / DB-1` | Надёжность данных | `fallbackToDestructiveMigration(true)` и `exportSchema = false` в `AppDatabase.kt` — риск молча потерять всю историю при пропущенной миграции | Сохранность БД |
+| **🔴 P0** | `PERF-1` | Производительность | Монолитный `TransactionDayCard` без построчной виртуализации и `contentType`; нет индекса `(isDeleted, dateTime)` в `TransactionEntity`; квадратичная дозагрузка `LIMIT 30 → 60 → N` и повторная сортировка; поиск по всей БД без `debounce` и пагинации | FPS / 120 Гц |
+| **🟠 P1** | `SEC-3 / PERF-2` | Release / Размер | `optimization { enable = false }` (нет R8), `ui-tooling` в `implementation` в `:core:uikit` (экспортирует `PreviewActivity`), неиспользуемые Ktor и `coil-network-okhttp` | Размер APK / R8 |
+| **🟠 P1** | `SEC-4` | Приватность / Бэкап | `allowBackup="true"` при пустых `backup_rules.xml` и `data_extraction_rules.xml` (бэкап БД и истории фраз без обязательного шифрования) | Приватность данных |
+| **🟠 P1** | `UX-1` | Сохранность ввода | Тап по фону и «Назад» в `AppFormBottomSheet` обходят `hasUnsavedChanges` без диалога подтверждения; `editingTransaction` в `MainScaffold.kt` хранится в `remember` вместо ID в `rememberSaveable` | Потеря черновика |
+| **🟠 P1** | `UX-2` | Доступность (a11y) | Touch targets `< 48.dp` у частых кнопок; нет TalkBack-семантики на кольцевой диаграмме `AnalyticsDonutChartCard` | Доступность |
+| **🟡 P2** | `PERF-3` | Плавность Compose | `@Immutable` на крупных `UiState` со списками при Strong Skipping Mode; лишние поля быстрого ввода в `HomeUiState`; `beyondViewportPageCount = 1` в `MainTabsContent` | Лишние рекомпозиции |
+| **🟡 P2** | `UX-3` | Жесты | Проверить и изолировать конфликт горизонтального `chartGestures` (вкладка «Динамика») с корневым `HorizontalPager` | Удобство графика |
+| **🟡 P2** | `UX-4` | Полнота сценариев | Есть экспорт JSON-бэкапа, но нет импорта; в `TransactionFormSelectors` нет поиска/быстрого создания категории при большом списке | Восстановление копии |
+| **🟡 P2** | `UI-1` | Единообразие стиля | Дубли `ProfileSheet` и `CategoryDetailInfoSheet`; пастельные фоны `CategoryStyle` в тёмной теме; `Card(elevation)` в `DeletedTransactionCard` вместо плоского `Surface(22.dp)`; неполные шкалы `Type.kt` и `Shapes` | Консистентность UI |
+| **🟢 P3** | `SEC-5` | Приватность UI | Балансы видны в миниатюре списка недавних приложений при включённом `hideBalanceOnLaunch` (`setRecentsScreenshotEnabled(false)` на API 33+) | Миниатюра недавних |
+| **🟢 P3** | `SEC-6` | Корректность расчётов | Нет проверки переполнения `Long` в `Money.plus`, `minus`, `sumOfMoney` и разумного верхнего лимита ввода | Крайние суммы |
+| **🟢 P3** | `SEC-7` | CI | В `.github/workflows/android-ci.yml` нет блока `permissions: contents: read` и SHA-пининга экшенов | Гигиена CI |
+| **🟢 P3** | `SEC-8` | Полировка / Логи | Нет `shouldShowRequestPermissionRationale` для `RECORD_AUDIO`; вырезание `Log.*` в release через R8 | UX разрешений / логи |
+| **🟢 P3** | `PERF-4` | Микрооптимизации | `remember(iconRes)` в `CategoryIcon`, `remember` мапперов в `AnalyticsScreen`, кэш `Brush` в `VoiceControlPill`, `graphicsLayer { alpha }`, Baseline Profiles + Macrobenchmark | Запас плавности |
+| **🟢 P3** | `DEV-1` | Поддержка / DevEx | Detekt + ktlint + Compose Rules (`detekt-baseline.xml`), `build-logic` Convention Plugins, постепенный вынос оставшихся хардкод-строк в `strings.xml` | Поддерживаемость |
+
+---
+
+## 3. Детализация по уровням опасности и важности
+
+### 🔴 P0 — Критические (блокеры публичного релиза)
+
+1. **`SEC-1`: Незадекларированные `INTERNET`, `ACCESS_NETWORK_STATE` и `TelemetryInitializer` от ONNX Runtime.**
+   * В [app/src/main/AndroidManifest.xml](../app/src/main/AndroidManifest.xml) нужно явно удалить оба разрешения и `ai.onnxruntime.TelemetryInitializer` через `tools:node="remove"`.
+   * После правки обязательно проверить итоговый файл `app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml` командой `.\gradlew.bat :app:processReleaseMainManifest`.
+2. **`SEC-2 / DB-1`: Риск безвозвратной потери БД (`fallbackToDestructiveMigration` + `exportSchema = false`).**
+   * [AppDatabase.kt:32](../core/database/src/main/java/com/example/financetracker/core/database/AppDatabase.kt#L32) (`exportSchema = false`) и [AppDatabase.kt:266](../core/database/src/main/java/com/example/financetracker/core/database/AppDatabase.kt#L266) (`.fallbackToDestructiveMigration(true)`).
+   * Решение: включить `exportSchema = true` с директорией схем KSP, убрать destructive fallback (или жёстко ограничить только debug при осознанном решении), написать тесты миграций на `MigrationTestHelper`.
+3. **`PERF-1`: Каскад лагов ленты истории на 120 Гц и при росте таблицы `transactions`.**
+   * [TransactionDayGroupView.kt:100](../feature/home/src/main/java/com/example/financetracker/feature/home/presentation/components/TransactionDayGroupView.kt#L100) — рендер всех операций дня внутри одного `item(key = "day_card_...")` без `itemsIndexed` и `contentType` (аналогично в `CategoryAnalyticsScreen.kt`).
+   * [TransactionEntity.kt:33-35](../core/database/src/main/java/com/example/financetracker/core/database/entity/TransactionEntity.kt#L33-L35) — нет индекса `(isDeleted, dateTime)` (добавить в `MIGRATION_15_16`).
+   * `HomeViewModel.kt` — квадратичная дозагрузка `LIMIT 30 → 60 → N`, двойная сортировка в `TransactionGrouper.kt`, поиск по всей таблице без `debounce(150..200 ms)` и пагинации отфильтрованной выдачи.
+
+### 🟠 P1 — Высокая важность (релизная защита, сохранность ввода, доступность)
+
+4. **`SEC-3 / PERF-2`: Release-сборка без R8 и лишние компоненты/зависимости.**
+   * [app/build.gradle.kts:51-53](../app/build.gradle.kts#L51-L53): `optimization { enable = false }` → включить R8/shrinkResources с проверенными keep-правилами для ONNX Runtime и `kotlinx-serialization`.
+   * [core/uikit/build.gradle.kts:31](../core/uikit/build.gradle.kts#L31): перевести `implementation(libs.androidx.compose.ui.tooling)` в `debugImplementation`, чтобы не экспортировать `PreviewActivity` в release.
+   * Временно убрать неиспользуемые сетевые зависимости (`ktor-client-*`, `coil-network-okhttp`) до старта этапа облачной синхронизации.
+5. **`SEC-4`: Резервное копирование Android Auto Backup.**
+   * Принять явное решение для `allowBackup` в [AndroidManifest.xml](../app/src/main/AndroidManifest.xml) и правил `backup_rules.xml` / `data_extraction_rules.xml`: либо `<cloud-backup disableIfNoEncryptionCapabilities="true">`, либо `allowBackup="false"` с опорой на ручной JSON-экспорт (и синхронизировать раздел 6 Политики конфиденциальности).
+6. **`UX-1`: Потеря черновика формы и редактирования при повороте.**
+   * Перехватывать `hasUnsavedChanges` в `AppFormBottomSheet.onDismissRequest` с диалогом «Отбросить изменения?».
+   * В [MainScaffold.kt:250](../app/src/main/java/com/example/financetracker/navigation/MainScaffold.kt#L250) хранить `editingTransactionId: String?` в `rememberSaveable` вместо `Transaction?` в `remember`.
+7. **`UX-2`: Минимальные области нажатия (`48.dp`) и TalkBack для диаграммы.**
+   * Добавить `minimumInteractiveComponentSize()` / внешний padding на частые кнопки `< 48.dp` (`HomeScreen`, `HomeHistoryControls`, `FastInputSection`, `EditTransactionSheet`, `AnalyticsDynamicsChartCard`).
+   * Добавить доступную семантику для `AnalyticsDonutChartCard` (описание сегментов и выбор через список категорий под кольцом).
+
+### 🟡 P2 — Средняя важность (плавность, полнота сценариев, стиль)
+
+8. **`PERF-3`:** Снять `@Immutable` с крупных экранных `UiState` со списками (Strong Skipping Mode сравнивает списки по ссылке за `O(1)`), вынести данные быстрого ввода из `HomeUiState`, проверить `beyondViewportPageCount = 0` в `MainTabsContent.kt`.
+9. **`UX-3`:** Проверить и изолировать горизонтальный жест `chartGestures` (вкладка «Динамика») от корневого `HorizontalPager`.
+10. **`UX-4`:** Реализовать импорт/восстановление JSON-бэкапа (парсер с жёсткой валидацией схемы, лимитом размера файла и атомарной записью в `withTransaction`); добавить поиск/кнопку «+ Категория» в `TransactionFormSelectors`.
+11. **`UI-1`:** Вынести общий `AppInfoBottomSheet` (`:core:uikit`) вместо `ProfileSheet` и `CategoryDetailInfoSheet`; адаптировать пастельные фоны `CategoryStyle` под тёмную тему; перевести `DeletedTransactionCard` / `DeletedAccountCard` с `Card(elevation)` на плоские `Surface(22.dp)` с рамкой `outline.copy(alpha = 0.5f)`; заполнить шкалы `Type.kt` и `MaterialTheme.shapes`.
+
+### 🟢 P3 — Низкий риск (полировка, безопасность мелочей и DevEx)
+
+12. **`SEC-5`:** `setRecentsScreenshotEnabled(false)` (API 33+) при включённом `hideBalanceOnLaunch`.
+13. **`SEC-6`:** Проверки переполнения в `Money` (`Math.addExact` / верхний предел суммы на входе).
+14. **`SEC-7`:** `permissions: contents: read` и SHA-пининг actions в `.github/workflows/android-ci.yml`.
+15. **`SEC-8`:** Пояснение перед запросом `RECORD_AUDIO` (`shouldShowRequestPermissionRationale`) и удаление `Log.*` в release через R8.
+16. **`PERF-4`:** `remember(iconRes)` в [CategoryIcon.kt:51](../core/uikit/src/main/java/com/example/financetracker/core/uikit/components/category/CategoryIcon.kt#L51), `remember` мапперов в [AnalyticsScreen.kt:225-226](../feature/analytics/src/main/java/com/example/financetracker/feature/analytics/presentation/AnalyticsScreen.kt#L225-L226), кэш `Brush` в `VoiceControlPill`, `graphicsLayer { alpha }` вместо `Modifier.alpha`, а затем замеры **Macrobenchmark / Baseline Profiles** строго на release-сборке.
+17. **`DEV-1`:** Подключить Detekt + ktlint + Compose Rules (`detekt-baseline.xml`), рассмотреть `build-logic` Convention Plugins и продолжать выносить оставшиеся строки в `strings.xml` по правилу бойскаута.
+
+---
+
+## 4. План выполнения по волнам
+
+| Волна | Ветка | Задачи | Зачем именно в таком порядке |
+|:---:|:---|:---|:---|
+| **1** | `fix/release-security-and-room-hardening` | `SEC-1`, `SEC-2 / DB-1`, `SEC-4` | Сначала устранить блокеры сторов, риск потери БД и несоответствие Политики конфиденциальности |
+| **2** | `build/release-r8-and-cleanup` | `SEC-3 / PERF-2`, `SEC-8` (логи), `SEC-7` (CI) | Включить R8, убрать `PreviewActivity` и лишние сетевые библиотеки — дальше замеры производительности будут честными |
+| **3** | `perf/history-scroll-and-db-index` | `PERF-1` (`MIGRATION_15_16`), `PERF-3`, `PERF-4` (быстрые правки) | Убрать фризы ленты, ускорить запросы и поиск, опираясь уже на схему с `exportSchema = true` и release-сборку |
+| **4** | `fix/ux-safety-a11y-consistency` | `UX-1`, `UX-2`, `UX-3`, `UI-1` | Закрыть потерю черновиков, доступность TalkBack/`48.dp`, конфликт жестов графика и остатки стилевых дублей |
+| **5** | `feat/backup-import-and-polish` | `UX-4` (импорт JSON), `SEC-5`, `SEC-6`, `PERF-4` (Baseline Profiles), `DEV-1` | Добавить восстановление резервной копии, защитить миниатюру недавних, границы `Money` и инструменты качества |
+
+---
+
+## 5. Что обязательно проверить на устройстве
+
+* **Merged release manifest:** убедиться, что в release APK нет `INTERNET`, `ACCESS_NETWORK_STATE`, `TelemetryInitializer` и `PreviewActivity`.
+* **R8 release-сборка:** полный прогон всех сценариев — ONNX-подбор категорий в быстром вводе, голосовой ввод, экспорт CSV/JSON, Navigation 3 сериализация, фото профиля (`ImageDecoder` + Coil 3).
+* **Производительность (release + Macrobenchmark / Perfetto):** тестовая база 3 000+ операций, быстрый флинг Главной, дозагрузка страниц и поиск до и после Волны 3.
+* **Жесты и доступность:** прокрутка графика «Динамика» у обоих краёв истории внутри `HorizontalPager`, обход TalkBack по `AnalyticsDonutChartCard` и кнопкам с `48.dp`, шрифт `130–200%`, светлая и тёмная темы.
