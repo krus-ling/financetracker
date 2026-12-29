@@ -71,10 +71,11 @@ object AppIcons {
     @DrawableRes val TrendingDown: Int = R.drawable.ic_ui_trending_down
     @DrawableRes val TrendingFlat: Int = R.drawable.ic_ui_trending_flat
 
-    // Формы и профиль (10)
+    // Формы и профиль (11)
     @DrawableRes val Calendar: Int = R.drawable.ic_ui_calendar
     @DrawableRes val Notes: Int = R.drawable.ic_ui_notes
     @DrawableRes val Mic: Int = R.drawable.ic_ui_mic
+    @DrawableRes val Camera: Int = R.drawable.ic_ui_camera
     @DrawableRes val Palette: Int = R.drawable.ic_ui_palette
     @DrawableRes val Lock: Int = R.drawable.ic_ui_lock
     @DrawableRes val Bell: Int = R.drawable.ic_ui_bell
@@ -140,6 +141,7 @@ private val PreviewAllIcons = listOf(
     "Calendar" to AppIcons.Calendar,
     "Notes" to AppIcons.Notes,
     "Mic" to AppIcons.Mic,
+    "Camera" to AppIcons.Camera,
     "Palette" to AppIcons.Palette,
     "Lock" to AppIcons.Lock,
     "Bell" to AppIcons.Bell,

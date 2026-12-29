@@ -16,4 +16,10 @@ data class AppSettings(
     val hideBalanceOnLaunch: Boolean = false,
     val quickAddDefaultMode: QuickAddDefaultMode = QuickAddDefaultMode.MANUAL,
     val quickAddLongPressVoice: Boolean = true,
-)
+    val userName: String = "",
+    val userAvatarPath: String? = null,
+) {
+    companion object {
+        const val MAX_USER_NAME_LENGTH = 32
+    }
+}
