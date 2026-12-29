@@ -47,6 +47,7 @@ internal data class CategoryBackupDto(
     val iconRes: String,
     val budgetLimitMinorUnits: Long?,
     val isSystem: Boolean,
+    val isHidden: Boolean = false,
 )
 
 @Serializable
@@ -108,6 +109,7 @@ class JsonBackupExporter {
                     iconRes = cat.iconRes,
                     budgetLimitMinorUnits = cat.budgetLimit?.minorUnits,
                     isSystem = cat.isSystem,
+                    isHidden = cat.isHidden,
                 )
             },
             transactions = bundle.transactions

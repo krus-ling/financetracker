@@ -45,7 +45,8 @@ fun CategoryEntity.toDomain(): Category {
         type = type,
         iconRes = iconRes,
         budgetLimit = budgetLimit?.let(::Money),
-        isSystem = isSystem
+        isSystem = isSystem,
+        isHidden = isHidden,
     )
 }
 
@@ -56,7 +57,8 @@ fun Category.toEntity(): CategoryEntity {
         type = type,
         iconRes = iconRes,
         budgetLimit = budgetLimit?.minorUnits,
-        isSystem = isSystem
+        isSystem = isSystem,
+        isHidden = isHidden,
     )
 }
 

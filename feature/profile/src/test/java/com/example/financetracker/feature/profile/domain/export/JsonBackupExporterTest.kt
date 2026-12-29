@@ -53,6 +53,7 @@ class JsonBackupExporterTest {
                     iconRes = "ic_food",
                     budgetLimit = Money(20_000_00L),
                     isSystem = true,
+                    isHidden = true,
                 ),
                 Category(
                     id = "c2",
@@ -114,6 +115,7 @@ class JsonBackupExporterTest {
 
         assertEquals(2, decoded.categories.size)
         assertEquals(20_000_00L, decoded.categories[0].budgetLimitMinorUnits)
+        assertTrue(decoded.categories[0].isHidden)
         assertNull(decoded.categories[1].budgetLimitMinorUnits)
 
         assertEquals(2, decoded.transactions.size)

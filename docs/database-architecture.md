@@ -6,7 +6,7 @@
 
 ## 🏗️ Общая схема базы данных
 
-База данных `finance_tracker.db` управляется классом [AppDatabase.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/AppDatabase.kt) (актуальная версия схемы — **14**, история явных миграций `MIGRATION_7_8` → `MIGRATION_8_9` → `MIGRATION_9_10` → `MIGRATION_10_11` → `MIGRATION_11_12` → `MIGRATION_12_13` → `MIGRATION_13_14`).
+База данных `finance_tracker.db` управляется классом [AppDatabase.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/AppDatabase.kt) (актуальная версия схемы — **15**, история явных миграций `MIGRATION_7_8` → `MIGRATION_8_9` → `MIGRATION_9_10` → `MIGRATION_10_11` → `MIGRATION_11_12` → `MIGRATION_12_13` → `MIGRATION_13_14` → `MIGRATION_14_15`).
 
 ```text
  ┌──────────────────────┐          ┌──────────────────────────────┐
@@ -63,7 +63,8 @@
 - `type: CategoryType` — тип (`EXPENSE`, `INCOME`).
 - `iconRes: String` — строковый ключ иконки или закодированный стиль `"<iconKey>|<BG_HEX>|<FG_HEX>"`.
 - `budgetLimit: Long?` — опциональный месячный лимит расходов в копейках (`INTEGER`, маппится в `Money?`).
-- `isSystem: Boolean` — защита предустановленных системных категорий от удаления.
+- `isSystem: Boolean` — защита предустановленных системных категорий от удаления и переименования.
+- `isHidden: Boolean` — временное скрытие системной категории (кроме «Другое») из форм ввода, лимитов и счётчиков профиля при сохранении её в истории, аналитике и бэкапе (`MIGRATION_14_15`, `DEFAULT 0`).
 
 ### 3. `TransactionEntity` (Таблица `transactions`)
 - `id: Long` — первичный автоинкрементный ключ.

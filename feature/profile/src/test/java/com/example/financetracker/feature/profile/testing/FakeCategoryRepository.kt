@@ -80,6 +80,17 @@ class FakeCategoryRepository : CategoryRepository {
         }
     }
 
+    override suspend fun setCategoryHidden(categoryId: String, isHidden: Boolean) {
+        exceptionToThrow?.let { throw it }
+        categoriesFlow.value = categoriesFlow.value.map { category ->
+            if (category.id == categoryId && (!isHidden || category.canBeHidden)) {
+                category.copy(isHidden = isHidden)
+            } else {
+                category
+            }
+        }
+    }
+
     override suspend fun deleteCategory(categoryId: String) {
         exceptionToThrow?.let { throw it }
         deletedCategoryIds += categoryId
