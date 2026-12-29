@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.example.financetracker.core.uikit.components.feedback.AppSnackbarHost
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -480,7 +480,7 @@ internal fun MainScaffoldContent(
         }
         )
 
-        SnackbarHost(
+        AppSnackbarHost(
             hostState = undoSnackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -551,6 +551,12 @@ internal fun MainScaffoldContent(
                 onCreateAccount(name, initialBalance, isDefault, type, iconRes) { newId ->
                     if (returnToQuickAdd) quickAddAccountId = newId
                 }
+                showSnackbarMessage(
+                    resources.getString(R.string.account_created),
+                    null,
+                    SnackbarDuration.Short,
+                    null,
+                )
                 addAccountOrigin = null
                 showQuickAdd = returnToQuickAdd
             },
@@ -584,7 +590,15 @@ internal fun MainScaffoldContent(
             categories = homeUiState.categories,
             accounts = homeUiState.accounts,
             onDismiss = closeTransactionEditor,
-            onSave = onUpdateTransaction,
+            onSave = { updated ->
+                onUpdateTransaction(updated)
+                showSnackbarMessage(
+                    resources.getString(R.string.transaction_saved),
+                    null,
+                    SnackbarDuration.Short,
+                    null,
+                )
+            },
             onDelete = { txId ->
                 onDeleteTransaction(txId) {
                     showSnackbarMessage(

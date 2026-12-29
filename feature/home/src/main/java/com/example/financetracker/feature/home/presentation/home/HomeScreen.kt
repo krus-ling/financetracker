@@ -34,8 +34,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.rememberCoroutineScope
+import com.example.financetracker.core.uikit.components.feedback.AppSnackbarHost
+import kotlinx.coroutines.launch
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -265,8 +267,11 @@ fun HomeScreenContent(
         }
     }
 
-    /** Хост для показа всплывающих уведомлений об ошибках */
+    /** Хост для показа всплывающих уведомлений об ошибках и подтверждениях */
     val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarScope = rememberCoroutineScope()
+    val accountCreatedMessage = stringResource(R.string.account_created)
+    val accountRestoredMessage = stringResource(R.string.account_restored)
 
     /** Быстрый O(1) доступ к счетам и категориям по их уникальному id */
     val accountsMap = remember(uiState.accounts, uiState.deletedAccounts) {
@@ -612,7 +617,7 @@ fun HomeScreenContent(
                     }
                 }
 
-                SnackbarHost(
+                AppSnackbarHost(
                     hostState = snackbarHostState,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -633,10 +638,22 @@ fun HomeScreenContent(
                     type,
                     iconRes
                 )
+                snackbarScope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(accountCreatedMessage)
+                }
                 showAddAccountSheet = false
             },
             onCheckDeletedAccount = onCheckDeletedAccount,
-            onRestoreDeletedAccount = onRestoreDeletedAccount,
+            onRestoreDeletedAccount = onRestoreDeletedAccount?.let { restore ->
+                { accountId ->
+                    restore(accountId)
+                    snackbarScope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(accountRestoredMessage)
+                    }
+                }
+            },
             onPurgeDeletedAccount = onPurgeDeletedAccount,
             onGetAccountTransactions = onGetAccountTransactions,
             categories = uiState.categories,

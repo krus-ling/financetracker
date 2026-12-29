@@ -14,8 +14,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.rememberCoroutineScope
+import com.example.financetracker.core.uikit.components.feedback.AppSnackbarHost
+import com.example.financetracker.feature.home.R
+import kotlinx.coroutines.launch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -205,8 +208,10 @@ fun AccountDetailScreenContent(
     val bottomFadeAlpha = rememberBottomEdgeFadeAlpha(listState)
     val layoutDirection = LocalLayoutDirection.current
 
-    /** Хост для показа всплывающих уведомлений об ошибках */
+    /** Хост для показа всплывающих уведомлений об ошибках и подтверждениях */
     val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarScope = rememberCoroutineScope()
+    val accountUpdatedMessage = stringResource(R.string.account_updated)
     val errorText = uiState.error?.let { stringResource(it.toMessage()) }
 
     LaunchedEffect(uiState.error) {
@@ -240,7 +245,7 @@ fun AccountDetailScreenContent(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { AppSnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { innerPadding ->
         val topAndSideInsets = PaddingValues(
@@ -368,7 +373,13 @@ fun AccountDetailScreenContent(
         EditAccountBottomSheet(
             account = uiState.account,
             onDismiss = { isEditing = false },
-            onSave = onSave
+            onSave = { updated ->
+                onSave(updated)
+                snackbarScope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(accountUpdatedMessage)
+                }
+            },
         )
     }
 

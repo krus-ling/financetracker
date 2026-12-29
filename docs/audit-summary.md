@@ -34,6 +34,12 @@
   * `PERF-3` — снят `@Immutable` с крупных коллекционных `UiState` для `LazyColumn`/`HorizontalPager` (оставлен `O(1)` `===` под Strong Skipping Mode); `learnedCategoryKeywords`, `learnedAccountAliases` и `recentFastInputPhrases` вынесены из `HomeUiState`.
   * `PERF-4` (быстрые правки) — `remember(iconRes)` в `CategoryIcon`, `remember` в мапперах `AnalyticsUiMapper`, кэш `Brush` в `VoiceControlPill`, `.graphicsLayer { alpha }` в `QuickAddTransactionSheet` и `AnalyticsDynamicsChartCard`.
   * `UX` запуска — подключён `androidx.core:core-splashscreen:1.2.0` (удержание системного сплэша до загрузки `AppSettings` и `HomeUiState` с защитным таймаутом `1.5 с`, светлая и тёмная темы в `values/themes.xml` и `values-night/themes.xml`).
+* **Волна 4 (`iter-8`, `fix/ux-safety-a11y-consistency`):**
+  * `UX-1` — диалог подтверждения «Выйти без сохранения?» в `AppFormBottomSheet` при `hasUnsavedChanges = true` (тап по фону, системное «Назад», свайп, «Отмена»); восстановление `EditTransactionSheet` после поворота по `editingTransactionId: String?` в `rememberSaveable` с догрузкой из Room.
+  * `UX-2` — touch target `>= 48.dp` у кнопок в `HomeScreen`, `HomeHistoryControls`, `EditTransactionSheet`, `FastInputSection`, `AnalyticsDynamicsChartCard` и `AnalyticsDonutChartCard`; TalkBack-описание и `customActions` на кольцевой диаграмме.
+  * `UX-3` — горизонтальный жест графика «Динамика» изолирован от корневого `HorizontalPager` (поглощение свайпа во время доводки окна + `nestedScroll` guard).
+  * `UI-1` — вынесен общий `AppInfoBottomSheet` (переведены `ProfileSheet` и `CategoryDetailInfoSheet`); пастельные фоны `CategoryStyle` адаптируются под тёмную тему; карточки корзины переведены на плоские `Surface(22.dp)`; заполнена типографика `Type.kt`, добавлены `AppShapes` и `inverse*` цвета в `Theme.kt`.
+  * Календарь и снекбары One UI 9 — созданы `AppDatePickerSheet`, `AppDateRangePickerSheet` и `AppSnackbarHost` в `:core:uikit`, заменены все 3 Material `DatePicker`/`DateRangePicker` и все 9 сырых `SnackbarHost`, добавлены недостающие подтверждающие снекбары (`account_created`, `account_restored`, `account_updated`, `transaction_saved`, `category_saved`, `monthly_limit_saved/removed`).
 
 ---
 
@@ -41,11 +47,7 @@
 
 | Приоритет | ID | Область | Суть проблемы | Влияние |
 |:---:|:---|:---|:---|:---|
-| **🟠 P1** | `UX-1` | Сохранность ввода | Тап по фону и «Назад» в `AppFormBottomSheet` обходят `hasUnsavedChanges` без диалога подтверждения; `editingTransaction` в `MainScaffold.kt` хранится в `remember` вместо ID в `rememberSaveable` | Потеря черновика |
-| **🟠 P1** | `UX-2` | Доступность (a11y) | Touch targets `< 48.dp` у частых кнопок; нет TalkBack-семантики на кольцевой диаграмме `AnalyticsDonutChartCard` | Доступность |
-| **🟡 P2** | `UX-3` | Жесты | Проверить и изолировать конфликт горизонтального `chartGestures` (вкладка «Динамика») с корневым `HorizontalPager` | Удобство графика |
 | **🟡 P2** | `UX-4` | Полнота сценариев | Есть экспорт JSON-бэкапа, но нет импорта; в `TransactionFormSelectors` нет поиска/быстрого создания категории при большом списке | Восстановление копии |
-| **🟡 P2** | `UI-1` | Единообразие стиля | Дубли `ProfileSheet` и `CategoryDetailInfoSheet`; пастельные фоны `CategoryStyle` в тёмной теме; `Card(elevation)` в `DeletedTransactionCard` вместо плоского `Surface(22.dp)`; неполные шкалы `Type.kt` и `Shapes` | Консистентность UI |
 | **🟢 P3** | `SEC-5` | Приватность UI | Балансы видны в миниатюре списка недавних приложений при включённом `hideBalanceOnLaunch` (`setRecentsScreenshotEnabled(false)` на API 33+) | Миниатюра недавних |
 | **🟢 P3** | `SEC-6` | Корректность расчётов | Нет проверки переполнения `Long` в `Money.plus`, `minus`, `sumOfMoney` и разумного верхнего лимита ввода | Крайние суммы |
 | **🟢 P3** | `SEC-8` | Полировка | Нет `shouldShowRequestPermissionRationale` для `RECORD_AUDIO` | UX разрешений |

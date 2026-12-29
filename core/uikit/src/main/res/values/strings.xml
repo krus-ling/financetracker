@@ -62,4 +62,23 @@
     <string name="form_discard_message">Введённые изменения не сохранятся.</string>
     <string name="form_discard_confirm">Выйти</string>
     <string name="form_discard_stay">Остаться</string>
+
+    <!-- Календарь Samsung One UI 9 -->
+    <string name="calendar_prev_month_cd">Предыдущий месяц</string>
+    <string name="calendar_next_month_cd">Следующий месяц</string>
+    <string name="calendar_toggle_year_month_cd">Выбрать месяц и год</string>
+    <string name="calendar_today_action">Сегодня</string>
+    <string name="calendar_cancel">Отмена</string>
+    <string name="calendar_apply">Применить</string>
+    <string name="calendar_range_select_start">Выберите дату начала</string>
+    <string name="calendar_range_select_end">Выберите дату окончания</string>
+    <string name="calendar_year_suffix">%1$d г.</string>
+    <string name="calendar_month_year_format">%1$s %2$d г.</string>
+    <string name="calendar_weekday_mon">ПН</string>
+    <string name="calendar_weekday_tue">ВТ</string>
+    <string name="calendar_weekday_wed">СР</string>
+    <string name="calendar_weekday_thu">ЧТ</string>
+    <string name="calendar_weekday_fri">ПТ</string>
+    <string name="calendar_weekday_sat">СБ</string>
+    <string name="calendar_weekday_sun">ВС</string>
 </resources>
