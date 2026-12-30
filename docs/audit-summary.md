@@ -45,6 +45,8 @@
   * `SEC-5` — в `MainActivity` на Android 13+ подключён `setRecentsScreenshotEnabled(!settings.hideBalanceOnLaunch)` для скрытия балансов в миниатюре недавних приложений.
   * `SEC-6` — в `Money` добавлен верхний предел ручного ввода `MAX_INPUT_MINOR_UNITS` (`999 999 999,99 ₽`) и насыщающая арифметика в `plus`, `minus`, `sumOfMoney`, `unaryMinus`, `abs` с unit-тестами.
   * `SEC-8` — в `TransactionVoiceInputState` добавлен rationale-диалог перед запросом `RECORD_AUDIO` (`shouldShowRequestPermissionRationale`).
+* **Итерация 9 (`iter-9`, `perf/baseline-profile-and-aab`):**
+  * `PERF-4` (Baseline Profiles) — подключены `androidx.profileinstaller:1.4.1` и модуль `:baselineprofile` (`androidx.baselineprofile:1.5.0`), устранён конфликт AGP 9.5 `optimization.enable` с `nonMinifiedRelease`, сгенерированы и встроены необфусцированные `baseline-prof.txt` / `startup-prof.txt` (25 724 строки), настроены `.aab` и опциональные ABI-сплиты (`arm64-v8a` `56.14 MB` вместо `165.38 MB` универсального APK).
 
 ---
 
@@ -52,7 +54,6 @@
 
 | Приоритет | ID | Область | Суть проблемы | Влияние |
 |:---:|:---|:---|:---|:---|
-| **🟢 P3** | `PERF-4` | Микрооптимизации | Baseline Profiles + Macrobenchmark на release-сборке (отложено до переименования `applicationId` перед публикацией) | Запас плавности |
 | **🟢 P3** | `DEV-1` | Поддержка / DevEx | Detekt + ktlint + Compose Rules (`detekt-baseline.xml`), `build-logic` Convention Plugins, постепенный вынос оставшихся хардкод-строк в `strings.xml` | Поддерживаемость |
 
 ---

@@ -83,4 +83,15 @@
     <string name="calendar_weekday_fri">ПТ</string>
     <string name="calendar_weekday_sat">СБ</string>
     <string name="calendar_weekday_sun">ВС</string>
+
+    <!-- Баннер обновления приложения -->
+    <string name="update_banner_available_title">Доступно обновление</string>
+    <string name="update_banner_action_update">Обновить</string>
+    <string name="update_banner_dismiss_cd">Скрыть уведомление об обновлении</string>
+    <string name="update_banner_downloading_title">Загрузка обновления</string>
+    <string name="update_banner_downloading_subtitle">Можно продолжать работу</string>
+    <string name="update_banner_preparing_subtitle">Подготовка установки…</string>
+    <string name="update_banner_progress_percent">%1$d%%</string>
+    <string name="update_banner_ready_title">Обновление готово</string>
+    <string name="update_banner_action_install">Установить</string>
 </resources>

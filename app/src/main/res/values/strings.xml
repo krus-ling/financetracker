@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">financetracker</string>
+    <string name="app_name">Лимито</string>
     <string name="add_transaction_cd">Добавить операцию</string>
     <string name="nav_tab_home">Главная</string>
     <string name="nav_tab_limits">Лимиты</string>

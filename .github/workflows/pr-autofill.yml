@@ -56,33 +56,6 @@ jobs:
               };
             });
 
-            let formattedCommits;
-            if (parsed.length === 1) {
-              const single = parsed[0];
-              if (single.bodyLines.length > 0) {
-                formattedCommits = single.bodyLines
-                  .map((line) => (/^[-*]\s+/.test(line) ? line : `- ${line}`))
-                  .join('\n');
-              } else {
-                formattedCommits = `- **${single.subject}** (\`${single.sha}\`)`;
-              }
-            } else if (parsed.length <= 5) {
-              formattedCommits = parsed
-                .map((c) => {
-                  const header = `- **${c.subject}** (\`${c.sha}\`)`;
-                  if (c.bodyLines.length === 0) return header;
-                  const details = c.bodyLines
-                    .map((line) => `  - ${line.replace(/^[-*]\s+/, '')}`)
-                    .join('\n');
-                  return `${header}\n${details}`;
-                })
-                .join('\n');
-            } else {
-              formattedCommits = parsed
-                .map((c) => `- **${c.subject}** (\`${c.sha}\`)`)
-                .join('\n');
-            }
-
             // Перечитываем актуальный PR прямо перед записью, чтобы снизить риск перезаписи ручных правок
             const { data: pr } = await github.rest.pulls.get({
               owner,
@@ -107,11 +80,155 @@ jobs:
               }
             }
 
+            const formatCommitWithDetails = (c) => {
+              const header = `- **${c.subject}** (\`${c.sha}\`)`;
+              if (c.bodyLines.length === 0) return header;
+              const details = c.bodyLines
+                .map((line) => `  - ${line.replace(/^[-*]\s+/, '')}`)
+                .join('\n');
+              return `${header}\n${details}`;
+            };
+
+            const classifyCommit = (subject) => {
+              const m = subject.match(/^([a-z]+)(\([^)]*\))?!?:/i);
+              const type = m ? m[1].toLowerCase() : '';
+              if (type === 'feat') return 'Новое';
+              if (type === 'fix') return 'Исправления';
+              if (['refactor', 'perf', 'ui', 'style'].includes(type)) {
+                return 'Улучшения и рефакторинг';
+              }
+              if (['ci', 'build', 'chore'].includes(type)) {
+                return 'Сборка и инфраструктура';
+              }
+              if (['docs', 'test'].includes(type)) {
+                return 'Документация и тесты';
+              }
+              return 'Прочее';
+            };
+
+            let formattedCommits;
+            if (parsed.length === 1) {
+              const single = parsed[0];
+              if (single.bodyLines.length > 0 && single.subject === newTitle.trim()) {
+                formattedCommits = single.bodyLines
+                  .map((line) => (/^[-*]\s+/.test(line) ? line : `- ${line}`))
+                  .join('\n');
+              } else {
+                formattedCommits = formatCommitWithDetails(single);
+              }
+            } else if (parsed.length <= 3) {
+              formattedCommits = parsed.map(formatCommitWithDetails).join('\n');
+            } else {
+              const groupOrder = [
+                'Новое',
+                'Исправления',
+                'Улучшения и рефакторинг',
+                'Сборка и инфраструктура',
+                'Документация и тесты',
+                'Прочее',
+              ];
+              const groups = new Map();
+              for (const name of groupOrder) groups.set(name, []);
+              for (const c of parsed) {
+                groups.get(classifyCommit(c.subject)).push(c);
+              }
+              const nonEmpty = groupOrder.filter((name) => groups.get(name).length > 0);
+              if (nonEmpty.length === 1) {
+                formattedCommits = groups
+                  .get(nonEmpty[0])
+                  .map((c) => `- **${c.subject}** (\`${c.sha}\`)`)
+                  .join('\n');
+              } else {
+                formattedCommits = nonEmpty
+                  .map((name) => {
+                    const items = groups
+                      .get(name)
+                      .map((c) => `- **${c.subject}** (\`${c.sha}\`)`)
+                      .join('\n');
+                    return `### ${name}\n${items}`;
+                  })
+                  .join('\n\n');
+              }
+            }
+
+            // Компактная строка масштаба изменений
+            const pluralFiles = (n) => {
+              const mod10 = n % 10;
+              const mod100 = n % 100;
+              if (mod10 === 1 && mod100 !== 11) return `${n} файл`;
+              if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+                return `${n} файла`;
+              }
+              return `${n} файлов`;
+            };
+
+            const classifyScope = (filePath) => {
+              if (filePath.startsWith('app/')) return ':app';
+              const coreMatch = filePath.match(/^core\/([^/]+)\//);
+              if (coreMatch) return `:core:${coreMatch[1]}`;
+              const featureMatch = filePath.match(/^feature\/([^/]+)\//);
+              if (featureMatch) return `:feature:${featureMatch[1]}`;
+              if (filePath.startsWith('.github/')) return 'CI';
+              if (
+                filePath.startsWith('docs/') ||
+                filePath.startsWith('iterations/') ||
+                filePath === 'README.md' ||
+                filePath === 'PROJECT_STRUCTURE.md'
+              ) {
+                return 'docs';
+              }
+              if (
+                filePath.startsWith('gradle/') ||
+                filePath.endsWith('.gradle.kts') ||
+                filePath === 'gradle.properties'
+              ) {
+                return 'gradle';
+              }
+              if (filePath.startsWith('.agents/') || filePath === 'AGENTS.md') {
+                return 'agents';
+              }
+              return null;
+            };
+
+            let scopeSummary = '';
+            try {
+              const files = await github.paginate(github.rest.pulls.listFiles, {
+                owner,
+                repo,
+                pull_number,
+                per_page: 100,
+              });
+              if (files.length > 0) {
+                const scopes = new Set();
+                let additions = 0;
+                let deletions = 0;
+                for (const f of files) {
+                  additions += f.additions || 0;
+                  deletions += f.deletions || 0;
+                  const s = classifyScope(f.filename || '');
+                  if (s) scopes.add(s);
+                }
+                const scopePart =
+                  scopes.size > 0
+                    ? `${[...scopes].sort().map((s) => `\`${s}\``).join(', ')} · `
+                    : '';
+                scopeSummary = `\n\n**Затронуто:** ${scopePart}${pluralFiles(files.length)} (\`+${additions}\` / \`−${deletions}\`)`;
+              }
+            } catch (err) {
+              core.warning(`Failed to fetch PR files for scope summary: ${err.message}`);
+            }
+
             const originalBody = (pr.body || '').replace(/\r\n/g, '\n');
             let workingBody = originalBody;
 
-            // Если в PR 1 коммит и GitHub автоматически вставил его тело выше `## Что сделано`, убираем дубль
-            if (parsed.length === 1) {
+            const START = '<!-- commits:start -->';
+            const END = '<!-- commits:end -->';
+
+            // Автоинициализация пустого PR шаблоном без ручного копирования маркеров
+            if (workingBody.trim() === '') {
+              workingBody = `## Что сделано\n${START}\n${END}`;
+            } else if (parsed.length === 1) {
+              // Если в PR 1 коммит и GitHub автоматически вставил его тело выше `## Что сделано`, убираем дубль
               const headingMarker = '## Что сделано';
               const headingIdx = workingBody.indexOf(headingMarker);
               if (headingIdx > 0) {
@@ -146,8 +263,6 @@ jobs:
               }
             }
 
-            const START = '<!-- commits:start -->';
-            const END = '<!-- commits:end -->';
             const startIdx = workingBody.indexOf(START);
             const endIdx = workingBody.indexOf(END);
 
@@ -155,7 +270,7 @@ jobs:
             if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
               const before = workingBody.slice(0, startIdx + START.length);
               const after = workingBody.slice(endIdx);
-              newBody = `${before}\n${formattedCommits}\n${after}`;
+              newBody = `${before}\n${formattedCommits}${scopeSummary}\n${after}`;
             } else {
               core.info('Commit markers not found in PR body; skipping body update.');
             }

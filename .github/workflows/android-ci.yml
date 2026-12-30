@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - 'iter-*'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -16,6 +17,10 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
+
+env:
+  CI_GRADLE_JVMARGS: '-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8'
 
 jobs:
   build-and-test:
@@ -24,20 +29,233 @@ jobs:
     timeout-minutes: 25
 
     steps:
+      - name: Detect code changes
+        id: changes
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const eventName = context.eventName;
+            if (eventName === 'workflow_dispatch') {
+              core.setOutput('run_build', 'true');
+              core.info('Manual dispatch: running full build and checks.');
+              return;
+            }
+
+            const isDocsOnly = (filePath) => {
+              if (!filePath) return false;
+              const lower = filePath.toLowerCase();
+              return (
+                lower.endsWith('.md') ||
+                filePath.startsWith('docs/') ||
+                filePath.startsWith('iterations/') ||
+                filePath.startsWith('.agents/') ||
+                filePath === '.github/PULL_REQUEST_TEMPLATE.md' ||
+                filePath === '.github/CODEOWNERS' ||
+                filePath === '.github/workflows/pr-autofill.yml'
+              );
+            };
+
+            let files = [];
+            try {
+              if (eventName === 'pull_request') {
+                const { owner, repo } = context.repo;
+                const pull_number = context.payload.pull_request.number;
+                const list = await github.paginate(github.rest.pulls.listFiles, {
+                  owner,
+                  repo,
+                  pull_number,
+                  per_page: 100,
+                });
+                files = list.map((f) => f.filename);
+              } else if (eventName === 'push') {
+                const before = context.payload.before || '';
+                const after = context.payload.after || context.sha;
+                if (!before || /^0+$/.test(before)) {
+                  core.setOutput('run_build', 'true');
+                  core.info('Initial push on branch: running build.');
+                  return;
+                }
+                const { owner, repo } = context.repo;
+                const { data } = await github.rest.repos.compareCommitsWithBasehead({
+                  owner,
+                  repo,
+                  basehead: `${before}...${after}`,
+                });
+                files = (data.files || []).map((f) => f.filename);
+              } else {
+                core.setOutput('run_build', 'true');
+                return;
+              }
+            } catch (err) {
+              core.warning(`Failed to inspect changed files; falling back to full build: ${err.message}`);
+              core.setOutput('run_build', 'true');
+              return;
+            }
+
+            if (files.length === 0) {
+              core.setOutput('run_build', 'true');
+              core.info('Changed file list is empty; running build conservatively.');
+              return;
+            }
+
+            const hasCodeChanges = files.some((f) => !isDocsOnly(f));
+            core.setOutput('run_build', hasCodeChanges ? 'true' : 'false');
+            core.info(
+              hasCodeChanges
+                ? `Code/config changes detected among ${files.length} file(s); running build.`
+                : `Docs-only change (${files.length} file(s)); skipping Gradle build.`
+            );
+
+      - name: Docs-only skip summary
+        if: steps.changes.outputs.run_build != 'true'
+        run: |
+          {
+            echo "### Android CI"
+            echo "Изменены только документация, шаблоны или настройки автозаполнения PR — сборка Gradle пропущена."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Checkout repository
+        if: steps.changes.outputs.run_build == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up JDK 17
+        if: steps.changes.outputs.run_build == 'true'
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Setup Gradle
+        if: steps.changes.outputs.run_build == 'true'
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Grant execute permission for gradlew
+        if: steps.changes.outputs.run_build == 'true'
         run: chmod +x gradlew
 
-      - name: Run unit tests & build Debug APK
-        run: ./gradlew :core:model:test testDebugUnitTest assembleDebug --no-daemon --stacktrace
+      - name: Run unit tests & compile store flavors
+        if: steps.changes.outputs.run_build == 'true'
+        run: >
+          ./gradlew
+          :core:model:test
+          :core:database:testDebugUnitTest
+          :core:navigation:testDebugUnitTest
+          :core:uikit:testDebugUnitTest
+          :feature:home:testDebugUnitTest
+          :feature:analytics:testDebugUnitTest
+          :feature:profile:testDebugUnitTest
+          :app:testStandaloneDebugUnitTest
+          :app:assembleStandaloneDebug
+          :app:compileRustoreDebugKotlin
+          :app:compileGooglePlayDebugKotlin
+          :app:compileGalaxyStoreDebugKotlin
+          --build-cache --no-daemon --stacktrace -Dorg.gradle.jvmargs="$CI_GRADLE_JVMARGS"
+
+      - name: Publish unit test summary
+        if: always() && steps.changes.outputs.run_build == 'true'
+        run: |
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import xml.etree.ElementTree as ET
+          from collections import defaultdict
+
+          stats = defaultdict(lambda: [0, 0, 0, 0])  # tests, failures, errors, skipped
+          for xml_path in sorted(pathlib.Path('.').glob('**/build/test-results/**/TEST-*.xml')):
+              parts = xml_path.parts
+              if 'build' not in parts:
+                  continue
+              module_parts = parts[:parts.index('build')]
+              module = ':' + ':'.join(module_parts) if module_parts else ':root'
+              try:
+                  root = ET.parse(xml_path).getroot()
+              except ET.ParseError:
+                  continue
+              s = stats[module]
+              s[0] += int(root.attrib.get('tests', 0))
+              s[1] += int(root.attrib.get('failures', 0))
+              s[2] += int(root.attrib.get('errors', 0))
+              s[3] += int(root.attrib.get('skipped', 0))
+
+          lines = ['### Результаты unit-тестов', '']
+          if not stats:
+              lines.append('_XML-отчёты тестов не найдены._')
+          else:
+              lines.append('| Модуль | Всего | Пройдено | Упало | Пропущено |')
+              lines.append('| :--- | ---: | ---: | ---: | ---: |')
+              totals = [0, 0, 0, 0]
+              for module, (tests, failures, errors, skipped) in sorted(stats.items()):
+                  failed = failures + errors
+                  passed = max(0, tests - failed - skipped)
+                  lines.append(f'| `{module}` | {tests} | {passed} | {failed} | {skipped} |')
+                  totals[0] += tests
+                  totals[1] += passed
+                  totals[2] += failed
+                  totals[3] += skipped
+              lines.append(f'| **Итого** | **{totals[0]}** | **{totals[1]}** | **{totals[2]}** | **{totals[3]}** |')
+
+          report = '\n'.join(lines) + '\n'
+          summary_path = os.environ.get('GITHUB_STEP_SUMMARY')
+          if summary_path:
+              with open(summary_path, 'a', encoding='utf-8') as f:
+                  f.write(report)
+          print(report)
+          PY
+
+      - name: Check Release manifest safety
+        if: steps.changes.outputs.run_build == 'true'
+        run: |
+          ./gradlew \
+            :app:processStandaloneReleaseMainManifest \
+            :app:processRustoreReleaseMainManifest \
+            :app:processGooglePlayReleaseMainManifest \
+            :app:processGalaxyStoreReleaseMainManifest \
+            --build-cache --no-daemon -Dorg.gradle.jvmargs="$CI_GRADLE_JVMARGS"
+          python3 - <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          manifests = sorted(
+              p for p in pathlib.Path('app/build/intermediates/merged_manifest').glob('**/AndroidManifest.xml')
+              if 'release' in p.as_posix().lower()
+          )
+          if len(manifests) < 4:
+              print(f'ERROR: expected 4 release manifests, found {len(manifests)}: {manifests}', file=sys.stderr)
+              sys.exit(1)
+
+          forbidden = [
+              'android.permission.INTERNET',
+              'android.permission.ACCESS_NETWORK_STATE',
+              'PreviewActivity',
+              'TelemetryInitializer',
+          ]
+          errors = []
+          for mf in manifests:
+              text = mf.read_text(encoding='utf-8')
+              if 'package="ru.krusling.limito"' not in text:
+                  errors.append(f'{mf}: expected package="ru.krusling.limito" not found')
+              for token in forbidden:
+                  if re.search(re.escape(token), text):
+                      errors.append(f'{mf}: forbidden entry found: {token}')
+              print(f'Manifest OK: {mf}')
+
+          if errors:
+              for e in errors:
+                  print(f'ERROR: {e}', file=sys.stderr)
+              sys.exit(1)
+          PY
+
+      - name: Release build & R8 verification
+        if: steps.changes.outputs.run_build == 'true' && (github.base_ref == 'main' || github.event_name == 'workflow_dispatch')
+        run: >
+          ./gradlew
+          :app:assembleStandaloneRelease
+          :app:assembleRustoreRelease
+          :app:assembleGooglePlayRelease
+          :app:bundleRustoreRelease
+          :app:bundleGooglePlayRelease
+          :app:lintVitalStandaloneRelease
+          :app:lintVitalRustoreRelease
+          :app:lintVitalGooglePlayRelease
+          --build-cache --no-daemon --stacktrace -Dorg.gradle.jvmargs="$CI_GRADLE_JVMARGS"

@@ -19,10 +19,16 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven {
+            url = uri("https://nexus-external.rustore.ru/repository/maven-rustore-exposed")
+            content {
+                includeGroupByRegex("ru\\.rustore\\..*")
+            }
+        }
     }
 }
 
-rootProject.name = "financetracker"
+rootProject.name = "limito"
 include(":app")
 include(":core:model")
 include(":feature:home")
@@ -31,3 +37,4 @@ include(":core:database")
 include(":core:navigation")
 include(":feature:analytics")
 include(":feature:profile")
+include(":baselineprofile")
