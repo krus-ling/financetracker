@@ -312,7 +312,7 @@ private fun AboutDocumentsCard(
 private fun AboutScreenPreview() {
     FinancetrackerTheme(darkTheme = isSystemInDarkTheme()) {
         AboutScreenContent(
-            appVersionName = "0.8.0-beta.1",
+            appVersionName = "1.0.0",
             onBack = {},
             onOpenPrivacyPolicy = {},
             onOpenTermsOfUse = {},

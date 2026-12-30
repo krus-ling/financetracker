@@ -62,7 +62,7 @@ private data class OpenSourceLibrary(
 private val ProjectLibraries = listOf(
     OpenSourceLibrary(
         id = "androidx_jetpack",
-        name = "AndroidX Jetpack (Compose, Material 3, Navigation 3, Room, DataStore, Lifecycle)",
+        name = "AndroidX Jetpack (Compose, Material 3, Navigation 3, Room, DataStore, Lifecycle, SplashScreen, ProfileInstaller)",
         author = "Google LLC",
         licenseNameRes = R.string.license_type_apache_2,
         licenseTextRes = R.string.license_apache_2_text,
