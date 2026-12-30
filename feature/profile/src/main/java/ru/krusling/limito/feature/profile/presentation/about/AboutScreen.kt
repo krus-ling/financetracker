@@ -192,11 +192,18 @@ private fun AboutHeroSection(appVersionName: String) {
             }
         }
         Text(
-            text = stringResource(R.string.profile_about_tagline),
+            text = stringResource(R.string.profile_about_app_name),
             style = MaterialTheme.typography.titleLarge,
-            fontSize = 19.sp,
+            fontSize = 20.sp,
             fontWeight = FontWeight.ExtraBold,
             color = colors.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = stringResource(R.string.profile_about_tagline),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
         Text(

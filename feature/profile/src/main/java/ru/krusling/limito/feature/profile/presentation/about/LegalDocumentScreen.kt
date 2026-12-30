@@ -141,14 +141,14 @@ fun LegalDocumentScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item(key = "legal_metadata") {
-                    LegalMetadataCard()
-                }
                 items(
                     items = sections,
                     key = { it.titleRes },
                 ) { section ->
                     LegalSectionCard(section = section)
+                }
+                item(key = "legal_metadata") {
+                    LegalMetadataCard()
                 }
             }
 

@@ -229,10 +229,10 @@ class DataExportViewModelTest {
     @Test
     fun buildSuggestedFileName_matchesSelectedFormatAndDate() = runTest(mainDispatcherRule.testDispatcher) {
         val viewModel = createViewModel()
-        assertEquals("finance_tracker_2026-12-28.csv", viewModel.buildSuggestedFileName())
+        assertEquals("limito_2026-12-28.csv", viewModel.buildSuggestedFileName())
 
         viewModel.setFormat(ExportFormat.JSON)
-        assertEquals("finance_tracker_backup_2026-12-28.json", viewModel.buildSuggestedFileName())
+        assertEquals("limito_backup_2026-12-28.json", viewModel.buildSuggestedFileName())
     }
 
     @Test

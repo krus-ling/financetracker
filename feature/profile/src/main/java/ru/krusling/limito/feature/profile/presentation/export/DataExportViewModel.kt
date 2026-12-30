@@ -177,8 +177,8 @@ class DataExportViewModel(
     fun buildSuggestedFileName(): String {
         val dateStamp = DateTimeFormatter.ISO_LOCAL_DATE.format(LocalDate.now(clock))
         return when (_selection.value.format) {
-            ExportFormat.CSV -> "finance_tracker_$dateStamp.csv"
-            ExportFormat.JSON -> "finance_tracker_backup_$dateStamp.json"
+            ExportFormat.CSV -> "limito_$dateStamp.csv"
+            ExportFormat.JSON -> "limito_backup_$dateStamp.json"
         }
     }
 
