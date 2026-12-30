@@ -8,18 +8,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ru.krusling.limito.core.uikit.components.icon.AppCircleIcon
 import ru.krusling.limito.core.uikit.components.icon.AppIcons
 import ru.krusling.limito.core.uikit.components.icon.LimitoBrandIcon
 import ru.krusling.limito.core.uikit.components.scroll.BottomEdgeFade
@@ -47,6 +48,7 @@ import ru.krusling.limito.core.uikit.components.topbar.CollapsibleTopBar
 import ru.krusling.limito.core.uikit.components.topbar.CompactTopBarHeight
 import ru.krusling.limito.core.uikit.components.topbar.rememberTopBarCollapseFraction
 import ru.krusling.limito.core.uikit.theme.FinancetrackerTheme
+import ru.krusling.limito.core.uikit.theme.appColors
 import ru.krusling.limito.feature.profile.R
 import ru.krusling.limito.feature.profile.presentation.profile.components.ProfileItemCard
 
@@ -166,49 +168,49 @@ internal fun AboutScreenContent(
     }
 }
 
-/** Знак приложения, название, версия и краткое описание. */
+/** Знак приложения, название, подзаголовок и капсула версии. */
 @Composable
 private fun AboutHeroSection(appVersionName: String) {
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(top = 12.dp, bottom = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        LimitoBrandIcon(size = 64.dp)
+        LimitoBrandIcon(size = 76.dp)
+        Spacer(modifier = Modifier.height(14.dp))
         Text(
             text = stringResource(R.string.profile_about_app_name),
             style = MaterialTheme.typography.titleLarge,
-            fontSize = 20.sp,
+            fontSize = 24.sp,
             fontWeight = FontWeight.ExtraBold,
+            letterSpacing = (-0.3).sp,
             color = colors.onSurface,
             textAlign = TextAlign.Center,
         )
+        Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = stringResource(R.string.profile_about_tagline),
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
+            fontSize = 14.sp,
             color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Text(
-            text = stringResource(R.string.profile_about_version, appVersionName),
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Medium,
-            color = colors.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = stringResource(R.string.profile_about_description),
-            modifier = Modifier.widthIn(max = 280.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            fontSize = 13.sp,
-            lineHeight = 19.sp,
-            color = colors.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Surface(
+            shape = CircleShape,
+            color = colors.primaryContainer,
+            border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.16f)),
+        ) {
+            Text(
+                text = stringResource(R.string.profile_about_version, appVersionName),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onPrimaryContainer,
+            )
+        }
     }
 }
 
@@ -216,6 +218,7 @@ private fun AboutHeroSection(appVersionName: String) {
 @Composable
 private fun AboutOfflineCard() {
     val colors = MaterialTheme.colorScheme
+    val appColors = MaterialTheme.appColors
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
@@ -226,15 +229,14 @@ private fun AboutOfflineCard() {
             modifier = Modifier
                 .semantics(mergeDescendants = true) {}
                 .padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.Top,
         ) {
-            Icon(
+            AppCircleIcon(
                 painter = painterResource(AppIcons.Smartphone),
-                contentDescription = null,
-                tint = colors.primary,
-                modifier = Modifier
-                    .padding(top = 1.dp)
-                    .size(20.dp),
+                backgroundColor = appColors.primaryTint,
+                iconTint = appColors.primaryAccent,
+                size = 42.dp,
             )
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
@@ -310,7 +312,7 @@ private fun AboutDocumentsCard(
 private fun AboutScreenPreview() {
     FinancetrackerTheme(darkTheme = isSystemInDarkTheme()) {
         AboutScreenContent(
-            appVersionName = "0.7.0-beta.1",
+            appVersionName = "0.8.0-beta.1",
             onBack = {},
             onOpenPrivacyPolicy = {},
             onOpenTermsOfUse = {},
