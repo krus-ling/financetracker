@@ -112,6 +112,7 @@ fun ProfileScreen(
     val snackbarScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val editProfileSnackbarHostState = remember { SnackbarHostState() }
+    val exportSheetSnackbarHostState = remember { SnackbarHostState() }
     var showExportSheet by rememberSaveable { mutableStateOf(false) }
     var showEditProfileSheet by rememberSaveable { mutableStateOf(false) }
 
@@ -146,30 +147,29 @@ fun ProfileScreen(
     val importRestoreFailedMsg = stringResource(R.string.backup_import_error_restore_failed)
 
     LaunchedEffect(exportUiState.event) {
-        when (val event = exportUiState.event) {
+        val event = exportUiState.event ?: return@LaunchedEffect
+        val (hostState, message) = when (event) {
             is ExportEvent.Success -> {
                 showExportSheet = false
-                exportViewModel.consumeEvent()
-                snackbarHostState.showSnackbar(
-                    if (event.format == ExportFormat.CSV) csvSuccessMsg else jsonSuccessMsg
-                )
-            }
-            ExportEvent.EmptyData -> {
-                exportViewModel.consumeEvent()
-                snackbarHostState.showSnackbar(emptyMsg)
-            }
-            ExportEvent.Failed -> {
-                exportViewModel.consumeEvent()
-                snackbarHostState.showSnackbar(failedMsg)
+                exportSheetSnackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState to if (event.format == ExportFormat.CSV) csvSuccessMsg else jsonSuccessMsg
             }
             ExportEvent.ImportSuccess -> {
                 showExportSheet = false
-                exportViewModel.consumeEvent()
-                snackbarHostState.showSnackbar(importSuccessMsg)
+                exportSheetSnackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState to importSuccessMsg
+            }
+            ExportEvent.EmptyData -> {
+                val targetHost = if (showExportSheet) exportSheetSnackbarHostState else snackbarHostState
+                targetHost to emptyMsg
+            }
+            ExportEvent.Failed -> {
+                val targetHost = if (showExportSheet) exportSheetSnackbarHostState else snackbarHostState
+                targetHost to failedMsg
             }
             is ExportEvent.ImportFailed -> {
-                exportViewModel.consumeEvent()
-                val message = when (event.error) {
+                val targetHost = if (showExportSheet) exportSheetSnackbarHostState else snackbarHostState
+                val errorMessage = when (event.error) {
                     BackupImportError.FILE_TOO_LARGE -> importTooLargeMsg
                     BackupImportError.INVALID_FORMAT -> importInvalidFormatMsg
                     BackupImportError.UNSUPPORTED_VERSION -> importUnsupportedVersionMsg
@@ -177,9 +177,13 @@ fun ProfileScreen(
                     BackupImportError.READ_FAILED -> importReadFailedMsg
                     BackupImportError.RESTORE_FAILED -> importRestoreFailedMsg
                 }
-                snackbarHostState.showSnackbar(message)
+                targetHost to errorMessage
             }
-            null -> Unit
+        }
+        exportViewModel.consumeEvent()
+        snackbarScope.launch {
+            hostState.currentSnackbarData?.dismiss()
+            hostState.showSnackbar(message)
         }
     }
 
@@ -259,7 +263,9 @@ fun ProfileScreen(
             },
             onConfirmImport = exportViewModel::confirmImport,
             onCancelImport = exportViewModel::cancelImport,
+            snackbarHostState = exportSheetSnackbarHostState,
             onDismiss = {
+                exportSheetSnackbarHostState.currentSnackbarData?.dismiss()
                 exportViewModel.cancelImport()
                 showExportSheet = false
             },

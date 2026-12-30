@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -33,6 +34,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.financetracker.core.uikit.R
+import com.example.financetracker.core.uikit.components.feedback.AppSnackbarHost
 import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 
@@ -53,6 +55,7 @@ fun AppInfoBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     closeContentDescription: String = stringResource(R.string.sheet_close_cd),
+    snackbarHostState: SnackbarHostState? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
@@ -64,6 +67,7 @@ fun AppInfoBottomSheet(
                 title = title,
                 closeContentDescription = closeContentDescription,
                 onDismiss = onDismiss,
+                snackbarHostState = snackbarHostState,
                 content = content,
             )
         }
@@ -82,6 +86,7 @@ fun AppInfoBottomSheet(
             title = title,
             closeContentDescription = closeContentDescription,
             onDismiss = onDismiss,
+            snackbarHostState = snackbarHostState,
             content = content,
         )
     }
@@ -92,45 +97,57 @@ private fun AppInfoSheetBody(
     title: String,
     closeContentDescription: String,
     onDismiss: () -> Unit,
+    snackbarHostState: SnackbarHostState? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 20.dp, top = 10.dp, end = 4.dp, bottom = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = title,
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-                fontSize = 19.sp,
-                fontWeight = FontWeight.Bold,
-                color = colors.onSurface,
-            )
-            IconButton(onClick = onDismiss) {
-                Icon(
-                    painter = painterResource(AppIcons.Close),
-                    contentDescription = closeContentDescription,
-                    tint = colors.onSurface,
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, top = 10.dp, end = 4.dp, bottom = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = title,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onSurface,
                 )
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        painter = painterResource(AppIcons.Close),
+                        contentDescription = closeContentDescription,
+                        tint = colors.onSurface,
+                    )
+                }
             }
+            HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.5f))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 20.dp, top = 14.dp, end = 20.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                content = content,
+            )
         }
-        HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.5f))
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, top = 14.dp, end = 20.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            content = content,
-        )
+
+        if (snackbarHostState != null) {
+            AppSnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 12.dp),
+            )
+        }
     }
 }
 
