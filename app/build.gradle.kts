@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.baselineprofile)
 }
 
 val keystorePropertiesFile = rootProject.file("keystore.properties")
@@ -74,8 +75,48 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    bundle {
+        abi { enableSplit = true }
+        density { enableSplit = true }
+        language { enableSplit = false }
+    }
+
+    val enableAbiSplits = providers.gradleProperty("enableAbiSplits")
+        .map(String::toBoolean)
+        .getOrElse(false)
+    if (enableAbiSplits) {
+        splits {
+            abi {
+                isEnable = true
+                reset()
+                include("arm64-v8a", "armeabi-v7a", "x86_64")
+                isUniversalApk = true
+            }
+        }
+    }
+
     buildFeatures {
         compose = true
+    }
+}
+
+baselineProfile {
+    mergeIntoMain = true
+    saveInSrc = true
+    automaticGenerationDuringBuild = false
+    dexLayoutOptimization = true
+}
+
+// AGP 9.5 использует optimization { enable = true }, которое плагин baselineprofile 1.5.0
+// не сбрасывает автоматически для nonMinifiedRelease — выключаем вручную, чтобы профиль
+// собирался без R8-обфускации и не устаревал между сборками.
+androidComponents {
+    finalizeDsl { ext ->
+        ext.buildTypes.findByName("nonMinifiedRelease")?.let { bt ->
+            bt.optimization {
+                enable = false
+            }
+        }
     }
 }
 
@@ -126,6 +167,10 @@ dependencies {
     "rustoreImplementation"(libs.rustore.appupdate)
     "googlePlayImplementation"(libs.play.app.update)
     "googlePlayImplementation"(libs.play.app.update.ktx)
+
+    // Baseline Profile installer (для RuStore, Galaxy Store и standalone APK)
+    implementation(libs.androidx.profileinstaller)
+    "baselineProfile"(project(":baselineprofile"))
 
     // Testing
     testImplementation(libs.junit)
