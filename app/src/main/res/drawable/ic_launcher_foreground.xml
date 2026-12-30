@@ -1,30 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:pathData="M31,63.928c0,0 6.4,-11 12.1,-13.1c7.2,-2.6 26,-1.4 26,-1.4l38.1,38.1L107,108.928l-32,-1L31,63.928z">
+
+    <group android:translateX="-1">
+    <!-- 1. Двухслойная мягкая тень под кошельком -->
+    <path
+        android:fillColor="#1A052019"
+        android:pathData="M37.8,44.4L70.2,44.4A7,7 0,0 1,77.2 51.4L77.2,70.2A7.2,7.2 0,0 1,70 77.4L38,77.4A7.2,7.2 0,0 1,30.8 70.2L30.8,51.4A7,7 0,0 1,37.8 44.4Z" />
+    <path
+        android:fillColor="#26052019"
+        android:pathData="M37.8,44.0L70.2,44.0A6.8,6.8 0,0 1,77.0 50.8L77.0,69.6A6.8,6.8 0,0 1,70.2 76.4L37.8,76.4A6.8,6.8 0,0 1,31.0 69.6L31.0,50.8A6.8,6.8 0,0 1,37.8 44.0Z" />
+
+    <!-- 2. Задняя стенка кошелька -->
+    <path android:pathData="M35.4,38.0L69.8,38.0A4.6,4.6 0,0 1,74.4 42.6L74.4,50.0L30.8,50.0L30.8,42.6A4.6,4.6 0,0 1,35.4 38.0Z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:endX="85.84757"
-                android:endY="92.4963"
-                android:startX="42.9492"
-                android:startY="49.59793"
+                android:endX="54"
+                android:endY="50"
+                android:startX="54"
+                android:startY="38"
                 android:type="linear">
                 <item
-                    android:color="#44000000"
+                    android:color="#FAFDFD"
                     android:offset="0.0" />
                 <item
-                    android:color="#00000000"
+                    android:color="#E5ECEF"
                     android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
+
+    <!-- 3. Внутренняя полость кармана -->
+    <path android:pathData="M35.6,40.0L69.6,40.0A2.6,2.6 0,0 1,72.2 42.6L72.2,46.8L33.0,46.8L33.0,42.6A2.6,2.6 0,0 1,35.6 40.0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="54"
+                android:endY="46.8"
+                android:startX="54"
+                android:startY="40.0"
+                android:type="linear">
+                <item
+                    android:color="#C3D0D4"
+                    android:offset="0.0" />
+                <item
+                    android:color="#D5E0E3"
+                    android:offset="0.65" />
+                <item
+                    android:color="#BFCFD2"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 4. Мятная карта, выглядывающая сверху -->
+    <path android:pathData="M42.5,32.5L65.5,32.5A3.8,3.8 0,0 1,69.3 36.3L69.3,44.2L38.7,44.2L38.7,36.3A3.8,3.8 0,0 1,42.5 32.5Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="54"
+                android:endY="44.2"
+                android:startX="54"
+                android:startY="32.5"
+                android:type="linear">
+                <item
+                    android:color="#65BEA5"
+                    android:offset="0.0" />
+                <item
+                    android:color="#56B098"
+                    android:offset="0.55" />
+                <item
+                    android:color="#499D86"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Мягкий блик по верхнему краю карты -->
     <path
-        android:fillColor="#FFFFFF"
-        android:fillType="nonZero"
-        android:pathData="M65.3,45.828l3.8,-6.6c0.2,-0.4 0.1,-0.9 -0.3,-1.1c-0.4,-0.2 -0.9,-0.1 -1.1,0.3l-3.9,6.7c-6.3,-2.8 -13.4,-2.8 -19.7,0l-3.9,-6.7c-0.2,-0.4 -0.7,-0.5 -1.1,-0.3C38.8,38.328 38.7,38.828 38.9,39.228l3.8,6.6C36.2,49.428 31.7,56.028 31,63.928h46C76.3,56.028 71.8,49.428 65.3,45.828zM43.4,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2c-0.3,-0.7 -0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C45.3,56.528 44.5,57.328 43.4,57.328L43.4,57.328zM64.6,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2s-0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C66.5,56.528 65.6,57.328 64.6,57.328L64.6,57.328z"
-        android:strokeWidth="1"
-        android:strokeColor="#00000000" />
+        android:fillColor="#00000000"
+        android:pathData="M43.2,32.85L64.8,32.85"
+        android:strokeWidth="0.6"
+        android:strokeColor="#2BFFFFFF"
+        android:strokeLineCap="round" />
+
+    <!-- 5. Основной корпус кошелька (передняя стенка выше изгиба) -->
+    <path android:pathData="M30.8,43.1L71.7,43.1A5.5,5.5 0,0 1,77.2 48.6L77.2,68.4A6.8,6.8 0,0 1,70.4 75.2L37.6,75.2A6.8,6.8 0,0 1,30.8 68.4Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="54"
+                android:endY="75.2"
+                android:startX="54"
+                android:startY="43.1"
+                android:type="linear">
+                <item
+                    android:color="#F4F9FA"
+                    android:offset="0.0" />
+                <item
+                    android:color="#E8EFF2"
+                    android:offset="0.28" />
+                <item
+                    android:color="#DCE5E9"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Тонкий светлый блик по верхнему срезу передней стенки -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M31.6,43.4L71.6,43.4A5.1,5.1 0,0 1,76.7 48.0"
+        android:strokeWidth="0.65"
+        android:strokeColor="#B8FFFFFF"
+        android:strokeLineCap="round" />
+
+    <!-- 6. Тень над дугой переднего кармана -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M30.8,47.5Q54.0,57.5 77.2,47.5"
+        android:strokeWidth="0.95"
+        android:strokeColor="#14103D33" />
+
+    <!-- Изогнутый передний карман -->
+    <path android:pathData="M30.8,47.8Q54.0,57.8 77.2,47.8L77.2,68.4A6.8,6.8 0,0 1,70.4 75.2L37.6,75.2A6.8,6.8 0,0 1,30.8 68.4Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="54"
+                android:endY="75.2"
+                android:startX="54"
+                android:startY="47.8"
+                android:type="linear">
+                <item
+                    android:color="#FFFFFF"
+                    android:offset="0.0" />
+                <item
+                    android:color="#F4F8FA"
+                    android:offset="0.58" />
+                <item
+                    android:color="#E1EAEF"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Светлый блик по дуге кармана -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M31.3,48.05Q54.0,58.0 76.7,48.05"
+        android:strokeWidth="0.55"
+        android:strokeColor="#B8FFFFFF" />
+
+    <!-- 7. Мягкая тень под застёжкой -->
+    <path
+        android:fillColor="#1606241D"
+        android:pathData="M68.8,55.5L77.2,55.5A2.4,2.4 0,0 1,79.6 57.9L79.6,63.2A2.4,2.4 0,0 1,77.2 65.6L68.8,65.6A5.05,5.05 0,0 1,63.75 60.55A5.05,5.05 0,0 1,68.8 55.5Z" />
+    <path
+        android:fillColor="#2006241D"
+        android:pathData="M69.1,55.2L77.2,55.2A2.2,2.2 0,0 1,79.4 57.4L79.4,62.6A2.2,2.2 0,0 1,77.2 64.8L69.1,64.8A4.8,4.8 0,0 1,64.3 60.0A4.8,4.8 0,0 1,69.1 55.2Z" />
+
+    <!-- Застёжка справа -->
+    <path android:pathData="M69.4,54.9L77.15,54.9A2.2,2.2 0,0 1,79.35 57.1L79.35,61.9A2.2,2.2 0,0 1,77.15 64.1L69.4,64.1A4.6,4.6 0,0 1,64.8 59.5A4.6,4.6 0,0 1,69.4 54.9Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="72"
+                android:endY="64.1"
+                android:startX="72"
+                android:startY="54.9"
+                android:type="linear">
+                <item
+                    android:color="#FFFFFF"
+                    android:offset="0.0" />
+                <item
+                    android:color="#EFF4F6"
+                    android:offset="0.6" />
+                <item
+                    android:color="#E0E8EC"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 8. Кнопка-заклёпка на застёжке (мягкий объём без тёмной обводки) -->
+    <path
+        android:fillColor="#140B382D"
+        android:pathData="M69.65,57.35A2.55,2.55 0,1 1,69.65 62.45A2.55,2.55 0,1 1,69.65 57.35Z" />
+    <path android:pathData="M69.65,57.1A2.4,2.4 0,1 1,69.65 61.9A2.4,2.4 0,1 1,69.65 57.1Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="71.4"
+                android:endY="61.6"
+                android:startX="68.0"
+                android:startY="57.3"
+                android:type="linear">
+                <item
+                    android:color="#E7EEF0"
+                    android:offset="0.0" />
+                <item
+                    android:color="#C8D4D8"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    </group>
 </vector>

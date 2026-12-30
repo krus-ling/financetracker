@@ -39,6 +39,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ru.krusling.limito.core.uikit.components.icon.AppIcons
+import ru.krusling.limito.core.uikit.components.icon.LimitoBrandIcon
 import ru.krusling.limito.core.uikit.components.scroll.BottomEdgeFade
 import ru.krusling.limito.core.uikit.components.scroll.StandardBottomEdgeFadeHeight
 import ru.krusling.limito.core.uikit.components.scroll.rememberBottomEdgeFadeAlpha
@@ -176,21 +177,7 @@ private fun AboutHeroSection(appVersionName: String) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Surface(
-            modifier = Modifier.size(58.dp),
-            shape = RoundedCornerShape(17.dp),
-            color = colors.primary,
-            shadowElevation = 4.dp,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    painter = painterResource(AppIcons.Wallet),
-                    contentDescription = null,
-                    tint = colors.onPrimary,
-                    modifier = Modifier.size(28.dp),
-                )
-            }
-        }
+        LimitoBrandIcon(size = 64.dp)
         Text(
             text = stringResource(R.string.profile_about_app_name),
             style = MaterialTheme.typography.titleLarge,
