@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.financetracker.core.uikit"
+    namespace = "ru.krusling.limito.core.uikit"
     compileSdk = 37
 
     defaultConfig {

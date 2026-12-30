@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.financetracker.feature.analytics"
+    namespace = "ru.krusling.limito.feature.analytics"
     compileSdk = 37
 
     defaultConfig {

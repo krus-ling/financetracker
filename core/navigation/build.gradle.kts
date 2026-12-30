@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.financetracker.core.navigation"
+    namespace = "ru.krusling.limito.core.navigation"
     compileSdk = 37
 
     defaultConfig {

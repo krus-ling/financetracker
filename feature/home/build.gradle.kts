@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.financetracker.feature.home"
+    namespace = "ru.krusling.limito.feature.home"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
