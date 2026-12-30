@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import ru.krusling.limito.core.database.preferences.appPreferencesDataStore
 import ru.krusling.limito.core.model.AppSettings
@@ -41,6 +42,7 @@ class AppSettingsRepositoryImpl(
                     quickAddLongPressVoice = prefs[KEY_QUICK_ADD_LONG_PRESS_VOICE] ?: true,
                     userName = prefs[KEY_USER_NAME].orEmpty(),
                     userAvatarPath = prefs[KEY_USER_AVATAR_PATH]?.takeIf { it.isNotBlank() },
+                    dismissedUpdateVersionCode = prefs[KEY_DISMISSED_UPDATE_VERSION_CODE] ?: 0L,
                 )
             }
 
@@ -86,6 +88,12 @@ class AppSettingsRepositoryImpl(
         }
     }
 
+    override suspend fun setDismissedUpdateVersionCode(versionCode: Long) {
+        context.appPreferencesDataStore.edit { prefs ->
+            prefs[KEY_DISMISSED_UPDATE_VERSION_CODE] = versionCode.coerceAtLeast(0L)
+        }
+    }
+
     private companion object {
         val KEY_THEME_MODE = stringPreferencesKey("app_theme_mode")
         val KEY_HIDE_BALANCE_ON_LAUNCH = booleanPreferencesKey("hide_balance_on_launch")
@@ -93,5 +101,6 @@ class AppSettingsRepositoryImpl(
         val KEY_QUICK_ADD_LONG_PRESS_VOICE = booleanPreferencesKey("quick_add_long_press_voice")
         val KEY_USER_NAME = stringPreferencesKey("user_name")
         val KEY_USER_AVATAR_PATH = stringPreferencesKey("user_avatar_path")
+        val KEY_DISMISSED_UPDATE_VERSION_CODE = longPreferencesKey("dismissed_update_version_code")
     }
 }

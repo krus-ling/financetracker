@@ -18,4 +18,7 @@ interface AppSettingsRepository {
 
     /** Атомарно обновляет локальное имя пользователя и путь к файлу аватара. */
     suspend fun updateUserProfile(name: String, avatarPath: String?)
+
+    /** Сохраняет код версии обновления, для которого пользователь закрыл баннер. */
+    suspend fun setDismissedUpdateVersionCode(versionCode: Long)
 }

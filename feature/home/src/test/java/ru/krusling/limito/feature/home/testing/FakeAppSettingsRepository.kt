@@ -41,4 +41,8 @@ class FakeAppSettingsRepository : AppSettingsRepository {
             )
         }
     }
+
+    override suspend fun setDismissedUpdateVersionCode(versionCode: Long) {
+        settings.update { it.copy(dismissedUpdateVersionCode = versionCode.coerceAtLeast(0L)) }
+    }
 }
