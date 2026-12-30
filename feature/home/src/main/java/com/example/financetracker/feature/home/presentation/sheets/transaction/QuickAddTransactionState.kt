@@ -42,6 +42,7 @@ internal fun rememberQuickAddTransactionState(
     initialType: TransactionType,
     initialAccountId: String?,
     preferredAccountSlot: QuickAddAccountSlot = QuickAddAccountSlot.SOURCE,
+    preferredCategoryId: String? = null,
     restoredDraft: QuickAddTransactionDraft? = null,
     initialAmountText: String = "",
     initialNote: String = "",
@@ -166,6 +167,9 @@ internal fun rememberQuickAddTransactionState(
             }
         )
     }
+    val lastAppliedPreferredCategoryIdState = rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
 
     val state = remember {
         QuickAddTransactionState(
@@ -190,6 +194,7 @@ internal fun rememberQuickAddTransactionState(
             userChangedDateState = userChangedDateState,
             isDateFromFastInputState = isDateFromFastInputState,
             lastAppliedPreferredAccountIdState = lastAppliedPreferredAccountIdState,
+            lastAppliedPreferredCategoryIdState = lastAppliedPreferredCategoryIdState,
             amountFocusRequester = amountFocusRequester,
             accountListState = accountListState,
             targetAccountListState = targetAccountListState,
@@ -216,6 +221,10 @@ internal fun rememberQuickAddTransactionState(
 
     LaunchedEffect(accounts, initialAccountId, preferredAccountSlot) {
         state.applyPreferredAccountIfNew(initialAccountId, preferredAccountSlot)
+    }
+
+    LaunchedEffect(categories, preferredCategoryId) {
+        state.applyPreferredCategoryIfNew(preferredCategoryId)
     }
 
     return state
@@ -247,6 +256,7 @@ internal class QuickAddTransactionState(
     private val userChangedDateState: MutableState<Boolean>,
     private val isDateFromFastInputState: MutableState<Boolean>,
     private val lastAppliedPreferredAccountIdState: MutableState<String?>,
+    private val lastAppliedPreferredCategoryIdState: MutableState<String?>,
     val amountFocusRequester: FocusRequester,
     val accountListState: LazyListState,
     val targetAccountListState: LazyListState,
@@ -336,6 +346,10 @@ internal class QuickAddTransactionState(
     private var lastAppliedPreferredAccountId: String?
         get() = lastAppliedPreferredAccountIdState.value
         set(value) { lastAppliedPreferredAccountIdState.value = value }
+
+    private var lastAppliedPreferredCategoryId: String?
+        get() = lastAppliedPreferredCategoryIdState.value
+        set(value) { lastAppliedPreferredCategoryIdState.value = value }
 
     // --- Вычисляемые свойства ---
 
@@ -464,6 +478,20 @@ internal class QuickAddTransactionState(
             }
         }
         lastAppliedPreferredAccountId = preferredAccountId
+    }
+
+    /**
+     * Выбирает новую категорию, как только она появится в списке из Room.
+     */
+    fun applyPreferredCategoryIfNew(preferredCategoryId: String?) {
+        if (preferredCategoryId == null || preferredCategoryId == lastAppliedPreferredCategoryId) return
+        val category = categories.firstOrNull { it.id == preferredCategoryId } ?: return
+        if (category.type == CategoryType.INCOME) {
+            selectedIncomeCategoryId = category.id
+        } else {
+            selectedExpenseCategoryId = category.id
+        }
+        lastAppliedPreferredCategoryId = preferredCategoryId
     }
 
     /**

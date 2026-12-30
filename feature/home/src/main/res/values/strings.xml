@@ -65,6 +65,12 @@
     <string name="voice_chip_today">Сегодня</string>
     <string name="voice_chip_yesterday">Вчера</string>
     <string name="voice_chip_amount">%1$s ₽</string>
+    <string name="voice_permission_rationale_title">Доступ к микрофону</string>
+    <string name="voice_permission_rationale_message">Микрофон нужен только для голосового ввода операций. Распознавание выполняется на устройстве, записи никуда не отправляются.</string>
+    <string name="voice_permission_rationale_confirm">Разрешить</string>
+    <string name="voice_permission_rationale_cancel">Не сейчас</string>
+    <string name="transaction_add_category">Новая</string>
+    <string name="transaction_add_category_cd">Создать новую категорию</string>
 
     <!-- Подсказки в формах операций -->
     <string name="transfer_need_second_account_title">Для перевода нужен второй счёт</string>

@@ -40,6 +40,11 @@
   * `UX-3` — горизонтальный жест графика «Динамика» изолирован от корневого `HorizontalPager` (поглощение свайпа во время доводки окна + `nestedScroll` guard).
   * `UI-1` — вынесен общий `AppInfoBottomSheet` (переведены `ProfileSheet` и `CategoryDetailInfoSheet`); пастельные фоны `CategoryStyle` адаптируются под тёмную тему; карточки корзины переведены на плоские `Surface(22.dp)`; заполнена типографика `Type.kt`, добавлены `AppShapes` и `inverse*` цвета в `Theme.kt`.
   * Календарь и снекбары One UI 9 — созданы `AppDatePickerSheet`, `AppDateRangePickerSheet` и `AppSnackbarHost` в `:core:uikit`, заменены все 3 Material `DatePicker`/`DateRangePicker` и все 9 сырых `SnackbarHost`, добавлены недостающие подтверждающие снекбары (`account_created`, `account_restored`, `account_updated`, `transaction_saved`, `category_saved`, `monthly_limit_saved/removed`).
+* **Волна 5 (`iter-8`, `feat/backup-import-and-polish`):**
+  * `UX-4` — реализован импорт / восстановление JSON-бэкапа (`BackupRestoreSnapshot`, `BackupRestoreRepository`, ACID `BackupRestoreRepositoryImpl`, `ExportFileReader` с лимитом `15 МБ`, строгий `JsonBackupImporter` с проверкой версии, enum-ов, сумм, дублей `id` и FK, диалог подтверждения с предпросмотром на вкладке `JSON`); добавлена плитка «+ Новая» категория в сетку категорий `QuickAddTransactionSheet` с возвратом и автовыбором созданной категории.
+  * `SEC-5` — в `MainActivity` на Android 13+ подключён `setRecentsScreenshotEnabled(!settings.hideBalanceOnLaunch)` для скрытия балансов в миниатюре недавних приложений.
+  * `SEC-6` — в `Money` добавлен верхний предел ручного ввода `MAX_INPUT_MINOR_UNITS` (`999 999 999,99 ₽`) и насыщающая арифметика в `plus`, `minus`, `sumOfMoney`, `unaryMinus`, `abs` с unit-тестами.
+  * `SEC-8` — в `TransactionVoiceInputState` добавлен rationale-диалог перед запросом `RECORD_AUDIO` (`shouldShowRequestPermissionRationale`).
 
 ---
 
@@ -47,11 +52,7 @@
 
 | Приоритет | ID | Область | Суть проблемы | Влияние |
 |:---:|:---|:---|:---|:---|
-| **🟡 P2** | `UX-4` | Полнота сценариев | Есть экспорт JSON-бэкапа, но нет импорта; в `TransactionFormSelectors` нет поиска/быстрого создания категории при большом списке | Восстановление копии |
-| **🟢 P3** | `SEC-5` | Приватность UI | Балансы видны в миниатюре списка недавних приложений при включённом `hideBalanceOnLaunch` (`setRecentsScreenshotEnabled(false)` на API 33+) | Миниатюра недавних |
-| **🟢 P3** | `SEC-6` | Корректность расчётов | Нет проверки переполнения `Long` в `Money.plus`, `minus`, `sumOfMoney` и разумного верхнего лимита ввода | Крайние суммы |
-| **🟢 P3** | `SEC-8` | Полировка | Нет `shouldShowRequestPermissionRationale` для `RECORD_AUDIO` | UX разрешений |
-| **🟢 P3** | `PERF-4` | Микрооптимизации | Baseline Profiles + Macrobenchmark на release-сборке (основные правки закрыты в Волне 3) | Запас плавности |
+| **🟢 P3** | `PERF-4` | Микрооптимизации | Baseline Profiles + Macrobenchmark на release-сборке (отложено до переименования `applicationId` перед публикацией) | Запас плавности |
 | **🟢 P3** | `DEV-1` | Поддержка / DevEx | Detekt + ktlint + Compose Rules (`detekt-baseline.xml`), `build-logic` Convention Plugins, постепенный вынос оставшихся хардкод-строк в `strings.xml` | Поддерживаемость |
 
 ---

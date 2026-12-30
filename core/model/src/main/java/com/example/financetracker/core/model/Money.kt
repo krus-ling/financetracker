@@ -19,19 +19,27 @@ value class Money(val minorUnits: Long): Comparable<Money> {
     /** Дробная часть (копейки) в диапазоне 0..99. */
     val minorPart: Int get() = abs(minorUnits % MINOR_FACTOR).toInt()
 
-    operator fun plus(other: Money): Money = Money(minorUnits + other.minorUnits)
-    operator fun minus(other: Money): Money = Money(minorUnits - other.minorUnits)
-    operator fun unaryMinus(): Money = Money(-minorUnits)
+    operator fun plus(other: Money): Money = Money(saturatingAdd(minorUnits, other.minorUnits))
+    operator fun minus(other: Money): Money = Money(saturatingSubtract(minorUnits, other.minorUnits))
+    operator fun unaryMinus(): Money = Money(if (minorUnits == Long.MIN_VALUE) Long.MAX_VALUE else -minorUnits)
 
-    fun abs(): Money = Money(abs(minorUnits))
+    fun abs(): Money = Money(if (minorUnits == Long.MIN_VALUE) Long.MAX_VALUE else abs(minorUnits))
 
     override fun compareTo(other: Money): Int = minorUnits.compareTo(other.minorUnits)
 
     companion object {
         const val MINOR_FACTOR: Long = 100L
+
+        /** Максимальная сумма ручного ввода / одной операции (999 999 999,99 ₽). */
+        const val MAX_INPUT_MINOR_UNITS: Long = 999_999_999_99L
+
         val ZERO: Money = Money(0L)
 
-        fun ofMajor(major: Long): Money = Money(major * MINOR_FACTOR)
+        fun ofMajor(major: Long): Money = when {
+            major > Long.MAX_VALUE / MINOR_FACTOR -> Money(Long.MAX_VALUE)
+            major < Long.MIN_VALUE / MINOR_FACTOR -> Money(Long.MIN_VALUE)
+            else -> Money(major * MINOR_FACTOR)
+        }
 
         /**
          * Точный парсинг строки (1500,50; 1500.5; -42) в [Money] без промежуточного Double.
@@ -70,17 +78,30 @@ value class Money(val minorUnits: Long): Comparable<Money> {
                 else -> return null
             }
 
-            if (major > (Long.MAX_VALUE - minor) / MINOR_FACTOR) return null
+            if (major > (MAX_INPUT_MINOR_UNITS - minor) / MINOR_FACTOR) return null
             val totalMinor = major * MINOR_FACTOR + minor
             return Money(if (isNegative) -totalMinor else totalMinor)
         }
     }
 }
 
+@PublishedApi
+internal fun saturatingAdd(a: Long, b: Long): Long = when {
+    b > 0L && a > Long.MAX_VALUE - b -> Long.MAX_VALUE
+    b < 0L && a < Long.MIN_VALUE - b -> Long.MIN_VALUE
+    else -> a + b
+}
+
+private fun saturatingSubtract(a: Long, b: Long): Long = when {
+    b < 0L && a > Long.MAX_VALUE + b -> Long.MAX_VALUE
+    b > 0L && a < Long.MIN_VALUE + b -> Long.MIN_VALUE
+    else -> a - b
+}
+
 inline fun <T> Iterable<T>.sumOfMoney(selector: (T) -> Money): Money {
     var sum = 0L
     for (element in this) {
-        sum += selector(element).minorUnits
+        sum = saturatingAdd(sum, selector(element).minorUnits)
     }
     return Money(sum)
 }

@@ -121,4 +121,25 @@ class MoneyTest {
         assertEquals(-1500L, negativeMoney.majorPart)
         assertEquals(50, negativeMoney.minorPart)
     }
+
+    @Test
+    fun `saturating arithmetic prevents sign flip on Long overflow`() {
+        assertEquals(Money(Long.MAX_VALUE), Money(Long.MAX_VALUE - 5L) + Money(100L))
+        assertEquals(Money(Long.MIN_VALUE), Money(Long.MIN_VALUE + 5L) + Money(-100L))
+        assertEquals(Money(Long.MAX_VALUE), Money(Long.MAX_VALUE - 5L) - Money(-100L))
+        assertEquals(Money(Long.MIN_VALUE), Money(Long.MIN_VALUE + 5L) - Money(100L))
+        assertEquals(Money(Long.MAX_VALUE), Money(Long.MIN_VALUE).abs())
+        assertEquals(Money(Long.MAX_VALUE), -Money(Long.MIN_VALUE))
+
+        val hugeItems = listOf(Money(Long.MAX_VALUE - 10L), Money(50L))
+        assertEquals(Money(Long.MAX_VALUE), hugeItems.sumOfMoney { it })
+    }
+
+    @Test
+    fun `parseOrNull enforces MAX_INPUT_MINOR_UNITS bound`() {
+        assertEquals(Money(Money.MAX_INPUT_MINOR_UNITS), Money.parseOrNull("999999999,99"))
+        assertEquals(Money(-Money.MAX_INPUT_MINOR_UNITS), Money.parseOrNull("-999999999.99"))
+        assertNull(Money.parseOrNull("1000000000"))
+        assertNull(Money.parseOrNull("1000000000,00"))
+    }
 }

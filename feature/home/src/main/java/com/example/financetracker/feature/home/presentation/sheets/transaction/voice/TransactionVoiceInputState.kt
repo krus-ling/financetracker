@@ -1,12 +1,20 @@
 package com.example.financetracker.feature.home.presentation.sheets.transaction.voice
 
 import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -19,12 +27,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.uikit.components.voice.VoiceInputUiState
 import com.example.financetracker.core.uikit.components.voice.VoiceParsedChip
+import com.example.financetracker.core.uikit.theme.appColors
+import com.example.financetracker.feature.home.R
 import com.example.financetracker.feature.home.domain.model.ParsedTransactionDraft
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
@@ -145,6 +159,8 @@ internal fun rememberTransactionVoiceInputState(
         VoiceSpeechSessionState.Unavailable -> VoiceInputUiState.Unavailable
     }
 
+    var showPermissionRationale by remember { mutableStateOf(false) }
+
     val startVoice: (clearFocus: () -> Unit) -> Unit = remember(context, voiceController, audioPermissionLauncher) {
         { clearFocus ->
             clearFocus()
@@ -156,9 +172,66 @@ internal fun rememberTransactionVoiceInputState(
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 voiceController.startListening()
             } else {
-                audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                val activity = context.findActivity()
+                val shouldShowRationale = activity != null &&
+                    ActivityCompat.shouldShowRequestPermissionRationale(
+                        activity,
+                        Manifest.permission.RECORD_AUDIO,
+                    )
+                if (shouldShowRationale) {
+                    showPermissionRationale = true
+                } else {
+                    audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                }
             }
         }
+    }
+
+    if (showPermissionRationale) {
+        val colors = MaterialTheme.colorScheme
+        AlertDialog(
+            onDismissRequest = { showPermissionRationale = false },
+            shape = RoundedCornerShape(24.dp),
+            containerColor = colors.surface,
+            title = {
+                Text(
+                    text = stringResource(R.string.voice_permission_rationale_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onSurface,
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(R.string.voice_permission_rationale_message),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showPermissionRationale = false
+                        audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.voice_permission_rationale_confirm),
+                        color = MaterialTheme.appColors.primaryAccent,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPermissionRationale = false }) {
+                    Text(
+                        text = stringResource(R.string.voice_permission_rationale_cancel),
+                        color = colors.onSurfaceVariant,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            },
+        )
     }
 
     val openSettings: () -> Unit = remember(context, voiceController) {
@@ -192,4 +265,10 @@ internal fun rememberTransactionVoiceInputState(
     holder.uiState = uiState
     holder.isActive = isActive
     return holder
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

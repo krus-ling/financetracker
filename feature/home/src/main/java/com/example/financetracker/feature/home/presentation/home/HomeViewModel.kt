@@ -8,6 +8,7 @@ import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.AppSettings
 import com.example.financetracker.core.model.Category
+import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.MonthlySummary
 import com.example.financetracker.core.model.Transaction
@@ -664,6 +665,27 @@ class HomeViewModel(
     // =========================================================================
     // 2. УПРАВЛЕНИЕ СЧЕТАМИ (ACCOUNTS MANAGEMENT)
     // =========================================================================
+
+    /**
+     * Создаёт новую пользовательскую категорию и возвращает её ID через [onCreated].
+     */
+    fun createCategory(
+        name: String,
+        type: CategoryType,
+        iconRes: String,
+        budgetLimit: Money? = null,
+        onCreated: (String) -> Unit = {},
+    ) {
+        viewModelScope.launch(errorHandler) {
+            val newId = categoryRepository.createCategory(
+                name = name,
+                type = type,
+                iconRes = iconRes,
+                budgetLimit = budgetLimit,
+            )
+            onCreated(newId.toString())
+        }
+    }
 
     /**
      * Создаёт новый счёт.
