@@ -133,9 +133,23 @@ jobs:
         if: steps.changes.outputs.run_build == 'true'
         run: chmod +x gradlew
 
-      - name: Run unit tests & build Debug APK
+      - name: Run unit tests & compile store flavors
         if: steps.changes.outputs.run_build == 'true'
-        run: ./gradlew :core:model:test testDebugUnitTest :app:assembleDebug --build-cache --no-daemon --stacktrace -Dorg.gradle.jvmargs="$CI_GRADLE_JVMARGS"
+        run: >
+          ./gradlew
+          :core:model:test
+          :core:database:testDebugUnitTest
+          :core:navigation:testDebugUnitTest
+          :core:uikit:testDebugUnitTest
+          :feature:home:testDebugUnitTest
+          :feature:analytics:testDebugUnitTest
+          :feature:profile:testDebugUnitTest
+          :app:testStandaloneDebugUnitTest
+          :app:assembleStandaloneDebug
+          :app:compileRustoreDebugKotlin
+          :app:compileGooglePlayDebugKotlin
+          :app:compileGalaxyStoreDebugKotlin
+          --build-cache --no-daemon --stacktrace -Dorg.gradle.jvmargs="$CI_GRADLE_JVMARGS"
 
       - name: Publish unit test summary
         if: always() && steps.changes.outputs.run_build == 'true'
@@ -191,7 +205,12 @@ jobs:
       - name: Check Release manifest safety
         if: steps.changes.outputs.run_build == 'true'
         run: |
-          ./gradlew :app:processReleaseMainManifest --build-cache --no-daemon -Dorg.gradle.jvmargs="$CI_GRADLE_JVMARGS"
+          ./gradlew \
+            :app:processStandaloneReleaseMainManifest \
+            :app:processRustoreReleaseMainManifest \
+            :app:processGooglePlayReleaseMainManifest \
+            :app:processGalaxyStoreReleaseMainManifest \
+            --build-cache --no-daemon -Dorg.gradle.jvmargs="$CI_GRADLE_JVMARGS"
           python3 - <<'PY'
           import pathlib
           import re
@@ -201,8 +220,8 @@ jobs:
               p for p in pathlib.Path('app/build/intermediates/merged_manifest').glob('**/AndroidManifest.xml')
               if 'release' in p.as_posix().lower()
           )
-          if not manifests:
-              print('ERROR: merged release AndroidManifest.xml not found.', file=sys.stderr)
+          if len(manifests) < 4:
+              print(f'ERROR: expected 4 release manifests, found {len(manifests)}: {manifests}', file=sys.stderr)
               sys.exit(1)
 
           forbidden = [
@@ -229,4 +248,12 @@ jobs:
 
       - name: Release build & R8 verification
         if: steps.changes.outputs.run_build == 'true' && (github.base_ref == 'main' || github.event_name == 'workflow_dispatch')
-        run: ./gradlew :app:assembleRelease :app:lintVitalRelease --build-cache --no-daemon --stacktrace -Dorg.gradle.jvmargs="$CI_GRADLE_JVMARGS"
+        run: >
+          ./gradlew
+          :app:assembleStandaloneRelease
+          :app:assembleRustoreRelease
+          :app:assembleGooglePlayRelease
+          :app:lintVitalStandaloneRelease
+          :app:lintVitalRustoreRelease
+          :app:lintVitalGooglePlayRelease
+          --build-cache --no-daemon --stacktrace -Dorg.gradle.jvmargs="$CI_GRADLE_JVMARGS"

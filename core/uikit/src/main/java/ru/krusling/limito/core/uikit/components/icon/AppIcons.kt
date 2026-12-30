@@ -50,6 +50,7 @@ object AppIcons {
     @DrawableRes val Delete: Int = R.drawable.ic_ui_delete
     @DrawableRes val Restore: Int = R.drawable.ic_ui_restore
     @DrawableRes val Reset: Int = R.drawable.ic_ui_reset
+    @DrawableRes val Refresh: Int = R.drawable.ic_ui_refresh
     @DrawableRes val Download: Int = R.drawable.ic_ui_download
     @DrawableRes val Eye: Int = R.drawable.ic_ui_eye
     @DrawableRes val EyeOff: Int = R.drawable.ic_ui_eye_off
@@ -120,6 +121,7 @@ private val PreviewAllIcons = listOf(
     "Delete" to AppIcons.Delete,
     "Restore" to AppIcons.Restore,
     "Reset" to AppIcons.Reset,
+    "Refresh" to AppIcons.Refresh,
     "Download" to AppIcons.Download,
     "Eye" to AppIcons.Eye,
     "EyeOff" to AppIcons.EyeOff,

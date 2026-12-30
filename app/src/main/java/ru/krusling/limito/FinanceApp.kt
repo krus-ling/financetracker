@@ -2,6 +2,7 @@ package ru.krusling.limito
 
 import android.app.Application
 import ru.krusling.limito.core.database.di.databaseModule
+import ru.krusling.limito.di.appUpdateModule
 import ru.krusling.limito.di.dispatchersModule
 import ru.krusling.limito.feature.analytics.di.analyticsModule
 import ru.krusling.limito.feature.home.di.homeModule
@@ -22,6 +23,7 @@ class FinanceApp : Application() {
                 databaseModule,
                 homeModule,
                 dispatchersModule,
+                appUpdateModule,
                 profileModule,
                 analyticsModule
             )

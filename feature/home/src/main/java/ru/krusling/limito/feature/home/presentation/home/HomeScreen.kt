@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.krusling.limito.core.model.Account
 import ru.krusling.limito.core.model.AccountType
+import ru.krusling.limito.core.model.AppUpdateState
 import ru.krusling.limito.core.model.Category
 import ru.krusling.limito.core.model.CategoryType
 import ru.krusling.limito.core.model.Money
@@ -83,6 +84,7 @@ import ru.krusling.limito.core.model.Transaction
 import ru.krusling.limito.core.model.TransactionType
 import ru.krusling.limito.core.uikit.components.account.AccountBalanceCard
 import ru.krusling.limito.core.uikit.components.account.AddAccountCardItem
+import ru.krusling.limito.core.uikit.components.feedback.AppUpdateBanner
 import ru.krusling.limito.core.uikit.components.icon.AppIconSize
 import ru.krusling.limito.core.uikit.components.icon.AppIcons
 import ru.krusling.limito.core.uikit.components.transaction.TransactionListRow
@@ -124,7 +126,7 @@ private val ContentBottomClearance = 24.dp
 /** Нижний отступ всплывающего Snackbar над BottomBar */
 private val SnackbarBottomClearance = 16.dp
 
-/** Индекс заголовка «История» в LazyColumn главного экрана (0: Header, 1: Balance, 2: Accounts, 3: History) */
+/** Индекс заголовка «История» в LazyColumn без баннера обновления (0: Header, 1: Balance, 2: Accounts, 3: History) */
 private const val HISTORY_HEADER_ITEM_INDEX = 3
 
 @Immutable
@@ -161,6 +163,10 @@ fun HomeScreen(
     onTransactionsClick: (Transaction) -> Unit = {},
     onProfileClick: () -> Unit = {},
     onOpenAccounts: () -> Unit = {},
+    updateState: AppUpdateState = AppUpdateState.Hidden,
+    onStartUpdate: () -> Unit = {},
+    onCompleteUpdate: () -> Unit = {},
+    onDismissUpdate: () -> Unit = {},
     viewModel: HomeViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -181,6 +187,10 @@ fun HomeScreen(
         onToggleBalanceVisibility = { viewModel.toggleBalanceVisibility() },
         onProfileClick = onProfileClick,
         onOpenAccounts = onOpenAccounts,
+        updateState = updateState,
+        onStartUpdate = onStartUpdate,
+        onCompleteUpdate = onCompleteUpdate,
+        onDismissUpdate = onDismissUpdate,
         onClearError = { viewModel.clearError() },
         onLoadMore = { viewModel.loadMoreTransactions() },
         historyFilterActions = remember(viewModel) {
@@ -224,7 +234,11 @@ fun HomeScreenContent(
     onOpenAccounts: () -> Unit = {},
     onClearError: () -> Unit = {},
     onLoadMore: () -> Unit = {},
-    historyFilterActions: HomeHistoryFilterActions = HomeHistoryFilterActions()
+    historyFilterActions: HomeHistoryFilterActions = HomeHistoryFilterActions(),
+    updateState: AppUpdateState = AppUpdateState.Hidden,
+    onStartUpdate: () -> Unit = {},
+    onCompleteUpdate: () -> Unit = {},
+    onDismissUpdate: () -> Unit = {},
 ) {
     /** Флаг отображения шторки создания нового счёта */
     var showAddAccountSheet by rememberSaveable { mutableStateOf(false) }
@@ -311,20 +325,24 @@ fun HomeScreenContent(
     }
 
     // Плавный автоскролл только при получении фокуса полем поиска (открытие или явный тап)
+    val isUpdateBannerVisible = updateState !is AppUpdateState.Hidden
+    val currentHistoryHeaderIndex by rememberUpdatedState(
+        if (isUpdateBannerVisible) HISTORY_HEADER_ITEM_INDEX + 1 else HISTORY_HEADER_ITEM_INDEX
+    )
     LaunchedEffect(searchScrollTrigger) {
         if (searchScrollTrigger == 0 || uiState.isLoading) return@LaunchedEffect
         withTimeoutOrNull(220L) {
             snapshotFlow { currentImeBottomDp > 0.dp }.first { it }
         }
         val headerInfo = listState.layoutInfo.visibleItemsInfo
-            .firstOrNull { it.index == HISTORY_HEADER_ITEM_INDEX }
+            .firstOrNull { it.key == "history_header" }
         if (headerInfo != null) {
             listState.animateScrollBy(
                 value = headerInfo.offset.toFloat(),
                 animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
             )
         } else {
-            listState.animateScrollToItem(index = HISTORY_HEADER_ITEM_INDEX)
+            listState.animateScrollToItem(index = currentHistoryHeaderIndex)
         }
     }
 
@@ -373,6 +391,22 @@ fun HomeScreenContent(
                                 .fillMaxWidth()
                                 .padding(horizontal = HomeScreenHorizontalPadding, vertical = 8.dp)
                         )
+                    }
+
+                    // Баннер доступного обновления приложения (показывается только при наличии обновления из магазина)
+                    if (isUpdateBannerVisible) {
+                        item(key = "home_update_banner", contentType = "home_update_banner") {
+                            AppUpdateBanner(
+                                state = updateState,
+                                onStartUpdate = onStartUpdate,
+                                onCompleteUpdate = onCompleteUpdate,
+                                onDismiss = onDismissUpdate,
+                                modifier = Modifier
+                                    .animateItem()
+                                    .fillMaxWidth()
+                                    .padding(horizontal = HomeScreenHorizontalPadding, vertical = 6.dp),
+                            )
+                        }
                     }
 
                     // Общий баланс

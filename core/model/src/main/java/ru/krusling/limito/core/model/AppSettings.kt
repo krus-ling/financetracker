@@ -10,6 +10,7 @@ enum class QuickAddDefaultMode { MANUAL, FAST_TEXT, VOICE }
  *
  * @property quickAddDefaultMode Режим ввода при коротком нажатии на «+».
  * @property quickAddLongPressVoice Разрешает запуск голосового ввода при удержании «+».
+ * @property dismissedUpdateVersionCode Код версии обновления, для которого пользователь скрыл баннер.
  */
 data class AppSettings(
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
@@ -18,6 +19,7 @@ data class AppSettings(
     val quickAddLongPressVoice: Boolean = true,
     val userName: String = "",
     val userAvatarPath: String? = null,
+    val dismissedUpdateVersionCode: Long = 0L,
 ) {
     companion object {
         const val MAX_USER_NAME_LENGTH = 32
