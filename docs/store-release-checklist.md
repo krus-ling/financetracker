@@ -39,7 +39,7 @@
 | **Название в сторе** | `Лимито — трекер финансов` |
 | **Название под иконкой** | `Лимито` |
 | **Имя пакета (`applicationId`)** | `ru.krusling.limito` |
-| **Иконка 512×512 PNG** | [app/src/main/ic_limito_512.png](../app/src/main/ic_limito_512.png) |
+| **Иконка 512×512 PNG** | [docs/store-assets/ic_limito_512.png](store-assets/ic_limito_512.png) |
 | **Минимальная ОС** | Android 10 (API 29) |
 | **Целевая ОС** | Android 17 (API 37) |
 | **Реклама / встроенные покупки** | Нет |
