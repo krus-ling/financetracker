@@ -253,6 +253,8 @@ jobs:
           :app:assembleStandaloneRelease
           :app:assembleRustoreRelease
           :app:assembleGooglePlayRelease
+          :app:bundleRustoreRelease
+          :app:bundleGooglePlayRelease
           :app:lintVitalStandaloneRelease
           :app:lintVitalRustoreRelease
           :app:lintVitalGooglePlayRelease
