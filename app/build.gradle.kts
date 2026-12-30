@@ -16,7 +16,7 @@ val keystoreProperties = Properties().apply {
 }
 
 android {
-    namespace = "com.example.financetracker"
+    namespace = "ru.krusling.limito"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
@@ -24,7 +24,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.financetracker"
+        applicationId = "ru.krusling.limito"
         minSdk = 29
         targetSdk = 37
         versionCode = 2

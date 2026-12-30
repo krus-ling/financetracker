@@ -22,7 +22,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "financetracker"
+rootProject.name = "limito"
 include(":app")
 include(":core:model")
 include(":feature:home")

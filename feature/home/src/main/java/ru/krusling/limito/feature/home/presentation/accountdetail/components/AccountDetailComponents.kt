@@ -1,0 +1,312 @@
+package ru.krusling.limito.feature.home.presentation.accountdetail.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import ru.krusling.limito.core.model.Account
+import ru.krusling.limito.core.model.MonthlySummary
+import ru.krusling.limito.core.model.TransactionType
+import ru.krusling.limito.core.uikit.components.account.AccountActionButton
+import ru.krusling.limito.core.uikit.components.account.AccountDetailBalanceCard
+import ru.krusling.limito.core.uikit.components.account.AccountStyleRegistry
+import ru.krusling.limito.core.uikit.components.icon.AppIconSize
+import ru.krusling.limito.core.uikit.components.icon.AppIcons
+import ru.krusling.limito.core.uikit.components.topbar.CollapsibleTopBar
+import ru.krusling.limito.core.uikit.theme.appColors
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+/** Потокобезопасный форматтер даты удаления счёта в корзине */
+private val DeletedAccountDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+
+/** Горизонтальный отступ контента от краёв экрана */
+internal val AccountDetailHorizontalPadding = 20.dp
+
+// =========================================================================
+// ВСПОМОГАТЕЛЬНЫЕ ПОДКОМПОНЕНТЫ (SUB-COMPOSABLES)
+// =========================================================================
+
+/**
+ * Верхняя панель экрана деталей счёта на базе [CollapsibleTopBar].
+ *
+ * @param accountName Отображаемое название счёта.
+ * @param isDeleted Если `true`, действия редактирования и удаления скрываются.
+ * @param onBack Вызывается при нажатии кнопки «Назад».
+ * @param onEditClick Вызывается при нажатии кнопки редактирования счёта.
+ * @param onDeleteClick Вызывается при нажатии кнопки перемещения счёта в корзину.
+ * @param modifier Модификатор контейнера панели.
+ * @param collapseFraction Лямбда степени перехода шапки в плавающие кнопки (0..1).
+ */
+@Composable
+internal fun AccountDetailTopBar(
+    accountName: String,
+    isDeleted: Boolean,
+    onBack: () -> Unit,
+    onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    collapseFraction: () -> Float = { 0f },
+) {
+    CollapsibleTopBar(
+        title = accountName,
+        backContentDescription = "Назад",
+        onBack = onBack,
+        modifier = modifier,
+        collapseFraction = collapseFraction,
+        actions = if (!isDeleted) {
+            {
+                IconButton(onClick = onEditClick, modifier = Modifier.size(48.dp)) {
+                    Icon(
+                        painter = painterResource(AppIcons.Edit),
+                        contentDescription = "Редактировать",
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(AppIconSize.CardAction),
+                    )
+                }
+                IconButton(onClick = onDeleteClick, modifier = Modifier.size(48.dp)) {
+                    Icon(
+                        painter = painterResource(AppIcons.Delete),
+                        contentDescription = "Удалить",
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(AppIconSize.CardAction),
+                    )
+                }
+            }
+        } else {
+            null
+        },
+    )
+}
+
+/**
+ * Секция карточки баланса с датой удаления (для корзины), статусом и месячной сводкой.
+ *
+ * @param account Модель отображаемого счёта.
+ * @param monthName Название месяца для подписей доходов и расходов.
+ * @param monthlySummary Суммарные доходы и расходы по счёту за текущий месяц.
+ * @param onToggleDefault Вызывается при нажатии на звёздочку статуса «по умолчанию».
+ * @param modifier Модификатор контейнера карточки.
+ */
+@Composable
+internal fun AccountBalanceSection(
+    account: Account,
+    monthName: String,
+    monthlySummary: MonthlySummary,
+    onToggleDefault: () -> Unit,
+    modifier: Modifier = Modifier,
+    isBalanceHidden: Boolean = false,
+    onToggleBalanceVisibility: () -> Unit,
+) {
+    val accountStyle = remember(account.iconRes, account.type) {
+        AccountStyleRegistry.getStyle(account.iconRes, account.type)
+    }
+    val deletedSubtitle = remember(account.isDeleted, account.deletedAt) {
+        if (account.isDeleted) {
+            account.deletedAt?.let { millis ->
+                val localDate = Instant.ofEpochMilli(millis)
+                    .atZone(ZoneId.systemDefault())
+                    .toLocalDate()
+                "Удалён: ${localDate.format(DeletedAccountDateFormatter)}"
+            }
+        } else {
+            null
+        }
+    }
+    val resolvedMonth = monthName.ifEmpty { "месяц" }
+    AccountDetailBalanceCard(
+        title = account.name,
+        balance = account.balance,
+        modifier = modifier.padding(horizontal = AccountDetailHorizontalPadding),
+        subtitle = deletedSubtitle ?: account.type.title,
+        accountStyle = accountStyle,
+        trailingContent = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (account.isDeleted) {
+                    DeletedAccountBadge()
+                } else {
+                    DefaultAccountStarButton(
+                        isDefault = account.isDefault,
+                        onClick = onToggleDefault
+                    )
+                }
+
+                IconButton(
+                    onClick = onToggleBalanceVisibility,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            if (isBalanceHidden) AppIcons.EyeOff else AppIcons.Eye
+                        ),
+                        contentDescription = if (isBalanceHidden) "Показать баланс" else "Скрыть баланс",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(AppIconSize.TopBar),
+                    )
+                }
+            }
+        },
+        isHidden = isBalanceHidden,
+        incomeTitle = if (!account.isDeleted) "Доходы за $resolvedMonth" else null,
+        incomeAmount = if (!account.isDeleted) monthlySummary.income else null,
+        expenseTitle = if (!account.isDeleted) "Расходы за $resolvedMonth" else null,
+        expenseAmount = if (!account.isDeleted) monthlySummary.expense else null
+    )
+}
+
+/**
+ * Бейдж «В корзине» в правом верхнем углу карточки баланса удалённого счёта.
+ */
+@Composable
+private fun DeletedAccountBadge() {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant
+    ) {
+        Text(
+            text = "В корзине",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+    }
+}
+
+/**
+ * Кнопка-звёздочка для переключения статуса счёта по умолчанию.
+ *
+ * @param isDefault Текущий статус счёта по умолчанию.
+ * @param onClick Вызывается при нажатии на иконку.
+ */
+@Composable
+private fun DefaultAccountStarButton(
+    isDefault: Boolean,
+    onClick: () -> Unit
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.size(40.dp)
+    ) {
+        Icon(
+            painter = painterResource(
+                if (isDefault) AppIcons.StarFilled else AppIcons.Star
+            ),
+            contentDescription = if (isDefault) {
+                "Снять статус по умолчанию"
+            } else {
+                "Сделать счётом по умолчанию"
+            },
+            tint = if (isDefault) {
+                MaterialTheme.appColors.star
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            modifier = Modifier.size(AppIconSize.TopBar)
+        )
+    }
+}
+
+/**
+ * Ряд кнопок быстрого создания операции по выбранному счёту («Расход», «Доход», «Перевод»).
+ *
+ * @param onActionClick Вызывается с выбранным [TransactionType].
+ * @param modifier Модификатор контейнера строки.
+ */
+@Composable
+internal fun AccountQuickActionsRow(
+    onActionClick: (TransactionType) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        AccountActionButton(
+            title = "Расход",
+            iconRes = AppIcons.ArrowDown,
+            onClick = { onActionClick(TransactionType.EXPENSE) },
+            modifier = Modifier.weight(1f)
+        )
+        AccountActionButton(
+            title = "Доход",
+            iconRes = AppIcons.ArrowUp,
+            onClick = { onActionClick(TransactionType.INCOME) },
+            modifier = Modifier.weight(1f)
+        )
+        AccountActionButton(
+            title = "Перевод",
+            iconRes = AppIcons.Transfer,
+            onClick = { onActionClick(TransactionType.TRANSFER) },
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+/**
+ * Заглушка пустого состояния, отображаемая при отсутствии операций по счёту.
+ *
+ * @param modifier Модификатор контейнера заглушки.
+ */
+@Composable
+internal fun AccountTransactionsEmptyState(
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 32.dp, horizontal = AccountDetailHorizontalPadding),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "По этому счёту пока нет операций",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+/**
+ * Компактный индикатор загрузки/пагинации в ленте операций счёта.
+ *
+ * @param modifier Модификатор контейнера индикатора.
+ */
+@Composable
+internal fun AccountPaginationLoader(
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 16.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(24.dp),
+            strokeWidth = 2.dp,
+            color = MaterialTheme.colorScheme.primary
+        )
+    }
+}
