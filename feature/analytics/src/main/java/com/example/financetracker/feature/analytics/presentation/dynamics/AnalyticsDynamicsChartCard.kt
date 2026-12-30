@@ -32,6 +32,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -45,6 +46,10 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -251,6 +256,7 @@ private fun DynamicsModePill(
             .fillMaxHeight()
             .then(capsule)
             .clip(CircleShape)
+            .minimumInteractiveComponentSize()
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center,
@@ -282,6 +288,7 @@ private fun DynamicsScaleDropdownChip(
             color = colors.surfaceVariant,
             border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.45f)),
             modifier = Modifier
+                .minimumInteractiveComponentSize()
                 .height(36.dp)
                 .semantics {
                     // Краткое описание для скринридеров
@@ -526,11 +533,26 @@ private fun DynamicsPlot(
     val zeroLineColor = colors.onSurfaceVariant.copy(alpha = 0.5f)
     val motion = rememberChartDragMotion(window)
     val hasHighlight = highlightedBucketKey != null
+    val blockHorizontalPagerScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset = Offset(available.x, 0f)
+
+            override suspend fun onPostFling(
+                consumed: Velocity,
+                available: Velocity,
+            ): Velocity = Velocity(available.x, 0f)
+        }
+    }
 
     Box(
         modifier = modifier
             .height(DynamicsPlotHeight + DynamicsTickHeight)
             .clipToBounds()
+            .nestedScroll(blockHorizontalPagerScroll)
             .chartGestures(window, motion, onPan, onZoom),
     ) {
         Canvas(Modifier.fillMaxWidth().height(DynamicsPlotHeight)) {

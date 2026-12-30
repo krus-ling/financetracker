@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.uikit.components.button.AppSecondaryButton
 import com.example.financetracker.core.uikit.components.icon.AppIcons
+import com.example.financetracker.core.uikit.components.sheet.AppInfoBottomSheet
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.feature.analytics.R
@@ -71,76 +72,18 @@ import java.time.LocalDate
  * @param onDismiss Закрывает шторку.
  * @param content Строки данных и действия шторки.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoryDetailInfoSheet(
     title: String,
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-    if (LocalInspectionMode.current) {
-        Surface(color = colors.background) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                Surface(shape = shape, color = colors.surface) {
-                    CategoryInfoSheetBody(title, onDismiss, content)
-                }
-            }
-        }
-        return
-    }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = shape,
-        containerColor = colors.surface,
-        dragHandle = null,
-    ) {
-        CategoryInfoSheetBody(title, onDismiss, content)
-    }
-}
-
-/** Содержимое шторки с закреплённой шапкой и прокручиваемыми деталями. */
-@Composable
-private fun CategoryInfoSheetBody(
-    title: String,
-    onDismiss: () -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = title,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-            )
-            IconButton(onClick = onDismiss) {
-                Icon(
-                    painter = painterResource(AppIcons.Close),
-                    contentDescription = stringResource(R.string.analytics_detail_sheet_close_cd),
-                )
-            }
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            content = content,
-        )
-    }
+    AppInfoBottomSheet(
+        title = title,
+        onDismiss = onDismiss,
+        closeContentDescription = stringResource(R.string.analytics_detail_sheet_close_cd),
+        content = content,
+    )
 }
 
 /**

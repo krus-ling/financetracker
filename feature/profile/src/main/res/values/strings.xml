@@ -26,6 +26,9 @@
     <string name="monthly_limits_summary_spent">%1$s ₽</string>
     <string name="monthly_limits_summary_limit">из %1$s ₽</string>
     <string name="monthly_limits_update_error">Не удалось изменить лимит. Попробуйте ещё раз.</string>
+    <string name="monthly_limit_saved">Лимит сохранён</string>
+    <string name="monthly_limit_removed">Лимит убран</string>
+    <string name="category_saved">Категория сохранена</string>
     <string name="monthly_limits_hidden_amount">••••</string>
 
     <!-- Профиль и сводка -->

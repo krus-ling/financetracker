@@ -23,8 +23,8 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.example.financetracker.core.uikit.components.feedback.AppSnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -104,7 +104,7 @@ internal fun EditProfileSheet(
         showHeader = false,
         overlayContent = snackbarHostState?.let { hostState ->
             {
-                SnackbarHost(
+                AppSnackbarHost(
                     hostState = hostState,
                     modifier = Modifier
                         .align(Alignment.TopCenter)

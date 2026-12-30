@@ -20,8 +20,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.example.financetracker.core.uikit.components.feedback.AppSnackbarHost
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -252,7 +252,7 @@ fun CategoryAnalyticsScreenContent(
     Scaffold(
         modifier = modifier,
         containerColor = colors.background,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        snackbarHost = { AppSnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -462,11 +462,25 @@ fun CategoryAnalyticsScreenContent(
             )
         } else Unit
         ActiveDetailSheet.EDIT_LIMIT -> uiState.category?.let { category ->
+            val limitSavedMessage = stringResource(R.string.analytics_detail_limit_saved)
+            val limitRemovedMessage = stringResource(R.string.analytics_detail_limit_removed)
             EditCategoryLimitSheet(
                 categoryName = category.name,
                 currentLimit = category.budgetLimit,
-                onSave = onUpdateBudgetLimit,
-                onRemove = { onUpdateBudgetLimit(null) },
+                onSave = { newLimit ->
+                    onUpdateBudgetLimit(newLimit)
+                    coroutineScope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(limitSavedMessage)
+                    }
+                },
+                onRemove = {
+                    onUpdateBudgetLimit(null)
+                    coroutineScope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(limitRemovedMessage)
+                    }
+                },
                 onDismiss = onDismiss,
             )
         }

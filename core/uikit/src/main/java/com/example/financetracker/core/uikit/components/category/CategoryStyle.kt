@@ -2,6 +2,8 @@ package com.example.financetracker.core.uikit.components.category
 
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.uikit.R
@@ -249,6 +251,28 @@ object CategoryStyleRegistry {
             )
         } else {
             baseStyle
+        }
+    }
+
+    /**
+     * Мягко адаптирует светлые пастельные подложки категорий под тёмную тему,
+     * сохраняя пользовательские тёмные и насыщенные заливки без изменений.
+     */
+    fun resolveForTheme(
+        style: CategoryStyle,
+        isDarkTheme: Boolean,
+        darkSurface: Color,
+    ): CategoryStyle {
+        if (!isDarkTheme || style.backgroundColor == Color.Transparent) return style
+        val isLightPastel = style.backgroundColor.luminance() > 0.72f
+        val isDarkIcon = style.iconColor.luminance() < 0.65f
+        return if (isLightPastel && isDarkIcon) {
+            style.copy(
+                backgroundColor = lerp(darkSurface, style.iconColor, 0.22f),
+                iconColor = lerp(style.iconColor, Color.White, 0.30f),
+            )
+        } else {
+            style
         }
     }
 

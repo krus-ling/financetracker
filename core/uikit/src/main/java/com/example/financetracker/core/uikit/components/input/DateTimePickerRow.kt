@@ -18,17 +18,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.financetracker.core.uikit.R
 import com.example.financetracker.core.uikit.components.icon.AppCircleIcon
 import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
+
+private val PickerRuLocale: Locale = Locale.forLanguageTag("ru")
+private val PickerDateSameYearFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM", PickerRuLocale)
+private val PickerDateWithYearFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", PickerRuLocale)
 
 /**
  * Универсальный компонент строки для выбора даты.
@@ -41,8 +49,16 @@ fun DateTimePickerRow(
     modifier: Modifier = Modifier,
     label: String = "Дата"
 ) {
-    val dateText = remember(dateTime) {
-        formatDateTime(dateTime)
+    val todayLabel = stringResource(R.string.calendar_today_action)
+    val yesterdayLabel = stringResource(R.string.calendar_yesterday_action)
+    val dayBeforeYesterdayLabel = stringResource(R.string.calendar_day_before_yesterday_action)
+    val dateText = remember(dateTime, todayLabel, yesterdayLabel, dayBeforeYesterdayLabel) {
+        formatDateTime(
+            timestamp = dateTime,
+            todayLabel = todayLabel,
+            yesterdayLabel = yesterdayLabel,
+            dayBeforeYesterdayLabel = dayBeforeYesterdayLabel,
+        )
     }
 
     Row(
@@ -90,28 +106,24 @@ fun DateTimePickerRow(
 }
 
 /**
- * Преобразует миллисекунды в понятную строку: «Сегодня», «Вчера» или «2 ноября».
+ * Преобразует миллисекунды в понятную строку: «Сегодня», «Вчера», «Позавчера» или дату.
  */
-private fun formatDateTime(timestamp: Long): String {
-    val now = Calendar.getInstance()
-    val target = Calendar.getInstance().apply { timeInMillis = timestamp }
+private fun formatDateTime(
+    timestamp: Long,
+    todayLabel: String,
+    yesterdayLabel: String,
+    dayBeforeYesterdayLabel: String,
+): String {
+    val zoneId = ZoneId.systemDefault()
+    val today = LocalDate.now(zoneId)
+    val targetDate = Instant.ofEpochMilli(timestamp).atZone(zoneId).toLocalDate()
+    val daysDiff = ChronoUnit.DAYS.between(targetDate, today)
     return when {
-        now.get(Calendar.YEAR) == target.get(Calendar.YEAR) &&
-                now.get(Calendar.DAY_OF_YEAR) == target.get(Calendar.DAY_OF_YEAR) -> {
-            "Сегодня"
-        }
-        now.get(Calendar.YEAR) == target.get(Calendar.YEAR) &&
-                now.get(Calendar.DAY_OF_YEAR) - target.get(Calendar.DAY_OF_YEAR) == 1 -> {
-            "Вчера"
-        }
-        now.get(Calendar.YEAR) == target.get(Calendar.YEAR) -> {
-            val format = SimpleDateFormat("d MMMM", Locale.forLanguageTag("ru"))
-            format.format(Date(timestamp))
-        }
-        else -> {
-            val formatedWithYear = SimpleDateFormat("d MMMM yyyy", Locale.forLanguageTag("ru"))
-            formatedWithYear.format(Date(timestamp))
-        }
+        daysDiff == 0L -> todayLabel
+        daysDiff == 1L -> yesterdayLabel
+        daysDiff == 2L -> dayBeforeYesterdayLabel
+        targetDate.year == today.year -> targetDate.format(PickerDateSameYearFormatter)
+        else -> targetDate.format(PickerDateWithYearFormatter)
     }
 }
 

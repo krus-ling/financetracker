@@ -42,6 +42,9 @@ interface TransactionRepository {
         limit: Int,
     ): List<Transaction> = emptyList()
 
+    /** Возвращает активную или удалённую операцию по идентификатору (или `null`, если не найдена). */
+    suspend fun getTransactionById(id: String): Transaction? = null
+
     /** Загружает первую страницу операций конкретного счёта от новых к старым. */
     suspend fun getAccountTransactionsPage(accountId: String, limit: Int): List<Transaction> =
         getTransactionsByAccountId(accountId, limit)

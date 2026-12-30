@@ -27,6 +27,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -304,7 +305,7 @@ fun FastInputTriggerChip(
         enabled = enabled,
         shape = CircleShape,
         color = MaterialTheme.appColors.primaryTint,
-        modifier = modifier,
+        modifier = modifier.minimumInteractiveComponentSize(),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),

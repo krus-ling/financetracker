@@ -17,8 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
+import com.example.financetracker.core.uikit.components.calendar.AppDatePickerSheet
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -402,40 +401,18 @@ private fun ExportPrimaryButton(
  * Диалог выбора даты Material 3.
  * Конвертация strictly через [ZoneOffset.UTC] устраняет сдвиг на 1 день в часовых поясах != UTC.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ExportDatePickerDialog(
     initialDate: LocalDate,
     onDateSelected: (LocalDate) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val initialMillis = remember(initialDate) {
-        initialDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-    }
-    val pickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
-
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val selected = pickerState.selectedDateMillis
-                        ?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
-                        ?: initialDate
-                    onDateSelected(selected)
-                },
-            ) {
-                Text(text = stringResource(R.string.export_date_picker_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(R.string.export_date_picker_cancel))
-            }
-        },
-    ) {
-        DatePicker(state = pickerState)
-    }
+    AppDatePickerSheet(
+        selectedDate = initialDate,
+        onDateSelected = onDateSelected,
+        onDismiss = onDismiss,
+        maxDate = LocalDate.now(),
+    )
 }
 
 @get:StringRes

@@ -45,6 +45,11 @@ class TransactionRepositoryImpl(
             .map { it.toDomain() }
     }
 
+    override suspend fun getTransactionById(id: String): Transaction? {
+        val txId = id.toLongOrNull() ?: return null
+        return transactionDao.getTransactionById(txId)?.toDomain()
+    }
+
     override suspend fun getAccountTransactionsPage(
         accountId: String,
         limit: Int,

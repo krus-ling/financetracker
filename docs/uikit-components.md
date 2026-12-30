@@ -129,3 +129,11 @@ Box(Modifier.fillMaxSize()) {
     BottomEdgeFade({ bottom.value }, 64.dp, Modifier.align(Alignment.BottomCenter))
 }
 ```
+
+---
+
+### 11. `card/`, `sheet/`, `calendar/` и `feedback/` — Виртуализация, шторки, календарь и снекбары (One UI 9)
+- **`GroupedCardRow.kt`** (`card/`): обёртка строки для `itemsIndexed` внутри `LazyColumn` — сохраняет вид единой скруглённой карточки (`22.dp`) с одной внешней рамкой `1.dp` по периметру и внутренними разделителями без двойных линий.
+- **`AppInfoBottomSheet.kt`** (`sheet/`): общая информационная шторка (`ModalBottomSheet`, `28.dp`) с закреплённым заголовком (`semantics { heading() }`), кнопкой закрытия, разделителем и прокручиваемым содержимым; переиспользуется в `ProfileSheet` и `CategoryDetailInfoSheet`.
+- **`AppDatePickerSheet.kt`** (`calendar/`): нижние плавающие календари в стиле Samsung One UI 9 (`AppDatePickerSheet` для одной даты и `AppDateRangePickerSheet` для диапазона) — затемнение экрана включая статус-бар, `28.dp` карточка над системной панелью, `< месяц год г. >` с переключением в сетку месяцев, фиксированная сетка `6×7`, красные воскресенья, мягкая полоса диапазона.
+- **`AppSnackbarHost.kt`** (`feedback/`): единая обёртка над `SnackbarHost` — плавающая капсула `22.dp` с фоном `surface` и тонкой рамкой в обеих темах, без фиолетовых и квадратных дефолтов M3.

@@ -86,7 +86,8 @@ internal class AppFormSheetDismissTracker {
     fun canChangeValue(
         targetValue: SheetValue,
         thresholdFraction: Float,
-        hasUnsavedChanges: Boolean
+        hasUnsavedChanges: Boolean,
+        onRequestDiscardConfirm: () -> Unit = {},
     ): Boolean {
         if (targetValue != SheetValue.Hidden) return true
         if (isDismissing) return true
@@ -99,12 +100,23 @@ internal class AppFormSheetDismissTracker {
             null
         }
 
+        val thresholdPx = sheetHeightPx * thresholdFraction
         val allowDismiss = when {
             draggedDownPx == null -> !hasUnsavedChanges
-            draggedDownPx > 2f -> draggedDownPx >= (sheetHeightPx * thresholdFraction)
+            draggedDownPx > 2f -> {
+                if (draggedDownPx >= thresholdPx) {
+                    !hasUnsavedChanges
+                } else {
+                    false
+                }
+            }
             else -> !hasUnsavedChanges
         }
-        if (allowDismiss) {
+
+        if (!allowDismiss && hasUnsavedChanges && (draggedDownPx == null || draggedDownPx <= 2f || draggedDownPx >= thresholdPx)) {
+            clearFocus()
+            onRequestDiscardConfirm()
+        } else if (allowDismiss) {
             clearFocus()
         }
         return allowDismiss

@@ -10,10 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.example.financetracker.core.uikit.components.feedback.AppSnackbarHost
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -127,6 +128,9 @@ fun MainScaffold(
         onGetAccountTransactions = { accountId, limit ->
             homeViewModel.getAccountTransactions(accountId, limit)
         },
+        onGetTransactionById = { id ->
+            homeViewModel.getTransactionById(id)
+        },
         onUpdateTransaction = { transaction ->
             homeViewModel.updateTransaction(transaction)
         },
@@ -190,6 +194,7 @@ internal fun MainScaffoldContent(
     onRestoreAccount: (String) -> Unit = {},
     onPurgeAccount: (String) -> Unit = {},
     onGetAccountTransactions: suspend (String, Int) -> List<Transaction> = { _, _ -> emptyList() },
+    onGetTransactionById: suspend (String) -> Transaction? = { null },
     onUpdateTransaction: (Transaction) -> Unit = {},
     onDeleteTransaction: (String, () -> Unit) -> Unit = { _, _ -> },
     onRestoreTransaction: (String) -> Unit = {},
@@ -248,8 +253,30 @@ internal fun MainScaffoldContent(
     var addAccountOrigin by rememberSaveable {
         mutableStateOf<AddAccountOrigin?>(null)
     }
+    var editingTransactionId by rememberSaveable { mutableStateOf<String?>(null) }
     var editingTransaction by remember { mutableStateOf<Transaction?>(null) }
     var detailBackOverride by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    val openTransactionEditor: (Transaction) -> Unit = { tx ->
+        editingTransactionId = tx.id
+        editingTransaction = tx
+    }
+    val closeTransactionEditor: () -> Unit = {
+        editingTransactionId = null
+        editingTransaction = null
+    }
+
+    LaunchedEffect(editingTransactionId) {
+        val id = editingTransactionId ?: return@LaunchedEffect
+        if (editingTransaction?.id == id) return@LaunchedEffect
+        val restored = currentHomeUiState.recentTransaction.firstOrNull { it.id == id }
+            ?: onGetTransactionById(id)
+        if (restored != null) {
+            editingTransaction = restored
+        } else {
+            editingTransactionId = null
+        }
+    }
 
     val scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f)
     val undoSnackbarHostState = remember { SnackbarHostState() }
@@ -336,7 +363,7 @@ internal fun MainScaffoldContent(
                         quickAddDraft = null
                         showQuickAdd = true
                     },
-                    onTransactionClick = { editingTransaction = it },
+                    onTransactionClick = openTransactionEditor,
                     onToggleBalanceVisibility = onToggleBalanceVisibility,
                     limitsContent = limitsContent,
                     analyticsContent = analyticsContent,
@@ -360,9 +387,7 @@ internal fun MainScaffoldContent(
                         quickAddDraft = null
                         showQuickAdd = true
                     },
-                    onTransactionClick = { transaction ->
-                        editingTransaction = transaction
-                    },
+                    onTransactionClick = openTransactionEditor,
                     onAccountDeleted = { accountId, accountName ->
                         showSnackbarMessage(
                             resources.getString(
@@ -438,7 +463,7 @@ internal fun MainScaffoldContent(
                     periodEndDate = LocalDate.ofEpochDay(key.endEpochDay),
                     isBalanceHidden = currentHomeUiState.isBalanceHidden,
                     onBack = { navigator.popScreen(key) },
-                    onTransactionClick = { editingTransaction = it },
+                    onTransactionClick = openTransactionEditor,
                     onRegisterBackHandler = { detailBackOverride = it },
                 )
             }
@@ -455,7 +480,7 @@ internal fun MainScaffoldContent(
         }
         )
 
-        SnackbarHost(
+        AppSnackbarHost(
             hostState = undoSnackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -526,6 +551,12 @@ internal fun MainScaffoldContent(
                 onCreateAccount(name, initialBalance, isDefault, type, iconRes) { newId ->
                     if (returnToQuickAdd) quickAddAccountId = newId
                 }
+                showSnackbarMessage(
+                    resources.getString(R.string.account_created),
+                    null,
+                    SnackbarDuration.Short,
+                    null,
+                )
                 addAccountOrigin = null
                 showQuickAdd = returnToQuickAdd
             },
@@ -558,8 +589,16 @@ internal fun MainScaffoldContent(
             transaction = transaction,
             categories = homeUiState.categories,
             accounts = homeUiState.accounts,
-            onDismiss = { editingTransaction = null },
-            onSave = onUpdateTransaction,
+            onDismiss = closeTransactionEditor,
+            onSave = { updated ->
+                onUpdateTransaction(updated)
+                showSnackbarMessage(
+                    resources.getString(R.string.transaction_saved),
+                    null,
+                    SnackbarDuration.Short,
+                    null,
+                )
+            },
             onDelete = { txId ->
                 onDeleteTransaction(txId) {
                     showSnackbarMessage(

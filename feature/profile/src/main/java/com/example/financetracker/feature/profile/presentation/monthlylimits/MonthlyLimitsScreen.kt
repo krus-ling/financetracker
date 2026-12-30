@@ -8,8 +8,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.rememberCoroutineScope
+import com.example.financetracker.core.uikit.components.feedback.AppSnackbarHost
+import kotlinx.coroutines.launch
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -96,6 +98,9 @@ internal fun MonthlyLimitsScreenContent(
     isBalanceHidden: Boolean = false,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarScope = rememberCoroutineScope()
+    val limitSavedMessage = stringResource(R.string.monthly_limit_saved)
+    val limitRemovedMessage = stringResource(R.string.monthly_limit_removed)
 
     var selectedCategoryId by rememberSaveable {
         mutableStateOf<String?>(null)
@@ -150,7 +155,7 @@ internal fun MonthlyLimitsScreenContent(
             )
         }
 
-        SnackbarHost(
+        AppSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -164,9 +169,17 @@ internal fun MonthlyLimitsScreenContent(
             currentLimit = entry.limit,
             onSave = { newLimit ->
                 onUpdateBudgetLimit(entry.category.id, newLimit)
+                snackbarScope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(limitSavedMessage)
+                }
             },
             onRemove = {
                 onUpdateBudgetLimit(entry.category.id, null)
+                snackbarScope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(limitRemovedMessage)
+                }
             },
             onDismiss = {
                 selectedCategoryId = null
