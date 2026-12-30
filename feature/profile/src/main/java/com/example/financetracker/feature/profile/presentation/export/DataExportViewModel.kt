@@ -4,17 +4,25 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.financetracker.core.model.AppSettings
+import com.example.financetracker.core.model.BackupRestoreSnapshot
 import com.example.financetracker.core.model.repository.AccountRepository
 import com.example.financetracker.core.model.repository.AppSettingsRepository
+import com.example.financetracker.core.model.repository.BackupRestoreRepository
 import com.example.financetracker.core.model.repository.CategoryRepository
 import com.example.financetracker.core.model.repository.TransactionRepository
+import com.example.financetracker.feature.profile.domain.export.BackupFileTooLargeException
+import com.example.financetracker.feature.profile.domain.export.BackupImportError
+import com.example.financetracker.feature.profile.domain.export.BackupImportParseResult
+import com.example.financetracker.feature.profile.domain.export.BackupImportPreview
 import com.example.financetracker.feature.profile.domain.export.CsvDelimiter
 import com.example.financetracker.feature.profile.domain.export.CsvPeriodPreset
 import com.example.financetracker.feature.profile.domain.export.CsvTransactionExporter
 import com.example.financetracker.feature.profile.domain.export.ExportDataBundle
+import com.example.financetracker.feature.profile.domain.export.ExportFileReader
 import com.example.financetracker.feature.profile.domain.export.ExportFileWriter
 import com.example.financetracker.feature.profile.domain.export.ExportFormat
 import com.example.financetracker.feature.profile.domain.export.JsonBackupExporter
+import com.example.financetracker.feature.profile.domain.export.JsonBackupImporter
 import com.example.financetracker.feature.profile.domain.export.toEpochRange
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -46,9 +54,12 @@ class DataExportViewModel(
     private val categoryRepository: CategoryRepository,
     private val transactionRepository: TransactionRepository,
     private val appSettingsRepository: AppSettingsRepository,
+    private val backupRestoreRepository: BackupRestoreRepository,
     private val fileWriter: ExportFileWriter,
+    private val fileReader: ExportFileReader,
     private val csvExporter: CsvTransactionExporter = CsvTransactionExporter(),
     private val jsonExporter: JsonBackupExporter = JsonBackupExporter(),
+    private val jsonImporter: JsonBackupImporter = JsonBackupImporter(),
     private val defaultDispatcher: CoroutineDispatcher,
     private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
@@ -70,6 +81,8 @@ class DataExportViewModel(
         )
     )
     private val _isExporting = MutableStateFlow(false)
+    private val _isImporting = MutableStateFlow(false)
+    private val _pendingImport = MutableStateFlow<Pair<BackupImportPreview, BackupRestoreSnapshot>?>(null)
     private val _event = MutableStateFlow<ExportEvent?>(null)
 
     private val csvCountFlow = _selection
@@ -96,13 +109,21 @@ class DataExportViewModel(
         Triple(accounts.size, categories.size, txCount)
     }
 
+    private val operationFlagsFlow = combine(
+        _isExporting,
+        _isImporting,
+        _pendingImport,
+    ) { isExporting, isImporting, pending ->
+        Triple(isExporting, isImporting, pending?.first)
+    }
+
     val uiState: StateFlow<ExportUiState> = combine(
         _selection,
         csvCountFlow,
         jsonCountsFlow,
-        _isExporting,
+        operationFlagsFlow,
         _event,
-    ) { selection, csvCount, (accountsCount, categoriesCount, txCount), isExporting, event ->
+    ) { selection, csvCount, (accountsCount, categoriesCount, txCount), (isExporting, isImporting, pendingPreview), event ->
         ExportUiState(
             format = selection.format,
             periodPreset = selection.periodPreset,
@@ -114,6 +135,8 @@ class DataExportViewModel(
             jsonCategoriesCount = categoriesCount,
             jsonTransactionsCount = txCount,
             isExporting = isExporting,
+            isImporting = isImporting,
+            pendingImport = pendingPreview,
             event = event,
         )
     }.stateIn(
@@ -160,7 +183,7 @@ class DataExportViewModel(
     }
 
     fun exportToUri(targetUri: String, appVersionName: String) {
-        if (_isExporting.value) return
+        if (_isExporting.value || _isImporting.value) return
         val selection = _selection.value
 
         viewModelScope.launch {
@@ -232,6 +255,65 @@ class DataExportViewModel(
                 _isExporting.value = false
             }
         }
+    }
+
+    fun prepareImportFromUri(sourceUri: String) {
+        if (_isExporting.value || _isImporting.value) return
+
+        viewModelScope.launch {
+            _isImporting.value = true
+            try {
+                val rawJson = fileReader.readText(sourceUri)
+                val parseResult = withContext(defaultDispatcher) {
+                    jsonImporter.parse(rawJson)
+                }
+                when (parseResult) {
+                    is BackupImportParseResult.Success -> {
+                        _pendingImport.value = parseResult.preview to parseResult.snapshot
+                    }
+
+                    is BackupImportParseResult.Failure -> {
+                        _event.value = ExportEvent.ImportFailed(parseResult.error)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: BackupFileTooLargeException) {
+                _event.value = ExportEvent.ImportFailed(BackupImportError.FILE_TOO_LARGE)
+            } catch (e: Exception) {
+                Log.e("DataExportViewModel", "Failed to read backup file", e)
+                _event.value = ExportEvent.ImportFailed(BackupImportError.READ_FAILED)
+            } finally {
+                _isImporting.value = false
+            }
+        }
+    }
+
+    fun confirmImport() {
+        val pending = _pendingImport.value ?: return
+        if (_isExporting.value || _isImporting.value) return
+
+        viewModelScope.launch {
+            _isImporting.value = true
+            try {
+                backupRestoreRepository.restoreAll(pending.second)
+                _pendingImport.value = null
+                _event.value = ExportEvent.ImportSuccess
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("DataExportViewModel", "Failed to restore backup", e)
+                _pendingImport.value = null
+                _event.value = ExportEvent.ImportFailed(BackupImportError.RESTORE_FAILED)
+            } finally {
+                _isImporting.value = false
+            }
+        }
+    }
+
+    fun cancelImport() {
+        if (_isImporting.value) return
+        _pendingImport.value = null
     }
 
     fun consumeEvent() {

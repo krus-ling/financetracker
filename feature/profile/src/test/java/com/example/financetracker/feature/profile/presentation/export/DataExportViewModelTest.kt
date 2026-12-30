@@ -3,12 +3,17 @@ package com.example.financetracker.feature.profile.presentation.export
 import app.cash.turbine.test
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AppThemeMode
+import com.example.financetracker.core.model.BackupRestoreSnapshot
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionType
+import com.example.financetracker.core.model.repository.BackupRestoreRepository
+import com.example.financetracker.feature.profile.domain.export.BackupFileTooLargeException
+import com.example.financetracker.feature.profile.domain.export.BackupImportError
 import com.example.financetracker.feature.profile.domain.export.CsvPeriodPreset
+import com.example.financetracker.feature.profile.domain.export.ExportFileReader
 import com.example.financetracker.feature.profile.domain.export.ExportFileWriter
 import com.example.financetracker.feature.profile.domain.export.ExportFormat
 import com.example.financetracker.feature.profile.domain.export.FinanceTrackerBackupDto
@@ -55,6 +60,28 @@ class DataExportViewModelTest {
         }
     }
 
+    private class FakeExportFileReader : ExportFileReader {
+        var contentToReturn: String = ""
+        var exceptionToThrow: Throwable? = null
+
+        override suspend fun readText(sourceUri: String, maxBytes: Long): String {
+            exceptionToThrow?.let { throw it }
+            return contentToReturn
+        }
+    }
+
+    private class FakeBackupRestoreRepository : BackupRestoreRepository {
+        var restoredSnapshot: BackupRestoreSnapshot? = null
+        var restoreCalls: Int = 0
+        var exceptionToThrow: Throwable? = null
+
+        override suspend fun restoreAll(snapshot: BackupRestoreSnapshot) {
+            exceptionToThrow?.let { throw it }
+            restoreCalls++
+            restoredSnapshot = snapshot
+        }
+    }
+
     private val fixedClock = Clock.fixed(
         Instant.parse("2026-12-28T12:00:00Z"),
         ZoneOffset.UTC,
@@ -64,7 +91,9 @@ class DataExportViewModelTest {
     private lateinit var categoryRepository: FakeCategoryRepository
     private lateinit var transactionRepository: FakeTransactionRepository
     private lateinit var appSettingsRepository: FakeAppSettingsRepository
+    private lateinit var backupRestoreRepository: FakeBackupRestoreRepository
     private lateinit var fileWriter: FakeExportFileWriter
+    private lateinit var fileReader: FakeExportFileReader
 
     @Before
     fun setUp() {
@@ -72,7 +101,9 @@ class DataExportViewModelTest {
         categoryRepository = FakeCategoryRepository()
         transactionRepository = FakeTransactionRepository()
         appSettingsRepository = FakeAppSettingsRepository()
+        backupRestoreRepository = FakeBackupRestoreRepository()
         fileWriter = FakeExportFileWriter()
+        fileReader = FakeExportFileReader()
     }
 
     private fun createViewModel() = DataExportViewModel(
@@ -80,7 +111,9 @@ class DataExportViewModelTest {
         categoryRepository = categoryRepository,
         transactionRepository = transactionRepository,
         appSettingsRepository = appSettingsRepository,
+        backupRestoreRepository = backupRestoreRepository,
         fileWriter = fileWriter,
+        fileReader = fileReader,
         defaultDispatcher = mainDispatcherRule.testDispatcher,
         clock = fixedClock,
     )
@@ -283,6 +316,162 @@ class DataExportViewModelTest {
             val state = expectMostRecentItem()
             assertFalse(state.isExporting)
             assertEquals(ExportEvent.Failed, state.event)
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun prepareAndConfirmImport_validBackup_showsPreviewThenRestoresSnapshot() = runTest(mainDispatcherRule.testDispatcher) {
+        fileReader.contentToReturn = """
+            {
+              "backupVersion": 1,
+              "appVersion": "0.7.0-beta.1",
+              "exportedAtIso": "2026-12-28T10:00:00Z",
+              "exportedAtEpochMillis": 1766916000000,
+              "settings": {
+                "themeMode": "DARK",
+                "hideBalanceOnLaunch": true,
+                "quickAddDefaultMode": "FAST_TEXT",
+                "quickAddLongPressVoice": false,
+                "userName": "Егор"
+              },
+              "accounts": [
+                {
+                  "id": "1",
+                  "name": "Основной",
+                  "balanceMinorUnits": 50000,
+                  "currency": "RUB",
+                  "type": "CARD",
+                  "isDefault": true,
+                  "isDeleted": false,
+                  "deletedAt": null,
+                  "iconRes": null
+                }
+              ],
+              "categories": [
+                {
+                  "id": "2",
+                  "name": "Еда",
+                  "type": "EXPENSE",
+                  "iconRes": "ic_food",
+                  "budgetLimitMinorUnits": 100000,
+                  "isSystem": false,
+                  "isHidden": false
+                }
+              ],
+              "transactions": [
+                {
+                  "id": "3",
+                  "amountMinorUnits": 12000,
+                  "type": "EXPENSE",
+                  "categoryId": "2",
+                  "accountId": "1",
+                  "targetAccountId": null,
+                  "dateTimeEpochMillis": 1766915000000,
+                  "note": "Обед",
+                  "isDeleted": false,
+                  "deletedAt": null,
+                  "accountNameSnapshot": "Основной",
+                  "targetAccountNameSnapshot": null
+                }
+              ]
+            }
+        """.trimIndent()
+        val viewModel = createViewModel()
+
+        viewModel.uiState.test {
+            awaitItem()
+            viewModel.prepareImportFromUri("content://test/backup.json")
+            advanceUntilIdle()
+
+            val previewState = expectMostRecentItem()
+            assertFalse(previewState.isImporting)
+            val preview = previewState.pendingImport
+            assertNotNull(preview)
+            assertEquals(1, preview!!.accountsCount)
+            assertEquals(1, preview.categoriesCount)
+            assertEquals(1, preview.transactionsCount)
+            assertEquals(0, backupRestoreRepository.restoreCalls)
+
+            viewModel.confirmImport()
+            advanceUntilIdle()
+
+            val doneState = expectMostRecentItem()
+            assertFalse(doneState.isImporting)
+            assertNull(doneState.pendingImport)
+            assertEquals(ExportEvent.ImportSuccess, doneState.event)
+            assertEquals(1, backupRestoreRepository.restoreCalls)
+            assertEquals("Егор", backupRestoreRepository.restoredSnapshot?.userName)
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun prepareImport_cancelClearsPendingPreviewWithoutRestoring() = runTest(mainDispatcherRule.testDispatcher) {
+        fileReader.contentToReturn = """
+            {
+              "backupVersion": 1,
+              "appVersion": "0.7.0",
+              "exportedAtIso": "2026-12-28T10:00:00Z",
+              "exportedAtEpochMillis": 1766916000000,
+              "settings": { "themeMode": "SYSTEM", "hideBalanceOnLaunch": false },
+              "accounts": [],
+              "categories": [],
+              "transactions": []
+            }
+        """.trimIndent()
+        val viewModel = createViewModel()
+
+        viewModel.uiState.test {
+            awaitItem()
+            viewModel.prepareImportFromUri("content://test/backup.json")
+            advanceUntilIdle()
+            assertNotNull(expectMostRecentItem().pendingImport)
+
+            viewModel.cancelImport()
+            advanceUntilIdle()
+            assertNull(expectMostRecentItem().pendingImport)
+            assertEquals(0, backupRestoreRepository.restoreCalls)
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun prepareImport_errorsEmitTypedImportFailedEvents() = runTest(mainDispatcherRule.testDispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.uiState.test {
+            awaitItem()
+
+            fileReader.exceptionToThrow = BackupFileTooLargeException(15L * 1024L * 1024L)
+            viewModel.prepareImportFromUri("content://test/huge.json")
+            advanceUntilIdle()
+            assertEquals(
+                ExportEvent.ImportFailed(BackupImportError.FILE_TOO_LARGE),
+                expectMostRecentItem().event,
+            )
+            viewModel.consumeEvent()
+
+            fileReader.exceptionToThrow = null
+            fileReader.contentToReturn = "{broken"
+            viewModel.prepareImportFromUri("content://test/broken.json")
+            advanceUntilIdle()
+            assertEquals(
+                ExportEvent.ImportFailed(BackupImportError.INVALID_FORMAT),
+                expectMostRecentItem().event,
+            )
+            viewModel.consumeEvent()
+
+            fileReader.exceptionToThrow = IOException("Cannot read")
+            viewModel.prepareImportFromUri("content://test/missing.json")
+            advanceUntilIdle()
+            assertEquals(
+                ExportEvent.ImportFailed(BackupImportError.READ_FAILED),
+                expectMostRecentItem().event,
+            )
 
             cancelAndIgnoreRemainingEvents()
         }

@@ -9,6 +9,7 @@
     <string name="account_moved_to_trash">Счёт «%1$s» перемещён в корзину</string>
     <string name="account_restored">Счёт восстановлен</string>
     <string name="account_created">Счёт создан</string>
+    <string name="category_created">Категория создана</string>
     <string name="transaction_saved">Операция сохранена</string>
     <string name="action_undo">Отменить</string>
 </resources>

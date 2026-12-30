@@ -53,6 +53,7 @@ class QuickAddTransactionStateTest {
         userChangedDateState = mutableStateOf(draft.userChangedDate),
         isDateFromFastInputState = mutableStateOf(draft.isDateFromFastInput),
         lastAppliedPreferredAccountIdState = mutableStateOf(null),
+        lastAppliedPreferredCategoryIdState = mutableStateOf(null),
         amountFocusRequester = FocusRequester(),
         accountListState = LazyListState(),
         targetAccountListState = LazyListState(),
@@ -157,5 +158,20 @@ class QuickAddTransactionStateTest {
 
         state.accounts = listOf(account1, account2)
         assertFalse(state.isTransferMissingSecondAccount)
+    }
+
+    @Test
+    fun `applyPreferredCategoryIfNew selects newly created category according to its type`() {
+        val state = createState()
+        val newExpense = Category(id = "cat_new_exp", name = "Спорт", type = CategoryType.EXPENSE, iconRes = "ic_sport")
+        val newIncome = Category(id = "cat_new_inc", name = "Кэшбэк", type = CategoryType.INCOME, iconRes = "ic_cashback")
+
+        state.categories = state.categories + newExpense
+        state.applyPreferredCategoryIfNew("cat_new_exp")
+        assertEquals("cat_new_exp", state.selectedExpenseCategoryId)
+
+        state.categories = state.categories + newIncome
+        state.applyPreferredCategoryIfNew("cat_new_inc")
+        assertEquals("cat_new_inc", state.selectedIncomeCategoryId)
     }
 }

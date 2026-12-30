@@ -3,6 +3,7 @@ package com.example.financetracker
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -104,6 +105,12 @@ class MainActivity : ComponentActivity() {
                     AppThemeMode.SYSTEM -> isSystemInDarkTheme()
                     AppThemeMode.DARK -> true
                     AppThemeMode.LIGHT -> false
+                }
+
+                LaunchedEffect(settings.hideBalanceOnLaunch) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        setRecentsScreenshotEnabled(!settings.hideBalanceOnLaunch)
+                    }
                 }
 
                 LaunchedEffect(darkTheme) {

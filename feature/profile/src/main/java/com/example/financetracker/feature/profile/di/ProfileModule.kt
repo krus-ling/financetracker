@@ -1,10 +1,13 @@
 package com.example.financetracker.feature.profile.di
 
+import com.example.financetracker.feature.profile.data.export.AndroidExportFileReader
 import com.example.financetracker.feature.profile.data.export.AndroidExportFileWriter
 import com.example.financetracker.feature.profile.data.profile.AndroidUserAvatarStorage
 import com.example.financetracker.feature.profile.domain.export.CsvTransactionExporter
+import com.example.financetracker.feature.profile.domain.export.ExportFileReader
 import com.example.financetracker.feature.profile.domain.export.ExportFileWriter
 import com.example.financetracker.feature.profile.domain.export.JsonBackupExporter
+import com.example.financetracker.feature.profile.domain.export.JsonBackupImporter
 import com.example.financetracker.feature.profile.domain.profile.UserAvatarStorage
 import com.example.financetracker.feature.profile.presentation.accounts.AccountsViewModel
 import com.example.financetracker.feature.profile.presentation.categories.CategoriesViewModel
@@ -63,8 +66,16 @@ val profileModule = module {
         )
     }
 
+    single<ExportFileReader> {
+        AndroidExportFileReader(
+            context = androidContext(),
+            ioDispatcher = get(named("io")),
+        )
+    }
+
     factory { CsvTransactionExporter() }
     factory { JsonBackupExporter() }
+    factory { JsonBackupImporter() }
 
     viewModel {
         DataExportViewModel(
@@ -72,9 +83,12 @@ val profileModule = module {
             categoryRepository = get(),
             transactionRepository = get(),
             appSettingsRepository = get(),
+            backupRestoreRepository = get(),
             fileWriter = get(),
+            fileReader = get(),
             csvExporter = get(),
             jsonExporter = get(),
+            jsonImporter = get(),
             defaultDispatcher = get(named("default")),
         )
     }

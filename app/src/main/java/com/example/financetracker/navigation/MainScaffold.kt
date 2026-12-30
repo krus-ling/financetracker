@@ -38,6 +38,7 @@ import com.example.financetracker.R
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.AppSettings
+import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.QuickAddDefaultMode
 import com.example.financetracker.core.model.Transaction
@@ -66,6 +67,7 @@ import com.example.financetracker.feature.profile.presentation.about.LegalDocume
 import com.example.financetracker.feature.profile.presentation.about.LicensesScreen
 import com.example.financetracker.feature.profile.presentation.accounts.AccountsScreen
 import com.example.financetracker.feature.profile.presentation.categories.CategoriesScreen
+import com.example.financetracker.feature.profile.presentation.categories.sheet.AddCategorySheet
 import com.example.financetracker.feature.profile.presentation.monthlylimits.MonthlyLimitsScreen
 import com.example.financetracker.feature.profile.presentation.trash.TrashScreen
 import kotlinx.coroutines.launch
@@ -113,6 +115,15 @@ fun MainScaffold(
                 isDefault = isDefault,
                 type = type,
                 iconRes = iconRes,
+                onCreated = onCreated,
+            )
+        },
+        onCreateCategory = { name, type, iconRes, budgetLimit, onCreated ->
+            homeViewModel.createCategory(
+                name = name,
+                type = type,
+                iconRes = iconRes,
+                budgetLimit = budgetLimit,
                 onCreated = onCreated,
             )
         },
@@ -190,6 +201,7 @@ internal fun MainScaffoldContent(
     homeUiState: HomeUiState,
     onAddTransaction: (Money, String?, String, String?, TransactionType, String, Long, () -> Unit) -> Unit,
     onCreateAccount: (String, Money, Boolean, AccountType, String?, (String) -> Unit) -> Unit = { _, _, _, _, _, _ -> },
+    onCreateCategory: (String, CategoryType, String, Money?, (String) -> Unit) -> Unit = { _, _, _, _, _ -> },
     onCheckDeletedAccount: suspend (String) -> Account? = { null },
     onRestoreAccount: (String) -> Unit = {},
     onPurgeAccount: (String) -> Unit = {},
@@ -247,6 +259,8 @@ internal fun MainScaffoldContent(
     var quickAddType by rememberSaveable { mutableStateOf(TransactionType.EXPENSE) }
     var quickAddAccountId by rememberSaveable { mutableStateOf<String?>(null) }
     var quickAddAccountSlot by rememberSaveable { mutableStateOf(QuickAddAccountSlot.SOURCE) }
+    var quickAddCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
+    var addCategoryTypeFromQuickAdd by rememberSaveable { mutableStateOf<CategoryType?>(null) }
     var quickAddDraft by rememberSaveable(stateSaver = QuickAddTransactionDraft.NullableSaver) {
         mutableStateOf<QuickAddTransactionDraft?>(null)
     }
@@ -505,12 +519,14 @@ internal fun MainScaffoldContent(
             initialLaunchMode = quickAddLaunchMode,
             initialAccountId = quickAddAccountId,
             preferredAccountSlot = quickAddAccountSlot,
+            preferredCategoryId = quickAddCategoryId,
             restoredDraft = quickAddDraft,
             isBalanceHidden = currentHomeUiState.isBalanceHidden,
             onDismiss = {
                 showQuickAdd = false
                 quickAddDraft = null
                 quickAddAccountId = null
+                quickAddCategoryId = null
                 quickAddAccountSlot = QuickAddAccountSlot.SOURCE
             },
             onAddNewAccount = { draft, slot ->
@@ -519,6 +535,12 @@ internal fun MainScaffoldContent(
                 quickAddAccountId = null
                 showQuickAdd = false
                 addAccountOrigin = AddAccountOrigin.QUICK_ADD
+            },
+            onAddNewCategory = { draft, categoryType ->
+                quickAddDraft = draft
+                quickAddCategoryId = null
+                showQuickAdd = false
+                addCategoryTypeFromQuickAdd = categoryType
             },
             onAddClick = { amount, categoryId, accountId, targetAccountId, type, note, dateTime, onSaved ->
                 onAddTransaction(
@@ -581,6 +603,29 @@ internal fun MainScaffoldContent(
             deletedAccounts = currentHomeUiState.deletedAccounts,
             accounts = currentHomeUiState.accounts,
             isBalanceHidden = currentHomeUiState.isBalanceHidden,
+        )
+    }
+
+    addCategoryTypeFromQuickAdd?.let { initialCategoryType ->
+        AddCategorySheet(
+            initialType = initialCategoryType,
+            onDismiss = {
+                addCategoryTypeFromQuickAdd = null
+                showQuickAdd = true
+            },
+            onAddCategory = { name, type, iconRes, budgetLimit ->
+                onCreateCategory(name, type, iconRes, budgetLimit) { newId ->
+                    quickAddCategoryId = newId
+                }
+                showSnackbarMessage(
+                    resources.getString(R.string.category_created),
+                    null,
+                    SnackbarDuration.Short,
+                    null,
+                )
+                addCategoryTypeFromQuickAdd = null
+                showQuickAdd = true
+            },
         )
     }
 

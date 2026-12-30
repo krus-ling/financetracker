@@ -29,8 +29,11 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -41,6 +44,7 @@ import com.example.financetracker.core.uikit.components.account.AccountCardItem
 import com.example.financetracker.core.uikit.components.account.AccountStyleRegistry
 import com.example.financetracker.core.uikit.components.account.AddAccountCardItem
 import com.example.financetracker.core.uikit.components.category.CategoryIconChip
+import com.example.financetracker.core.uikit.components.category.CategoryStyle
 import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.indicator.AppPagerIndicator
 import com.example.financetracker.core.uikit.theme.appColors
@@ -79,6 +83,11 @@ internal fun resolvePreferredAccountId(
         ?: accounts.find { it.isDefault }?.id
         ?: accounts.firstOrNull()?.id
 
+private sealed interface CategoryGridCell {
+    data class Item(val category: Category) : CategoryGridCell
+    data object AddNew : CategoryGridCell
+}
+
 /**
  * Постраничная сетка выбора категории (2 ряда по 4 элемента на странице).
  *
@@ -87,6 +96,7 @@ internal fun resolvePreferredAccountId(
  * @param isIncome Режим дохода (позволяет снять выбор повторным тапом).
  * @param onCategoryClick Вызывается при выборе или снятии категории.
  * @param modifier Модификатор контейнера секции.
+ * @param onAddNewCategory Необязательный колбэк для показа плитки «+ Новая» в конце сетки.
  */
 @Composable
 internal fun CategoryGridSection(
@@ -94,8 +104,20 @@ internal fun CategoryGridSection(
     selectedCategoryId: String?,
     isIncome: Boolean,
     onCategoryClick: (String?) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAddNewCategory: (() -> Unit)? = null,
 ) {
+    val addCategoryLabel = stringResource(R.string.transaction_add_category)
+    val addCategoryCd = stringResource(R.string.transaction_add_category_cd)
+    val accentColor = MaterialTheme.appColors.primaryAccent
+    val addCategoryStyle = remember(accentColor) {
+        CategoryStyle(
+            iconResId = AppIcons.Add,
+            backgroundColor = Color.Transparent,
+            iconColor = accentColor,
+        )
+    }
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(CategoryGridSpacing)
@@ -106,9 +128,14 @@ internal fun CategoryGridSection(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        // Заранее группируем категории на страницы (8) и ряды (по 4)
-        val pages = remember(categories) {
-            categories
+        // Заранее группируем категории (и необязательную плитку «+ Новая») на страницы (8) и ряды (по 4)
+        val hasAddNewTile = onAddNewCategory != null
+        val pages = remember(categories, hasAddNewTile) {
+            val cells = buildList<CategoryGridCell>(categories.size + if (hasAddNewTile) 1 else 0) {
+                categories.forEach { add(CategoryGridCell.Item(it)) }
+                if (hasAddNewTile) add(CategoryGridCell.AddNew)
+            }
+            cells
                 .chunked(CategoryPageSize)
                 .map { page -> page.chunked(CategoryGridColumns) }
         }
@@ -145,29 +172,46 @@ internal fun CategoryGridSection(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(CategoryGridSpacing)
                     ) {
-                        pageRows.forEach { rowCategories ->
+                        pageRows.forEach { rowCells ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(CategoryGridHorizontalSpacing)
                             ) {
-                                rowCategories.forEach { category ->
-                                    val isSelected = category.id == selectedCategoryId
+                                rowCells.forEach { cell ->
                                     Box(modifier = Modifier.weight(1f)) {
-                                        CategoryIconChip(
-                                            iconRes = category.iconRes,
-                                            title = category.name,
-                                            isSelected = isSelected,
-                                            onClick = {
-                                                if (isIncome) {
-                                                    onCategoryClick(if (isSelected) null else category.id)
-                                                } else {
-                                                    onCategoryClick(category.id)
-                                                }
+                                        when (cell) {
+                                            is CategoryGridCell.Item -> {
+                                                val category = cell.category
+                                                val isSelected = category.id == selectedCategoryId
+                                                CategoryIconChip(
+                                                    iconRes = category.iconRes,
+                                                    title = category.name,
+                                                    isSelected = isSelected,
+                                                    onClick = {
+                                                        if (isIncome) {
+                                                            onCategoryClick(if (isSelected) null else category.id)
+                                                        } else {
+                                                            onCategoryClick(category.id)
+                                                        }
+                                                    }
+                                                )
                                             }
-                                        )
+
+                                            CategoryGridCell.AddNew -> {
+                                                CategoryIconChip(
+                                                    style = addCategoryStyle,
+                                                    title = addCategoryLabel,
+                                                    isSelected = false,
+                                                    onClick = { onAddNewCategory?.invoke() },
+                                                    modifier = Modifier.semantics {
+                                                        contentDescription = addCategoryCd
+                                                    },
+                                                )
+                                            }
+                                        }
                                     }
                                 }
-                                repeat(CategoryGridColumns - rowCategories.size) {
+                                repeat(CategoryGridColumns - rowCells.size) {
                                     Spacer(modifier = Modifier.weight(1f))
                                 }
                             }
@@ -333,6 +377,7 @@ internal fun TransactionCategoryOrSourceSection(
     onAddNewAccount: () -> Unit,
     modifier: Modifier = Modifier,
     isBalanceHidden: Boolean = false,
+    onAddNewCategory: (() -> Unit)? = null,
 ) {
     Column(
         modifier = modifier
@@ -357,7 +402,8 @@ internal fun TransactionCategoryOrSourceSection(
                 categories = categories,
                 selectedCategoryId = selectedCategoryId,
                 isIncome = selectedType == TransactionType.INCOME,
-                onCategoryClick = onCategoryClick
+                onCategoryClick = onCategoryClick,
+                onAddNewCategory = onAddNewCategory,
             )
         }
     }

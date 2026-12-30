@@ -190,8 +190,8 @@
 
     <!-- Данные и экспорт -->
     <string name="profile_section_data">Данные</string>
-    <string name="profile_export_title">Экспорт данных</string>
-    <string name="profile_export_subtitle">CSV-таблица или JSON-бэкап</string>
+    <string name="profile_export_title">Резервная копия и экспорт</string>
+    <string name="profile_export_subtitle">Экспорт CSV/JSON и восстановление копии</string>
     <string name="export_format_csv">CSV (таблица)</string>
     <string name="export_format_json">JSON (бэкап)</string>
     <string name="export_period_all">Весь период</string>
@@ -216,10 +216,24 @@
     <string name="export_json_footnote">Полный снимок локальной базы для резервной копии и переноса между устройствами.</string>
     <string name="export_csv_empty_hint">За выбранный период нет операций для выгрузки.</string>
     <string name="export_action_csv">Экспортировать CSV</string>
-    <string name="export_action_json">Сохранить JSON-бэкап</string>
+    <string name="export_action_json">Создать резервную копию</string>
     <string name="export_success_csv">CSV-таблица сохранена</string>
     <string name="export_success_json">JSON-бэкап сохранён</string>
     <string name="export_error_empty">За выбранный период нет операций</string>
     <string name="export_error_failed">Не удалось сохранить файл. Попробуйте ещё раз.</string>
+    <string name="backup_import_action">Восстановить из файла</string>
+    <string name="backup_import_confirm_title">Восстановить резервную копию?</string>
+    <string name="backup_import_confirm_warning">Текущие счета, категории, операции и настройки будут полностью заменены данными из файла.</string>
+    <string name="backup_import_confirm_date">Создана: %1$s</string>
+    <string name="backup_import_confirm_summary">Счетов: %1$d · Категорий: %2$d · Операций: %3$d</string>
+    <string name="backup_import_confirm_button">Восстановить</string>
+    <string name="backup_import_cancel_button">Отмена</string>
+    <string name="backup_import_success">Резервная копия восстановлена</string>
+    <string name="backup_import_error_too_large">Файл слишком большой (лимит 15 МБ)</string>
+    <string name="backup_import_error_invalid_format">Не удалось прочитать JSON-файл резервной копии</string>
+    <string name="backup_import_error_unsupported_version">Эта версия резервной копии не поддерживается</string>
+    <string name="backup_import_error_invalid_data">В файле обнаружены повреждённые или некорректные данные</string>
+    <string name="backup_import_error_read_failed">Не удалось открыть выбранный файл</string>
+    <string name="backup_import_error_restore_failed">Не удалось восстановить данные. Текущая база сохранена.</string>
 
 </resources>
