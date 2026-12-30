@@ -135,7 +135,7 @@ fun LegalDocumentScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = 16.dp,
-                    top = CompactTopBarHeight + 8.dp,
+                    top = CompactTopBarHeight + 16.dp,
                     end = 16.dp,
                     bottom = 24.dp + innerPadding.calculateBottomPadding(),
                 ),
@@ -163,6 +163,7 @@ fun LegalDocumentScreen(
                 backContentDescription = stringResource(R.string.about_back_cd),
                 onBack = onBack,
                 collapseFraction = { collapseFraction.value },
+                titleMaxLines = 2,
             )
         }
     }

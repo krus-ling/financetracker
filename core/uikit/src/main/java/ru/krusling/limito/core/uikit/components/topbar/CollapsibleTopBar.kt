@@ -28,7 +28,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import ru.krusling.limito.core.uikit.components.icon.AppIcons
 import ru.krusling.limito.core.uikit.components.scroll.TopBarEdgeFadeExtraHeight
 import ru.krusling.limito.core.uikit.components.scroll.TopEdgeFade
@@ -73,6 +75,7 @@ fun rememberTopBarCollapseFraction(
  * @param onBack Обработчик нажатия кнопки возврата.
  * @param modifier Модификатор корневого контейнера панели.
  * @param collapseFraction Лямбда степени перехода компактной панели в плавающие кнопки (0..1).
+ * @param titleMaxLines Максимальное число строк заголовка.
  * @param actions Необязательный слот кнопок действий в правой части панели.
  */
 @Composable
@@ -82,6 +85,7 @@ fun CollapsibleTopBar(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     collapseFraction: () -> Float = { 0f },
+    titleMaxLines: Int = 1,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val floatingBgColor = MaterialTheme.colorScheme.surfaceVariant
@@ -122,16 +126,22 @@ fun CollapsibleTopBar(
             Text(
                 text = title,
                 modifier = Modifier
-                    .padding(start = 4.dp, end = if (actions != null) 8.dp else 16.dp)
+                    .padding(
+                        start = 4.dp,
+                        end = if (actions != null) 8.dp else 16.dp,
+                        top = if (titleMaxLines > 1) 6.dp else 0.dp,
+                        bottom = if (titleMaxLines > 1) 6.dp else 0.dp,
+                    )
                     .weight(1f)
                     .graphicsLayer {
                         val c = collapseFraction().coerceIn(0f, 1f)
                         alpha = 1f - c
                     },
                 style = MaterialTheme.typography.titleLarge,
+                lineHeight = if (titleMaxLines > 1) 24.sp else TextUnit.Unspecified,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
+                maxLines = titleMaxLines,
                 overflow = TextOverflow.Ellipsis,
             )
 
