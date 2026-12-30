@@ -160,7 +160,6 @@
     <string name="profile_about_version">Версия %1$s</string>
     <string name="profile_about_app_name">Лимито</string>
     <string name="profile_about_tagline">Трекер личных финансов</string>
-    <string name="profile_about_description">Учёт доходов и расходов, счета, бюджетные лимиты и аналитика.</string>
     <string name="profile_about_offline_title">Работает офлайн</string>
     <string name="profile_about_offline_description">Все операции, счета и настройки сохраняются прямо на устройстве. Интернет для работы не требуется.</string>
     <string name="about_back_cd">Назад</string>
