@@ -38,6 +38,7 @@ import ru.krusling.limito.R
 import ru.krusling.limito.core.model.Account
 import ru.krusling.limito.core.model.AccountType
 import ru.krusling.limito.core.model.AppSettings
+import ru.krusling.limito.core.model.AppUpdateState
 import ru.krusling.limito.core.model.CategoryType
 import ru.krusling.limito.core.model.Money
 import ru.krusling.limito.core.model.QuickAddDefaultMode
@@ -86,6 +87,10 @@ internal typealias OnOpenCategoryDetail = (
 fun MainScaffold(
     homeViewModel: HomeViewModel = koinViewModel(),
     appSettingsRepository: AppSettingsRepository = koinInject(),
+    updateState: AppUpdateState = AppUpdateState.Hidden,
+    onStartUpdate: () -> Unit = {},
+    onCompleteUpdate: () -> Unit = {},
+    onDismissUpdate: () -> Unit = {},
 ) {
     val homeUiState by homeViewModel.uiState.collectAsStateWithLifecycle()
     val recentFastInputPhrases by homeViewModel.recentFastInputPhrases.collectAsStateWithLifecycle()
@@ -191,6 +196,10 @@ fun MainScaffold(
                 onCountMatches = homeViewModel::countFilteredTransactions,
             )
         },
+        updateState = updateState,
+        onStartUpdate = onStartUpdate,
+        onCompleteUpdate = onCompleteUpdate,
+        onDismissUpdate = onDismissUpdate,
     )
 }
 
@@ -244,6 +253,10 @@ internal fun MainScaffoldContent(
     onClearError: () -> Unit = {},
     quickAddDefaultMode: QuickAddDefaultMode = QuickAddDefaultMode.MANUAL,
     quickAddLongPressVoice: Boolean = true,
+    updateState: AppUpdateState = AppUpdateState.Hidden,
+    onStartUpdate: () -> Unit = {},
+    onCompleteUpdate: () -> Unit = {},
+    onDismissUpdate: () -> Unit = {},
 ) {
 
     // Стек навигации Navigation 3 для детальных экранов (автоматически переживает поворот экрана и смерть процесса)
@@ -384,6 +397,10 @@ internal fun MainScaffoldContent(
                     historyFilterActions = historyFilterActions,
                     onOpenAccounts = { navigator.navigateTo(ScreenKey.Accounts) },
                     onOpenAbout = { navigator.navigateTo(ScreenKey.About) },
+                    updateState = updateState,
+                    onStartUpdate = onStartUpdate,
+                    onCompleteUpdate = onCompleteUpdate,
+                    onDismissUpdate = onDismissUpdate,
                 )
             }
 

@@ -45,6 +45,23 @@ android {
         }
     }
 
+    flavorDimensions += "store"
+    productFlavors {
+        create("standalone") {
+            dimension = "store"
+            isDefault = true
+        }
+        create("rustore") {
+            dimension = "store"
+        }
+        create("googlePlay") {
+            dimension = "store"
+        }
+        create("galaxyStore") {
+            dimension = "store"
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release")
@@ -105,8 +122,14 @@ dependencies {
     // Image Loading (Coil 3)
     implementation(libs.coil.compose)
 
+    // Store In-App Update SDKs (строго изолированы по flavor)
+    "rustoreImplementation"(libs.rustore.appupdate)
+    "googlePlayImplementation"(libs.play.app.update)
+    "googlePlayImplementation"(libs.play.app.update.ktx)
+
     // Testing
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)

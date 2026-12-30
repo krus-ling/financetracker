@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import ru.krusling.limito.core.model.Account
 import ru.krusling.limito.core.model.AccountType
+import ru.krusling.limito.core.model.AppUpdateState
 import ru.krusling.limito.core.model.Money
 import ru.krusling.limito.core.model.QuickAddDefaultMode
 import ru.krusling.limito.core.model.Transaction
@@ -88,6 +89,10 @@ internal fun MainTabsContent(
     historyFilterActions: HomeHistoryFilterActions = HomeHistoryFilterActions(),
     onOpenAccounts: () -> Unit,
     onOpenAbout: () -> Unit = {},
+    updateState: AppUpdateState = AppUpdateState.Hidden,
+    onStartUpdate: () -> Unit = {},
+    onCompleteUpdate: () -> Unit = {},
+    onDismissUpdate: () -> Unit = {},
 ) {
     // Пейджер для горизонтального свайпа между четырьмя вкладками
     val pagerState = rememberPagerState(
@@ -178,6 +183,10 @@ internal fun MainTabsContent(
                         onProfileClick = { selectTab(NavTab.PROFILE.ordinal) },
                         historyFilterActions = historyFilterActions,
                         onOpenAccounts = onOpenAccounts,
+                        updateState = updateState,
+                        onStartUpdate = onStartUpdate,
+                        onCompleteUpdate = onCompleteUpdate,
+                        onDismissUpdate = onDismissUpdate,
                     )
 
                     1 -> limitsContent(

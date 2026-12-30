@@ -27,6 +27,8 @@ ktor = "3.6.2"
 onnxruntime = "1.32.0"
 datastore = "1.3.0"
 turbine = "1.2.1"
+rustoreAppUpdate = "10.6.0"
+playAppUpdate = "2.1.0"
 
 [libraries]
 # AndroidX & Core
@@ -85,6 +87,11 @@ ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "k
 
 # DataStore
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
+
+# In-App Updates (подключаются строго в соответствующих store-flavors)
+rustore-appupdate = { module = "ru.rustore.sdk:appupdate", version.ref = "rustoreAppUpdate" }
+play-app-update = { module = "com.google.android.play:app-update", version.ref = "playAppUpdate" }
+play-app-update-ktx = { module = "com.google.android.play:app-update-ktx", version.ref = "playAppUpdate" }
 
 # Testing
 junit = { group = "junit", name = "junit", version.ref = "junit" }

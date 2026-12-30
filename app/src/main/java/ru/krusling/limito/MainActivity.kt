@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,6 +25,7 @@ import ru.krusling.limito.core.model.repository.AppSettingsRepository
 import ru.krusling.limito.core.uikit.theme.FinancetrackerTheme
 import ru.krusling.limito.feature.home.presentation.home.HomeViewModel
 import ru.krusling.limito.navigation.MainScaffold
+import ru.krusling.limito.update.AppUpdateController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
@@ -35,7 +37,14 @@ import java.util.Locale
 class MainActivity : ComponentActivity() {
 
     private val appSettingsRepository: AppSettingsRepository by inject()
+    private val appUpdateController: AppUpdateController by inject()
     private val homeViewModel: HomeViewModel by viewModel()
+
+    private val playUpdateLauncher = registerForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult(),
+    ) { result ->
+        appUpdateController.onPlayUpdateActivityResult(result.resultCode)
+    }
 
     @Volatile
     private var isSettingsLoaded = false
@@ -128,10 +137,33 @@ class MainActivity : ComponentActivity() {
                 }
 
                 FinancetrackerTheme(darkTheme = darkTheme) {
-                    MainScaffold(homeViewModel = homeViewModel)
+                    val updateState by appUpdateController.state.collectAsStateWithLifecycle()
+                    MainScaffold(
+                        homeViewModel = homeViewModel,
+                        updateState = updateState,
+                        onStartUpdate = {
+                            appUpdateController.requestUpdate(this@MainActivity, playUpdateLauncher)
+                        },
+                        onCompleteUpdate = {
+                            appUpdateController.completeUpdate()
+                        },
+                        onDismissUpdate = {
+                            appUpdateController.dismissUpdate()
+                        },
+                    )
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        appUpdateController.start(this, playUpdateLauncher)
+    }
+
+    override fun onStop() {
+        appUpdateController.stop()
+        super.onStop()
     }
 
     private companion object {
