@@ -26,8 +26,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -94,6 +94,8 @@ fun QuickAddTransactionSheet(
     initialType: TransactionType = TransactionType.EXPENSE,
     initialAccountId: String? = null,
     preferredAccountSlot: QuickAddAccountSlot = QuickAddAccountSlot.SOURCE,
+    preferredCategoryId: String? = null,
+    onAddNewCategory: ((draft: QuickAddTransactionDraft, type: CategoryType) -> Unit)? = null,
     restoredDraft: QuickAddTransactionDraft? = null,
     isBalanceHidden: Boolean = false,
     onAddClick: (
@@ -127,6 +129,8 @@ fun QuickAddTransactionSheet(
         initialLaunchMode = initialLaunchMode,
         initialAccountId = initialAccountId,
         preferredAccountSlot = preferredAccountSlot,
+        preferredCategoryId = preferredCategoryId,
+        onAddNewCategory = onAddNewCategory,
         restoredDraft = restoredDraft,
         isBalanceHidden = isBalanceHidden,
         onAddClick = onAddClick,
@@ -150,6 +154,8 @@ private fun QuickAddTransactionContent(
     initialType: TransactionType = TransactionType.EXPENSE,
     initialAccountId: String? = null,
     preferredAccountSlot: QuickAddAccountSlot = QuickAddAccountSlot.SOURCE,
+    preferredCategoryId: String? = null,
+    onAddNewCategory: ((draft: QuickAddTransactionDraft, type: CategoryType) -> Unit)? = null,
     restoredDraft: QuickAddTransactionDraft? = null,
     isBalanceHidden: Boolean = false,
     onAddClick: (
@@ -189,6 +195,7 @@ private fun QuickAddTransactionContent(
         initialType = initialType,
         initialAccountId = initialAccountId,
         preferredAccountSlot = preferredAccountSlot,
+        preferredCategoryId = preferredCategoryId,
         restoredDraft = restoredDraft,
         initialAmountText = initialAmountText,
         initialNote = initialNote,
@@ -218,7 +225,7 @@ private fun QuickAddTransactionContent(
         mutableStateOf(initialLaunchMode.takeIf { restoredDraft == null && it != QuickAddDefaultMode.MANUAL })
     }
 
-    val chipAlpha by animateFloatAsState(
+    val chipAlphaState = animateFloatAsState(
         targetValue = if (state.isFastInputExpanded) 0f else 1f,
         label = "fastInputChipAlpha"
     )
@@ -240,7 +247,7 @@ private fun QuickAddTransactionContent(
                 },
                 enabled = !state.isFastInputExpanded,
                 modifier = Modifier
-                    .alpha(chipAlpha)
+                    .graphicsLayer { alpha = chipAlphaState.value }
                     .then(
                         if (state.isFastInputExpanded) {
                             Modifier.clearAndSetSemantics {}
@@ -379,7 +386,17 @@ private fun QuickAddTransactionContent(
             isBalanceHidden = isBalanceHidden,
             onCategoryClick = state::selectCategory,
             onSourceAccountSelected = state::selectSourceAccount,
-            onAddNewAccount = { onAddNewAccount(state.toDraft(), QuickAddAccountSlot.SOURCE) }
+            onAddNewAccount = { onAddNewAccount(state.toDraft(), QuickAddAccountSlot.SOURCE) },
+            onAddNewCategory = onAddNewCategory?.let { callback ->
+                {
+                    val type = if (state.selectedType == TransactionType.INCOME) {
+                        CategoryType.INCOME
+                    } else {
+                        CategoryType.EXPENSE
+                    }
+                    callback(state.toDraft(), type)
+                }
+            },
         )
 
         // 4. Основной счёт (Расход/Доход) или счёт зачисления «Куда» (Перевод)

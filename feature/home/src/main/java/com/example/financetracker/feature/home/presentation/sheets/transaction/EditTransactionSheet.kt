@@ -20,6 +20,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -438,7 +439,7 @@ private fun EditTransactionHeaderActions(
     val focusManager = LocalFocusManager.current
 
     Row(
-        modifier = Modifier.heightIn(min = 36.dp),
+        modifier = Modifier.height(48.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -453,7 +454,7 @@ private fun EditTransactionHeaderActions(
                     onReset()
                 },
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                modifier = Modifier.height(34.dp)
+                modifier = Modifier.minimumInteractiveComponentSize()
             ) {
                 Icon(
                     painter = painterResource(AppIcons.Reset),
@@ -473,8 +474,7 @@ private fun EditTransactionHeaderActions(
             onClick = {
                 focusManager.clearFocus(force = true)
                 onDeleteClick()
-            },
-            modifier = Modifier.size(36.dp)
+            }
         ) {
             Icon(
                 painter = painterResource(AppIcons.Delete),

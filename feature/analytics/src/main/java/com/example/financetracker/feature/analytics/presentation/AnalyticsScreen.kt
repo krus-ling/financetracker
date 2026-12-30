@@ -12,14 +12,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.financetracker.core.model.Money
+import com.example.financetracker.core.uikit.components.calendar.AppDateRangePickerSheet
 import com.example.financetracker.core.uikit.components.icon.AppIcons
 import com.example.financetracker.core.uikit.components.state.AppEmptyStateCard
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
@@ -503,60 +499,13 @@ internal fun AnalyticsDateRangeDialog(
 ) {
     val startDate = minOf(initialStartDate, initialEndDate, today)
     val endDate = minOf(maxOf(initialStartDate, initialEndDate), today)
-    val maxUtcMillis = remember(today) {
-        today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-    }
-    val pickerState = rememberDateRangePickerState(
-        initialSelectedStartDateMillis = startDate
-            .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-        initialSelectedEndDateMillis = endDate
-            .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-        selectableDates = remember(maxUtcMillis, today) {
-            object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
-                    utcTimeMillis <= maxUtcMillis
-
-                override fun isSelectableYear(year: Int): Boolean = year <= today.year
-            }
-        },
+    AppDateRangePickerSheet(
+        initialStartDate = startDate,
+        initialEndDate = endDate,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        maxDate = today,
     )
-
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val startMillis = pickerState.selectedStartDateMillis ?: return@TextButton
-                    val endMillis = pickerState.selectedEndDateMillis ?: startMillis
-                    val start = Instant.ofEpochMilli(startMillis).atZone(ZoneOffset.UTC).toLocalDate()
-                    val end = Instant.ofEpochMilli(endMillis).atZone(ZoneOffset.UTC).toLocalDate()
-                    onConfirm(start, end)
-                },
-                enabled = pickerState.selectedStartDateMillis != null,
-            ) {
-                Text(stringResource(R.string.analytics_date_range_apply))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.analytics_date_range_cancel))
-            }
-        },
-    ) {
-        DateRangePicker(
-            state = pickerState,
-            showModeToggle = false,
-            title = {
-                Text(
-                    text = stringResource(R.string.analytics_date_range_title),
-                    modifier = Modifier.padding(start = 24.dp, top = 16.dp),
-                )
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(480.dp),
-        )
-    }
 }
 
 @Preview(name = "Аналитика — светлая", widthDp = 360, heightDp = 1350, locale = "ru")

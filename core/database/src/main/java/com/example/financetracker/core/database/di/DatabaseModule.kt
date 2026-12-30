@@ -4,12 +4,14 @@ import com.example.financetracker.core.database.AppDatabase
 import com.example.financetracker.core.database.preferences.SeedPreferences
 import com.example.financetracker.core.database.repository.AccountRepositoryImpl
 import com.example.financetracker.core.database.repository.AppSettingsRepositoryImpl
+import com.example.financetracker.core.database.repository.BackupRestoreRepositoryImpl
 import com.example.financetracker.core.database.repository.CategoryRepositoryImpl
 import com.example.financetracker.core.database.repository.FastInputHistoryRepositoryImpl
 import com.example.financetracker.core.database.repository.KeywordRepositoryImpl
 import com.example.financetracker.core.database.repository.TransactionRepositoryImpl
 import com.example.financetracker.core.model.repository.AccountRepository
 import com.example.financetracker.core.model.repository.AppSettingsRepository
+import com.example.financetracker.core.model.repository.BackupRestoreRepository
 import com.example.financetracker.core.model.repository.CategoryRepository
 import com.example.financetracker.core.model.repository.FastInputHistoryRepository
 import com.example.financetracker.core.model.repository.KeywordRepository
@@ -65,5 +67,15 @@ val databaseModule = module {
     }
     single<AppSettingsRepository> {
         AppSettingsRepositoryImpl(context = androidContext())
+    }
+    single<BackupRestoreRepository> {
+        BackupRestoreRepositoryImpl(
+            appDatabase = get(),
+            accountDao = get(),
+            categoryDao = get(),
+            transactionDao = get(),
+            appSettingsRepository = get(),
+            seedPreferences = get(),
+        )
     }
 }

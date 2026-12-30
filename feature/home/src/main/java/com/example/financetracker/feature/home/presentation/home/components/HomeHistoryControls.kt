@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -114,6 +115,7 @@ internal fun HomeHistoryHeader(
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Box(
                 modifier = Modifier
+                    .minimumInteractiveComponentSize()
                     .size(34.dp)
                     .clip(CircleShape)
                     .background(if (searchActive) appColors.primaryTint else colors.surface)
@@ -131,6 +133,7 @@ internal fun HomeHistoryHeader(
 
             Row(
                 modifier = Modifier
+                    .minimumInteractiveComponentSize()
                     .height(34.dp)
                     .clip(CircleShape)
                     .background(if (filtersActive) appColors.primaryTint else colors.surface)
@@ -253,7 +256,10 @@ internal fun HomeHistorySearchBar(
             )
             if (query.isNotEmpty()) {
                 Box(
-                    modifier = Modifier.size(28.dp).clip(CircleShape)
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .size(28.dp)
+                        .clip(CircleShape)
                         .clickable(role = Role.Button, onClick = onClearQuery),
                     contentAlignment = Alignment.Center,
                 ) {

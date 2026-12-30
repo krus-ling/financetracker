@@ -50,6 +50,7 @@ import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
  * @param modifier Модификатор контейнера компонента.
  * @param trackColor Цвет фона подложки трека (по умолчанию [MaterialTheme.colorScheme.surfaceVariant]).
  * @param indicatorColor Цвет анимируемой скользящей плашки (по умолчанию [MaterialTheme.colorScheme.surface]).
+ * @param indicatorPosition Необязательный лямбда-провайдер непрерывной позиции плашки (например, из `HorizontalPager`).
  * @param label Функция маппинга элемента в текстовую подпись.
  */
 @Composable
@@ -60,6 +61,7 @@ fun <T> AppSegmentedControl(
     modifier: Modifier = Modifier,
     trackColor: Color = MaterialTheme.colorScheme.surfaceVariant,
     indicatorColor: Color = MaterialTheme.colorScheme.surface,
+    indicatorPosition: (() -> Float)? = null,
     label: (T) -> String = { it.toString() }
 ) {
     if (items.isEmpty()) return
@@ -88,7 +90,11 @@ fun <T> AppSegmentedControl(
             modifier = Modifier
                 .width(tabWidth)
                 .fillMaxHeight()
-                .offset { IntOffset(x = (tabWidth.toPx() * animatedIndex).roundToInt(), y = 0) }
+                .offset {
+                    val position = (indicatorPosition?.invoke() ?: animatedIndex)
+                        .coerceIn(0f, (items.size - 1).toFloat())
+                    IntOffset(x = (tabWidth.toPx() * position).roundToInt(), y = 0)
+                }
                 .shadow(elevation = 2.dp, shape = CircleShape)
                 .background(indicatorColor, CircleShape)
                 .border(

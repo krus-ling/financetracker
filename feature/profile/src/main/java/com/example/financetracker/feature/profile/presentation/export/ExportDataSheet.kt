@@ -2,36 +2,47 @@ package com.example.financetracker.feature.profile.presentation.export
 
 import android.content.res.Configuration
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -39,9 +50,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.financetracker.core.uikit.components.button.AppSecondaryButton
+import com.example.financetracker.core.uikit.components.calendar.AppDatePickerSheet
 import com.example.financetracker.core.uikit.components.selector.AppSegmentedControl
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.profile.R
+import com.example.financetracker.feature.profile.domain.export.BackupImportPreview
 import com.example.financetracker.feature.profile.domain.export.CsvDelimiter
 import com.example.financetracker.feature.profile.domain.export.CsvPeriodPreset
 import com.example.financetracker.feature.profile.domain.export.ExportFormat
@@ -49,14 +63,19 @@ import com.example.financetracker.feature.profile.presentation.profile.sheets.Pr
 import com.example.financetracker.feature.profile.presentation.profile.sheets.ProfileSheetGroup
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 
 private enum class CustomDateTarget { START, END }
 
 private val ExportDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+private val BackupDateTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
+private val ExportMetricRowMinHeight = 48.dp
+private val ExportTabMinHeight = 360.dp
 
-/** Модальная шторка настройки и запуска экспорта данных в CSV или JSON. */
+/** Модальная шторка настройки экспорта (CSV/JSON) и восстановления из JSON-бэкапа. */
 @Composable
 internal fun ExportDataSheet(
     uiState: ExportUiState,
@@ -66,21 +85,56 @@ internal fun ExportDataSheet(
     onCustomEndDateSelected: (LocalDate) -> Unit,
     onDelimiterSelected: (CsvDelimiter) -> Unit,
     onExportClick: () -> Unit,
+    onImportClick: () -> Unit,
+    onConfirmImport: () -> Unit,
+    onCancelImport: () -> Unit,
     onDismiss: () -> Unit,
+    snackbarHostState: SnackbarHostState? = null,
 ) {
     var pickingDateTarget by rememberSaveable { mutableStateOf<CustomDateTarget?>(null) }
 
     val csvTabLabel = stringResource(R.string.export_format_csv)
     val jsonTabLabel = stringResource(R.string.export_format_json)
+    val formats = remember { ExportFormat.entries }
+    val coroutineScope = rememberCoroutineScope()
+    val pagerState = rememberPagerState(
+        initialPage = uiState.format.ordinal,
+        pageCount = { formats.size },
+    )
+    val currentFormat by rememberUpdatedState(uiState.format)
+    val currentOnFormatSelected by rememberUpdatedState(onFormatSelected)
+
+    LaunchedEffect(uiState.format) {
+        val target = uiState.format.ordinal
+        if (!pagerState.isScrollInProgress && pagerState.targetPage != target) {
+            pagerState.animateScrollToPage(target)
+        }
+    }
+
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.currentPage }
+            .distinctUntilChanged()
+            .collect { page ->
+                val format = formats[page]
+                if (format != currentFormat) {
+                    currentOnFormatSelected(format)
+                }
+            }
+    }
 
     ProfileSheet(
         title = stringResource(R.string.profile_export_title),
         onDismiss = onDismiss,
+        snackbarHostState = snackbarHostState,
     ) {
         AppSegmentedControl(
-            items = remember { ExportFormat.entries },
-            selectedItem = uiState.format,
-            onItemSelected = onFormatSelected,
+            items = formats,
+            selectedItem = formats[pagerState.currentPage],
+            onItemSelected = { format ->
+                onFormatSelected(format)
+                coroutineScope.launch { pagerState.animateScrollToPage(format.ordinal) }
+            },
+            indicatorPosition = { pagerState.currentPage + pagerState.currentPageOffsetFraction },
             label = { format ->
                 when (format) {
                     ExportFormat.CSV -> csvTabLabel
@@ -89,29 +143,73 @@ internal fun ExportDataSheet(
             },
         )
 
-        when (uiState.format) {
-            ExportFormat.CSV -> CsvExportContent(
-                uiState = uiState,
-                onPeriodSelected = onPeriodSelected,
-                onPickStartDate = { pickingDateTarget = CustomDateTarget.START },
-                onPickEndDate = { pickingDateTarget = CustomDateTarget.END },
-                onDelimiterSelected = onDelimiterSelected,
-            )
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxWidth(),
+            beyondViewportPageCount = 1,
+            pageSpacing = 20.dp,
+            verticalAlignment = Alignment.Top,
+            key = { page -> page },
+        ) { page ->
+            val format = formats[page]
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = ExportTabMinHeight),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    when (format) {
+                        ExportFormat.CSV -> CsvExportContent(
+                            uiState = uiState,
+                            onPeriodSelected = onPeriodSelected,
+                            onPickStartDate = { pickingDateTarget = CustomDateTarget.START },
+                            onPickEndDate = { pickingDateTarget = CustomDateTarget.END },
+                            onDelimiterSelected = onDelimiterSelected,
+                        )
 
-            ExportFormat.JSON -> JsonExportContent(uiState = uiState)
-        }
-
-        ExportPrimaryButton(
-            text = stringResource(
-                if (uiState.format == ExportFormat.CSV) {
-                    R.string.export_action_csv
-                } else {
-                    R.string.export_action_json
+                        ExportFormat.JSON -> JsonExportContent(uiState = uiState)
+                    }
                 }
-            ),
-            enabled = uiState.canExport,
-            isLoading = uiState.isExporting,
-            onClick = onExportClick,
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    ExportPrimaryButton(
+                        text = stringResource(
+                            if (format == ExportFormat.CSV) {
+                                R.string.export_action_csv
+                            } else {
+                                R.string.export_action_json
+                            }
+                        ),
+                        enabled = uiState.canExport,
+                        isLoading = uiState.isExporting,
+                        onClick = onExportClick,
+                    )
+
+                    if (format == ExportFormat.JSON) {
+                        AppSecondaryButton(
+                            text = stringResource(R.string.backup_import_action),
+                            onClick = onImportClick,
+                            enabled = uiState.canImport,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    uiState.pendingImport?.let { preview ->
+        BackupImportConfirmDialog(
+            preview = preview,
+            isImporting = uiState.isImporting,
+            onConfirm = onConfirmImport,
+            onDismiss = onCancelImport,
         )
     }
 
@@ -157,9 +255,15 @@ private fun CsvExportContent(
         }
     }
 
-    if (uiState.periodPreset == CsvPeriodPreset.CUSTOM) {
+    AnimatedVisibility(
+        visible = uiState.periodPreset == CsvPeriodPreset.CUSTOM,
+        enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut(),
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             DateRangeField(
@@ -181,6 +285,8 @@ private fun CsvExportContent(
         }
     }
 
+    Spacer(modifier = Modifier.height(12.dp))
+
     ProfileSheetGroup {
         Column {
             ExportMetricRow(
@@ -196,7 +302,8 @@ private fun CsvExportContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .heightIn(min = ExportMetricRowMinHeight)
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -222,10 +329,16 @@ private fun CsvExportContent(
         }
     }
 
-    if (uiState.csvTransactionsCount == 0) {
+    AnimatedVisibility(
+        visible = uiState.csvTransactionsCount == 0,
+        enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut(),
+    ) {
         Text(
             text = stringResource(R.string.export_csv_empty_hint),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -259,6 +372,8 @@ private fun JsonExportContent(uiState: ExportUiState) {
         }
     }
 
+    Spacer(modifier = Modifier.height(12.dp))
+
     Text(
         text = stringResource(R.string.export_json_footnote),
         modifier = Modifier
@@ -285,7 +400,7 @@ private fun ExportOptionChip(
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
             color = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
@@ -338,7 +453,8 @@ private fun ExportMetricRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 13.dp),
+            .heightIn(min = ExportMetricRowMinHeight)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -398,44 +514,111 @@ private fun ExportPrimaryButton(
     }
 }
 
+@Composable
+private fun BackupImportConfirmDialog(
+    preview: BackupImportPreview,
+    isImporting: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val formattedDate = remember(preview.exportedAtEpochMillis) {
+        Instant.ofEpochMilli(preview.exportedAtEpochMillis)
+            .atZone(ZoneId.systemDefault())
+            .format(BackupDateTimeFormatter)
+    }
+
+    AlertDialog(
+        onDismissRequest = { if (!isImporting) onDismiss() },
+        shape = RoundedCornerShape(24.dp),
+        containerColor = colors.surface,
+        title = {
+            Text(
+                text = stringResource(R.string.backup_import_confirm_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onSurface,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.backup_import_confirm_date, formattedDate),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.onSurface,
+                )
+                Text(
+                    text = stringResource(
+                        R.string.backup_import_confirm_summary,
+                        preview.accountsCount,
+                        preview.categoriesCount,
+                        preview.transactionsCount,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(R.string.backup_import_confirm_warning),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.error,
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                enabled = !isImporting,
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.error,
+                    contentColor = colors.onError,
+                ),
+            ) {
+                if (isImporting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = colors.onError,
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.backup_import_confirm_button),
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isImporting,
+            ) {
+                Text(
+                    text = stringResource(R.string.backup_import_cancel_button),
+                    color = colors.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        },
+    )
+}
+
 /**
- * Диалог выбора даты Material 3.
- * Конвертация strictly через [ZoneOffset.UTC] устраняет сдвиг на 1 день в часовых поясах != UTC.
+ * Диалог выбора даты в стиле Samsung One UI 9.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ExportDatePickerDialog(
     initialDate: LocalDate,
     onDateSelected: (LocalDate) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val initialMillis = remember(initialDate) {
-        initialDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-    }
-    val pickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
-
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val selected = pickerState.selectedDateMillis
-                        ?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
-                        ?: initialDate
-                    onDateSelected(selected)
-                },
-            ) {
-                Text(text = stringResource(R.string.export_date_picker_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(R.string.export_date_picker_cancel))
-            }
-        },
-    ) {
-        DatePicker(state = pickerState)
-    }
+    AppDatePickerSheet(
+        selectedDate = initialDate,
+        onDateSelected = onDateSelected,
+        onDismiss = onDismiss,
+        maxDate = LocalDate.now(),
+    )
 }
 
 @get:StringRes
@@ -466,6 +649,9 @@ private fun ExportCsvLightPreview() {
             onCustomEndDateSelected = {},
             onDelimiterSelected = {},
             onExportClick = {},
+            onImportClick = {},
+            onConfirmImport = {},
+            onCancelImport = {},
             onDismiss = {},
         )
     }
@@ -493,6 +679,9 @@ private fun ExportJsonDarkPreview() {
             onCustomEndDateSelected = {},
             onDelimiterSelected = {},
             onExportClick = {},
+            onImportClick = {},
+            onConfirmImport = {},
+            onCancelImport = {},
             onDismiss = {},
         )
     }

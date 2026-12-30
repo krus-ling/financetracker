@@ -16,10 +16,10 @@
    - 8 Gradle-модулей, 5 Koin-модулей, 10 ViewModel, двухуровневая навигация (4 вкладки `HorizontalPager` + Navigation 3 с 9 маршрутами), поток данных UDF.
 
 4. [**🗄️ База данных и слой хранения (`docs/database-architecture.md`)**](database-architecture.md)
-   - Схема таблиц Room **v15**, внешние ключи, снимки удалённых счетов и категорий, скрытие категорий (`isHidden`), транзакционность и DataStore `AppSettings`.
+   - Схема таблиц Room **v16** (`exportSchema = true`), внешние ключи, снимки удалённых счетов и категорий, скрытие категорий (`isHidden`), транзакционность, `BackupRestoreRepository` и DataStore `AppSettings`.
 
 5. [**🎨 UI Kit и Дизайн-система (`docs/uikit-components.md`)**](uikit-components.md)
-   - Каталог компонентов `:core:uikit`: тема One UI 9, 52 Lucide-иконки `AppIcons`, `UserAvatar`, `ScrollEdgeFade`, `AppFormBottomSheet`, `AmountCalculatorKeyboard`, `VoiceInputOverlay`.
+   - Каталог компонентов `:core:uikit`: тема One UI 9, 52 Lucide-иконки `AppIcons`, `UserAvatar`, `ScrollEdgeFade`, `AppFormBottomSheet`, `AppInfoBottomSheet`, `AppDatePickerSheet`, `AppSnackbarHost`, `GroupedCardRow`, `AmountCalculatorKeyboard`, `VoiceInputOverlay`.
 
 6. [**🧠 Быстрый ввод текста и голоса (`docs/fast-input-nlp-architecture.md`)**](fast-input-nlp-architecture.md)
    - 7-стадийный пайплайн `FastTransactionParser`, 4-уровневый Entity Matcher и On-Device BERT (ONNX Runtime).
@@ -35,3 +35,4 @@
 - [Итерация 5: Быстрый ввод, ONNX, кастомизация категорий и UX](../iterations/iteration-5/README.md)
 - [Итерация 6: Полный CRUD операций, корзина, снимки счетов и скрытие баланса](../iterations/iteration-6/README.md)
 - [Итерация 7: `Money`, Аналитика, Динамика, калькулятор, голос, экспорт и One UI 9](../iterations/iteration-7/README.md)
+- [Итерация 8: Релизная безопасность, R8, оптимизация ленты, календарь One UI 9 и восстановление бэкапов](../iterations/iteration-8/README.md)

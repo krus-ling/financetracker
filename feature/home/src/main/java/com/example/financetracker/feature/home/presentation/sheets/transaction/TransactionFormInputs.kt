@@ -13,11 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,11 +25,14 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.financetracker.core.uikit.components.calendar.AppDatePickerSheet
 import com.example.financetracker.core.uikit.components.input.AmountInputField
 import com.example.financetracker.core.uikit.components.input.AppTextField
 import com.example.financetracker.core.uikit.components.input.DateTimePickerRow
-import java.util.Calendar
-import java.util.TimeZone
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 
 internal const val TransactionMaxNoteLength = 100
 
@@ -52,54 +50,25 @@ internal fun TransactionDatePickerDialog(
     onDateSelected: (Long) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val initialUtcDateMillis = remember(currentDateTime) {
-        val localCal = Calendar.getInstance().apply { timeInMillis = currentDateTime }
-        Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
-            clear()
-            set(
-                localCal.get(Calendar.YEAR),
-                localCal.get(Calendar.MONTH),
-                localCal.get(Calendar.DAY_OF_MONTH)
-            )
-        }.timeInMillis
+    val zoneId = remember { ZoneId.systemDefault() }
+    val today = remember(zoneId) { LocalDate.now(zoneId) }
+    val initialZoned = remember(currentDateTime, zoneId) {
+        Instant.ofEpochMilli(currentDateTime).atZone(zoneId)
     }
-    val datePickerState = rememberDatePickerState(
-        initialSelectedDateMillis = initialUtcDateMillis
-    )
-
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    datePickerState.selectedDateMillis?.let { utcPickerMillis ->
-                        val utcPicked = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
-                            timeInMillis = utcPickerMillis
-                        }
-                        val currentCalendar = Calendar.getInstance().apply {
-                            timeInMillis = currentDateTime
-                        }
-                        currentCalendar.set(
-                            utcPicked.get(Calendar.YEAR),
-                            utcPicked.get(Calendar.MONTH),
-                            utcPicked.get(Calendar.DAY_OF_MONTH)
-                        )
-                        onDateSelected(currentCalendar.timeInMillis)
-                    }
-                    onDismiss()
-                }
-            ) {
-                Text("OK")
-            }
+    AppDatePickerSheet(
+        selectedDate = initialZoned.toLocalDate(),
+        onDateSelected = { pickedDate ->
+            val updatedMillis = pickedDate
+                .atTime(LocalTime.from(initialZoned))
+                .atZone(zoneId)
+                .toInstant()
+                .toEpochMilli()
+            onDateSelected(updatedMillis)
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Отмена")
-            }
-        }
-    ) {
-        DatePicker(state = datePickerState)
-    }
+        onDismiss = onDismiss,
+        maxDate = today,
+        today = today,
+    )
 }
 
 /**

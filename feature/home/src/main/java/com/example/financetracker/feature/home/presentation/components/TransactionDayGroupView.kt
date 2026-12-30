@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +27,8 @@ import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionDayGroup
 import com.example.financetracker.core.model.TransactionType
+import com.example.financetracker.core.uikit.components.card.GroupedCardRow
+import com.example.financetracker.core.uikit.components.card.groupedCardRowPosition
 import com.example.financetracker.core.uikit.components.text.DateHeader
 import com.example.financetracker.core.uikit.components.transaction.TransactionListRow
 import com.example.financetracker.core.uikit.components.transaction.TransactionTrailingMode
@@ -86,7 +89,8 @@ fun LazyListScope.transactionDayItems(
     isAmountHidden: Boolean = false,
 ) {
     item(
-        key = "header_${dayGroup.dateTitle}"
+        key = "header_${dayGroup.dateTitle}",
+        contentType = "day_header",
     ) {
         DateHeader(
             title = dayGroup.dateTitle,
@@ -97,21 +101,33 @@ fun LazyListScope.transactionDayItems(
     }
 
     if (dayGroup.transactions.isNotEmpty()) {
-        item(key = "day_card_${dayGroup.dateTitle}") {
-            TransactionDayCard(
-                transactions = dayGroup.transactions,
-                categoriesMap = categoriesMap,
-                account = account,
-                accountsMap = accountsMap,
-                trailingMode = trailingMode,
-                onTransactionClick = onTransactionClick,
-                isAmountHidden = isAmountHidden,
+        val lastIndex = dayGroup.transactions.lastIndex
+        itemsIndexed(
+            items = dayGroup.transactions,
+            key = { _, transaction -> transaction.id },
+            contentType = { _, _ -> "transaction_row" },
+        ) { index, transaction ->
+            GroupedCardRow(
+                position = groupedCardRowPosition(index, lastIndex),
                 modifier = Modifier.padding(horizontal = itemHorizontalPadding),
-            )
+            ) {
+                TransactionListRow(
+                    transaction = transaction,
+                    category = categoriesMap[transaction.categoryId],
+                    account = account ?: accountsMap[transaction.accountId],
+                    targetAccount = accountsMap[transaction.targetAccountId],
+                    trailingMode = trailingMode,
+                    onClick = { onTransactionClick(transaction) },
+                    isAmountHidden = isAmountHidden,
+                )
+            }
         }
     }
 
-    item(key = "spacer_${dayGroup.dateTitle}") {
+    item(
+        key = "spacer_${dayGroup.dateTitle}",
+        contentType = "day_spacer",
+    ) {
         Spacer(modifier = Modifier.height(8.dp))
     }
 }

@@ -7,7 +7,6 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.SQLiteConnection
-import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.execSQL
 import com.example.financetracker.core.database.converters.DatabaseConverters
 import com.example.financetracker.core.database.dao.AccountDao
@@ -28,8 +27,8 @@ import com.example.financetracker.core.database.entity.TransactionEntity
         CategoryKeywordEntity::class,
         AccountAliasEntity::class,
     ],
-    version = 15,
-    exportSchema = false
+    version = 16,
+    exportSchema = true
 )
 @TypeConverters(DatabaseConverters::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -243,6 +242,26 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_15_16 = object : Migration(15, 16) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_transactions_isDeleted_dateTime` ON `transactions` (`isDeleted`, `dateTime`)"
+                )
+            }
+        }
+
+        internal val ALL_MIGRATIONS = arrayOf(
+            MIGRATION_7_8,
+            MIGRATION_8_9,
+            MIGRATION_9_10,
+            MIGRATION_10_11,
+            MIGRATION_11_12,
+            MIGRATION_12_13,
+            MIGRATION_13_14,
+            MIGRATION_14_15,
+            MIGRATION_15_16,
+        )
+
         fun buildDatabase(context: Context): AppDatabase {
 
             val callback = object : Callback() {
@@ -259,11 +278,7 @@ abstract class AppDatabase : RoomDatabase() {
                 AppDatabase::class.java,
                 DATABASE_NAME
             )
-                .addMigrations(
-                    MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12,
-                    MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15
-                )
-                .fallbackToDestructiveMigration(true)
+                .addMigrations(*ALL_MIGRATIONS)
                 .addCallback(callback)
                 .build()
         }

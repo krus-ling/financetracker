@@ -1,6 +1,5 @@
 package com.example.financetracker.feature.analytics.presentation.categorydetail
 
-import androidx.compose.runtime.Immutable
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.Category
 import com.example.financetracker.core.model.Money
@@ -61,7 +60,6 @@ enum class CategoryPeriodPreset {
  * @property dailyTotal Суммарный итог за день с учётом знака (`+` для доходов, `-` для расходов).
  * @property transactions Список операций за день, отсортированный по убыванию времени.
  */
-@Immutable
 data class CategoryDayGroup(
     val date: LocalDate,
     val dailyTotal: Money,
@@ -99,7 +97,6 @@ data class CategoryDayGroup(
  * @property isLoading `true` до получения первых данных из репозиториев.
  * @property error Ошибка последней одиночной асинхронной операции (например, при сбое обновления лимита).
  */
-@Immutable
 data class CategoryAnalyticsUiState(
     val category: Category? = null,
     val periodType: AnalyticsPeriodType = AnalyticsPeriodType.MONTH,

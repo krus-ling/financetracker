@@ -37,12 +37,44 @@ data class CategoryUsageTuple(
 interface TransactionDao {
 
     /** Возвращает не удалённые операции, отсортированные от новых к старым. */
-    @Query("SELECT * FROM TRANSACTIONS WHERE isDeleted = 0 ORDER BY dateTime DESC LIMIT :limit")
+    @Query("SELECT * FROM TRANSACTIONS WHERE isDeleted = 0 ORDER BY dateTime DESC, id DESC LIMIT :limit")
     fun getRecentTransaction(limit: Int = 10): Flow<List<TransactionEntity>>
+
+    /** Лёгкий сигнал любого изменения таблицы транзакций для обновления открытого окна keyset-пагинации. */
+    @Query("SELECT COUNT(*) FROM transactions")
+    fun observeTransactionsVersion(): Flow<Int>
+
+    /** Разовая загрузка первой страницы активных операций (для keyset-пагинации). */
+    @Query("SELECT * FROM transactions WHERE isDeleted = 0 ORDER BY dateTime DESC, id DESC LIMIT :limit")
+    suspend fun getRecentTransactionsPage(limit: Int): List<TransactionEntity>
+
+    /** Загрузка следующей страницы активных операций строго до курсора ([beforeDateTime], [beforeId]). */
+    @Query(
+        """
+        SELECT * FROM transactions
+        WHERE isDeleted = 0
+          AND (dateTime < :beforeDateTime OR (dateTime = :beforeDateTime AND id < :beforeId))
+        ORDER BY dateTime DESC, id DESC
+        LIMIT :limit
+        """
+    )
+    suspend fun getRecentTransactionsBefore(
+        beforeDateTime: Long,
+        beforeId: Long,
+        limit: Int,
+    ): List<TransactionEntity>
 
     /** Вставляет новую операцию или заменяет существующую при совпадении первичного ключа. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTransaction(transaction: TransactionEntity): Long
+
+    /** Пакетно вставляет операции при восстановлении из резервной копии. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(transactions: List<TransactionEntity>)
+
+    /** Полностью очищает таблицу операций перед восстановлением из резервной копии. */
+    @Query("DELETE FROM transactions")
+    suspend fun deleteAllTransactions()
 
     /** Мягко скрывает все операции счёта при его удалении (`isDeleted = 1`, `deletedAt = NULL`). */
     @Query("UPDATE transactions SET isDeleted = 1 WHERE accountId = :accountId OR targetAccountId = :accountId")
@@ -140,9 +172,39 @@ interface TransactionDao {
     /** Наблюдает за операциями конкретного счёта в реальном времени. */
     @Query("""
         SELECT * FROM transactions WHERE (accountId = :accountId OR targetAccountId = :accountId) AND
-        deletedAt IS NULL ORDER BY dateTime DESC LIMIT :limit
+        deletedAt IS NULL ORDER BY dateTime DESC, id DESC LIMIT :limit
     """)
     fun observeTransactionsByAccountId(accountId: Long, limit: Int = 30): Flow<List<TransactionEntity>>
+
+    /** Разовая загрузка первой страницы операций счёта (для keyset-пагинации). */
+    @Query(
+        """
+        SELECT * FROM transactions
+        WHERE (accountId = :accountId OR targetAccountId = :accountId)
+          AND deletedAt IS NULL
+        ORDER BY dateTime DESC, id DESC
+        LIMIT :limit
+        """
+    )
+    suspend fun getTransactionsByAccountPage(accountId: Long, limit: Int): List<TransactionEntity>
+
+    /** Загрузка следующей страницы операций счёта строго до курсора ([beforeDateTime], [beforeId]). */
+    @Query(
+        """
+        SELECT * FROM transactions
+        WHERE (accountId = :accountId OR targetAccountId = :accountId)
+          AND deletedAt IS NULL
+          AND (dateTime < :beforeDateTime OR (dateTime = :beforeDateTime AND id < :beforeId))
+        ORDER BY dateTime DESC, id DESC
+        LIMIT :limit
+        """
+    )
+    suspend fun getTransactionsByAccountBefore(
+        accountId: Long,
+        beforeDateTime: Long,
+        beforeId: Long,
+        limit: Int,
+    ): List<TransactionEntity>
 
     /** Наблюдает за не удалёнными операциями в выбранном полуинтервале времени `[startTime, endTime)`. */
     @Query("""

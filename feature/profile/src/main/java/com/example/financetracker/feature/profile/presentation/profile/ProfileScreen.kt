@@ -23,8 +23,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.example.financetracker.core.uikit.components.feedback.AppSnackbarHost
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -59,6 +59,7 @@ import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.core.uikit.util.AmountFormatter
 import com.example.financetracker.feature.profile.R
+import com.example.financetracker.feature.profile.domain.export.BackupImportError
 import com.example.financetracker.feature.profile.domain.export.ExportFormat
 import com.example.financetracker.feature.profile.presentation.about.resolveAppVersionName
 import com.example.financetracker.feature.profile.presentation.export.DataExportViewModel
@@ -111,6 +112,7 @@ fun ProfileScreen(
     val snackbarScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val editProfileSnackbarHostState = remember { SnackbarHostState() }
+    val exportSheetSnackbarHostState = remember { SnackbarHostState() }
     var showExportSheet by rememberSaveable { mutableStateOf(false) }
     var showEditProfileSheet by rememberSaveable { mutableStateOf(false) }
 
@@ -126,30 +128,62 @@ fun ProfileScreen(
     ) { uri ->
         if (uri != null) exportViewModel.exportToUri(uri.toString(), appVersionName)
     }
+    val jsonOpenLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) exportViewModel.prepareImportFromUri(uri.toString())
+    }
 
     val csvSuccessMsg = stringResource(R.string.export_success_csv)
     val jsonSuccessMsg = stringResource(R.string.export_success_json)
     val emptyMsg = stringResource(R.string.export_error_empty)
     val failedMsg = stringResource(R.string.export_error_failed)
+    val importSuccessMsg = stringResource(R.string.backup_import_success)
+    val importTooLargeMsg = stringResource(R.string.backup_import_error_too_large)
+    val importInvalidFormatMsg = stringResource(R.string.backup_import_error_invalid_format)
+    val importUnsupportedVersionMsg = stringResource(R.string.backup_import_error_unsupported_version)
+    val importInvalidDataMsg = stringResource(R.string.backup_import_error_invalid_data)
+    val importReadFailedMsg = stringResource(R.string.backup_import_error_read_failed)
+    val importRestoreFailedMsg = stringResource(R.string.backup_import_error_restore_failed)
 
     LaunchedEffect(exportUiState.event) {
-        when (val event = exportUiState.event) {
+        val event = exportUiState.event ?: return@LaunchedEffect
+        val (hostState, message) = when (event) {
             is ExportEvent.Success -> {
                 showExportSheet = false
-                exportViewModel.consumeEvent()
-                snackbarHostState.showSnackbar(
-                    if (event.format == ExportFormat.CSV) csvSuccessMsg else jsonSuccessMsg
-                )
+                exportSheetSnackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState to if (event.format == ExportFormat.CSV) csvSuccessMsg else jsonSuccessMsg
+            }
+            ExportEvent.ImportSuccess -> {
+                showExportSheet = false
+                exportSheetSnackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState to importSuccessMsg
             }
             ExportEvent.EmptyData -> {
-                exportViewModel.consumeEvent()
-                snackbarHostState.showSnackbar(emptyMsg)
+                val targetHost = if (showExportSheet) exportSheetSnackbarHostState else snackbarHostState
+                targetHost to emptyMsg
             }
             ExportEvent.Failed -> {
-                exportViewModel.consumeEvent()
-                snackbarHostState.showSnackbar(failedMsg)
+                val targetHost = if (showExportSheet) exportSheetSnackbarHostState else snackbarHostState
+                targetHost to failedMsg
             }
-            null -> Unit
+            is ExportEvent.ImportFailed -> {
+                val targetHost = if (showExportSheet) exportSheetSnackbarHostState else snackbarHostState
+                val errorMessage = when (event.error) {
+                    BackupImportError.FILE_TOO_LARGE -> importTooLargeMsg
+                    BackupImportError.INVALID_FORMAT -> importInvalidFormatMsg
+                    BackupImportError.UNSUPPORTED_VERSION -> importUnsupportedVersionMsg
+                    BackupImportError.INVALID_DATA -> importInvalidDataMsg
+                    BackupImportError.READ_FAILED -> importReadFailedMsg
+                    BackupImportError.RESTORE_FAILED -> importRestoreFailedMsg
+                }
+                targetHost to errorMessage
+            }
+        }
+        exportViewModel.consumeEvent()
+        snackbarScope.launch {
+            hostState.currentSnackbarData?.dismiss()
+            hostState.showSnackbar(message)
         }
     }
 
@@ -224,7 +258,17 @@ fun ProfileScreen(
                     ExportFormat.JSON -> jsonCreateLauncher.launch(fileName)
                 }
             },
-            onDismiss = { showExportSheet = false },
+            onImportClick = {
+                jsonOpenLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+            },
+            onConfirmImport = exportViewModel::confirmImport,
+            onCancelImport = exportViewModel::cancelImport,
+            snackbarHostState = exportSheetSnackbarHostState,
+            onDismiss = {
+                exportSheetSnackbarHostState.currentSnackbarData?.dismiss()
+                exportViewModel.cancelImport()
+                showExportSheet = false
+            },
         )
     }
 }
@@ -327,7 +371,7 @@ internal fun ProfileScreenContent(
             }
         }
 
-        SnackbarHost(
+        AppSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)

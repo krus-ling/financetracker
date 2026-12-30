@@ -75,7 +75,6 @@ data class BudgetLimitProgress(
  * @property topMovers Топ расходных категорий по абсолютному изменению суммы.
  * @property today Текущая локальная дата (используется для относительных формулировок и ограничения будущего).
  */
-@Immutable
 data class AnalyticsDynamicsUiState(
     val window: DynamicsChartWindow,
     val chartMode: DynamicsChartMode,
@@ -110,7 +109,6 @@ data class AnalyticsDynamicsUiState(
  * @property isLoading `true` до первого прихода данных из репозиториев.
  * @property canNavigateForward `true`, если разрешён сдвиг периода вперёд (период заканчивается строго до сегодня).
  */
-@Immutable
 data class AnalyticsUiState(
     val periodType: AnalyticsPeriodType = AnalyticsPeriodType.MONTH,
     val periodStartDate: LocalDate,

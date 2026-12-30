@@ -96,13 +96,6 @@ private val ProjectLibraries = listOf(
         licenseTextRes = R.string.license_apache_2_text,
     ),
     OpenSourceLibrary(
-        id = "ktor",
-        name = "Ktor Client",
-        author = "JetBrains s.r.o.",
-        licenseNameRes = R.string.license_type_apache_2,
-        licenseTextRes = R.string.license_apache_2_text,
-    ),
-    OpenSourceLibrary(
         id = "lucide_icons",
         name = "Lucide Icons",
         author = "Lucide Contributors",

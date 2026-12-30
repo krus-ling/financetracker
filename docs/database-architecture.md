@@ -6,7 +6,7 @@
 
 ## 🏗️ Общая схема базы данных
 
-База данных `finance_tracker.db` управляется классом [AppDatabase.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/AppDatabase.kt) (актуальная версия схемы — **15**, история явных миграций `MIGRATION_7_8` → `MIGRATION_8_9` → `MIGRATION_9_10` → `MIGRATION_10_11` → `MIGRATION_11_12` → `MIGRATION_12_13` → `MIGRATION_13_14` → `MIGRATION_14_15`).
+База данных `finance_tracker.db` управляется классом [AppDatabase.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/AppDatabase.kt) (актуальная версия схемы — **16**, история явных миграций `MIGRATION_7_8` → `MIGRATION_8_9` → `MIGRATION_9_10` → `MIGRATION_10_11` → `MIGRATION_11_12` → `MIGRATION_12_13` → `MIGRATION_13_14` → `MIGRATION_14_15` → `MIGRATION_15_16`).
 
 ```text
  ┌──────────────────────┐          ┌──────────────────────────────┐
@@ -77,7 +77,7 @@
   - `isDeleted = 1, deletedAt != NULL` — операция удалена пользователем вручную в корзину (баланс счёта откачен).
 - `accountNameSnapshot: String?` / `targetAccountNameSnapshot: String?` — снимки названий счетов, заполняемые перед физическим удалением счёта (`purgeAccount`), чтобы выжившие в истории операции сохраняли имя счёта.
 - `categoryNameSnapshot: String?` / `categoryIconResSnapshot: String?` — снимки названия и ключа иконки категории, заполняемые атомарно перед удалением пользовательской категории (`CategoryRepositoryImpl.deleteCategory`), чтобы прошлые операции сохраняли исторический контекст.
-- `MIGRATION_12_13` и `MIGRATION_13_14` — добавление полей снимков категорий; `MIGRATION_14_15` — добавление флага `isHidden` в `categories`.
+- `MIGRATION_12_13` и `MIGRATION_13_14` — добавление полей снимков категорий; `MIGRATION_14_15` — добавление флага `isHidden` в `categories`; `MIGRATION_15_16` — составной индекс `index_transactions_isDeleted_dateTime` по колонкам `(isDeleted, dateTime)` для ускорения ленты, сводок и выборки за период.
 
 ### 4. `CategoryKeywordEntity` (`category_keywords`) и `AccountAliasEntity` (`account_aliases`)
 - Таблицы самообучения быстрого ввода (`FastTransactionParser`).
@@ -104,7 +104,9 @@ PRAGMA foreign_keys = ON;
 
 ## ⚡ Транзакционность и атомарность (ACID)
 
-Все составные мутации в [TransactionRepositoryImpl.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/repository/TransactionRepositoryImpl.kt) (`addTransaction`, `updateTransaction`, `deleteTransaction`, `restoreTransaction`) и [AccountRepositoryImpl.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/repository/AccountRepositoryImpl.kt) (`checkAndSeedDefaultAccount`, `createAccount`, `updateAccount`, `deleteAccount`, `restoreAccount`, `purgeAccount`, `purgeAllDeletedAccounts`) обёрнуты в `appDatabase.withTransaction { ... }`.
+Все составные мутации в [TransactionRepositoryImpl.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/repository/TransactionRepositoryImpl.kt) (`addTransaction`, `updateTransaction`, `deleteTransaction`, `restoreTransaction`), [AccountRepositoryImpl.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/repository/AccountRepositoryImpl.kt) (`checkAndSeedDefaultAccount`, `createAccount`, `updateAccount`, `deleteAccount`, `restoreAccount`, `purgeAccount`, `purgeAllDeletedAccounts`) и [BackupRestoreRepositoryImpl.kt](file:///d:/IT/kotlin/projects/finance_tracker/core/database/src/main/java/com/example/financetracker/core/database/repository/BackupRestoreRepositoryImpl.kt) (`restoreAll` — полная замена счетов, категорий и операций после валидации JSON-бэкапа с последующим обновлением `SeedPreferences` и настроек DataStore) обёрнуты в `appDatabase.withTransaction { ... }`.
+
+В `AppDatabase` включён `exportSchema = true` (экспортируются `15.json`, `16.json`, проверка целостности выполняется в `AppDatabaseSchemaTest` и `AppDatabaseMigrationTest`), а `.fallbackToDestructiveMigration(...)` удалён.
 
 > [!IMPORTANT]
 > При любом сбое или отмене между обновлением счёта, сохранением снимка и изменением транзакций SQLite автоматически выполняет **ROLLBACK**, гарантируя согласованность балансов и флагов по умолчанию.

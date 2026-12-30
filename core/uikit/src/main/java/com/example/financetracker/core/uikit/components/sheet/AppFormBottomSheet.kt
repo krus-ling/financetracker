@@ -27,18 +27,23 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,10 +57,14 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import com.example.financetracker.core.uikit.R
 import com.example.financetracker.core.uikit.components.input.LocalCalculatorSideBySide
+import com.example.financetracker.core.uikit.theme.appColors
 import kotlinx.coroutines.launch
 
 /**
@@ -163,17 +172,21 @@ fun AppFormBottomSheet(
     val currentHasUnsavedChanges by rememberUpdatedState(hasUnsavedChanges)
     val currentIsOverlayActive by rememberUpdatedState(isOverlayActive)
 
+    var showDiscardConfirmDialog by remember { mutableStateOf(false) }
+
     val tracker = remember { AppFormSheetDismissTracker() }
     val confirmValueChange: (SheetValue) -> Boolean = remember(tracker) {
         { targetValue ->
             if (currentIsOverlayActive && targetValue == SheetValue.Hidden) {
                 false
             } else {
-                tracker.canChangeValue(
+                val allowed = tracker.canChangeValue(
                     targetValue = targetValue,
                     thresholdFraction = currentThresholdFraction,
-                    hasUnsavedChanges = currentHasUnsavedChanges
+                    hasUnsavedChanges = currentHasUnsavedChanges,
+                    onRequestDiscardConfirm = { showDiscardConfirmDialog = true },
                 )
+                allowed
             }
         }
     }
@@ -196,7 +209,9 @@ fun AppFormBottomSheet(
         onDismissRequest = {
             if (currentIsOverlayActive) return@ModalBottomSheet
             tracker.clearFocus()
-            if (!tracker.isDismissing) {
+            if (currentHasUnsavedChanges && !tracker.isDismissing) {
+                showDiscardConfirmDialog = true
+            } else if (!tracker.isDismissing) {
                 currentOnDismiss()
             }
         },
@@ -255,6 +270,24 @@ fun AppFormBottomSheet(
 
         BackHandler(enabled = isBottomKeyboardVisible) {
             clearAllFocus()
+        }
+
+        BackHandler(
+            enabled = currentHasUnsavedChanges && !isBottomKeyboardVisible && !currentIsOverlayActive && !showDiscardConfirmDialog,
+        ) {
+            clearAllFocus()
+            showDiscardConfirmDialog = true
+        }
+
+        val requestCancel: () -> Unit = remember(animateDismiss, clearAllFocus) {
+            {
+                clearAllFocus()
+                if (currentHasUnsavedChanges && !tracker.isDismissing) {
+                    showDiscardConfirmDialog = true
+                } else {
+                    animateDismiss(null)
+                }
+            }
         }
 
         // Скрываем клавиатуру при начале свайпа вниз внутри контента
@@ -383,7 +416,7 @@ fun AppFormBottomSheet(
                                 cancelButtonText = cancelButtonText,
                                 primaryButtonText = primaryButtonText,
                                 isPrimaryEnabled = isPrimaryEnabled,
-                                onCancelClick = { animateDismiss(null) },
+                                onCancelClick = requestCancel,
                                 onPrimaryClick = {
                                     clearAllFocus()
                                     val shouldDismiss = onPrimaryClick?.invoke() ?: true
@@ -437,7 +470,7 @@ fun AppFormBottomSheet(
                             cancelButtonText = cancelButtonText,
                             primaryButtonText = primaryButtonText,
                             isPrimaryEnabled = isPrimaryEnabled,
-                            onCancelClick = { animateDismiss(null) },
+                            onCancelClick = requestCancel,
                             onPrimaryClick = {
                                 clearAllFocus()
                                 val shouldDismiss = onPrimaryClick?.invoke() ?: true
@@ -465,6 +498,51 @@ fun AppFormBottomSheet(
                     overlayContent()
                 }
             }
+        }
+
+        if (showDiscardConfirmDialog) {
+            AlertDialog(
+                onDismissRequest = { showDiscardConfirmDialog = false },
+                shape = RoundedCornerShape(24.dp),
+                containerColor = MaterialTheme.colorScheme.surface,
+                title = {
+                    Text(
+                        text = stringResource(R.string.form_discard_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                },
+                text = {
+                    Text(
+                        text = stringResource(R.string.form_discard_message),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDiscardConfirmDialog = false }) {
+                        Text(
+                            text = stringResource(R.string.form_discard_stay),
+                            color = MaterialTheme.appColors.primaryAccent,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showDiscardConfirmDialog = false
+                            animateDismiss(null)
+                        },
+                    ) {
+                        Text(
+                            text = stringResource(R.string.form_discard_confirm),
+                            color = MaterialTheme.colorScheme.error,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                },
+            )
         }
     }
 }

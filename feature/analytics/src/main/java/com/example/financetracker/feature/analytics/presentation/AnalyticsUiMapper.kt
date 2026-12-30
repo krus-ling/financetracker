@@ -1,6 +1,7 @@
 package com.example.financetracker.feature.analytics.presentation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
@@ -119,12 +120,14 @@ fun resolveCategoryChartColor(iconRes: String?): Color {
 @Composable
 fun AnalyticsUiState.toSummaryUi(isBalanceHidden: Boolean): AnalyticsSummaryUi {
     val hiddenPlaceholder = stringResource(R.string.analytics_hidden_amount)
-    return AnalyticsSummaryUi(
-        incomeText = formatMoneyText(incomeTotal, isBalanceHidden, hiddenPlaceholder),
-        expenseText = formatMoneyText(expenseTotal, isBalanceHidden, hiddenPlaceholder),
-        balanceText = formatMoneyText(balanceTotal, isBalanceHidden, hiddenPlaceholder, withPlusSign = true),
-        balanceTone = balanceTone
-    )
+    return remember(incomeTotal, expenseTotal, balanceTotal, balanceTone, isBalanceHidden, hiddenPlaceholder) {
+        AnalyticsSummaryUi(
+            incomeText = formatMoneyText(incomeTotal, isBalanceHidden, hiddenPlaceholder),
+            expenseText = formatMoneyText(expenseTotal, isBalanceHidden, hiddenPlaceholder),
+            balanceText = formatMoneyText(balanceTotal, isBalanceHidden, hiddenPlaceholder, withPlusSign = true),
+            balanceTone = balanceTone
+        )
+    }
 }
 
 /** Преобразует [AnalyticsUiState.categorySlices] в сегменты кольцевой диаграммы [DonutSegmentUi].
@@ -136,15 +139,17 @@ fun AnalyticsUiState.toSummaryUi(isBalanceHidden: Boolean): AnalyticsSummaryUi {
 fun AnalyticsUiState.toDonutSegments(isBalanceHidden: Boolean): List<DonutSegmentUi> {
     val hiddenPlaceholder = stringResource(R.string.analytics_hidden_amount)
     val uncategorizedName = stringResource(R.string.analytics_category_uncategorized)
-    return categorySlices.map { slice ->
-        DonutSegmentUi(
-            id = slice.categoryId,
-            name = slice.name ?: uncategorizedName,
-            amountText = formatMoneyText(slice.amount, isBalanceHidden, hiddenPlaceholder),
-            percent = slice.percent,
-            fraction = slice.fraction,
-            color = resolveCategoryChartColor(slice.iconRes),
-        )
+    return remember(categorySlices, isBalanceHidden, hiddenPlaceholder, uncategorizedName) {
+        categorySlices.map { slice ->
+            DonutSegmentUi(
+                id = slice.categoryId,
+                name = slice.name ?: uncategorizedName,
+                amountText = formatMoneyText(slice.amount, isBalanceHidden, hiddenPlaceholder),
+                percent = slice.percent,
+                fraction = slice.fraction,
+                color = resolveCategoryChartColor(slice.iconRes),
+            )
+        }
     }
 }
 
@@ -157,16 +162,18 @@ fun AnalyticsUiState.toDonutSegments(isBalanceHidden: Boolean): List<DonutSegmen
 fun AnalyticsUiState.toCategoryBreakdownItems(isBalanceHidden: Boolean): List<CategoryBreakdownItemUi> {
     val hiddenPlaceholder = stringResource(R.string.analytics_hidden_amount)
     val uncategorizedName = stringResource(R.string.analytics_category_uncategorized)
-    return categorySlices.map { slice ->
-        CategoryBreakdownItemUi(
-            id = slice.categoryId,
-            name = slice.name ?: uncategorizedName,
-            iconRes = slice.iconRes,
-            amountText = formatMoneyText(slice.amount, isBalanceHidden, hiddenPlaceholder),
-            percent = slice.percent,
-            fraction = slice.fraction,
-            accentColor = resolveCategoryChartColor(slice.iconRes),
-        )
+    return remember(categorySlices, isBalanceHidden, hiddenPlaceholder, uncategorizedName) {
+        categorySlices.map { slice ->
+            CategoryBreakdownItemUi(
+                id = slice.categoryId,
+                name = slice.name ?: uncategorizedName,
+                iconRes = slice.iconRes,
+                amountText = formatMoneyText(slice.amount, isBalanceHidden, hiddenPlaceholder),
+                percent = slice.percent,
+                fraction = slice.fraction,
+                accentColor = resolveCategoryChartColor(slice.iconRes),
+            )
+        }
     }
 }
 
@@ -210,7 +217,35 @@ fun BudgetLimitProgress.toBudgetLimitItemUi(isBalanceHidden: Boolean): BudgetLim
  */
 @Composable
 fun AnalyticsUiState.toBudgetLimitItems(isBalanceHidden: Boolean): List<BudgetLimitItemUi> {
-    return budgetLimits.map { it.toBudgetLimitItemUi(isBalanceHidden) }
+    val hiddenPlaceholder = stringResource(R.string.analytics_hidden_amount)
+    val exceededTemplate = stringResource(R.string.analytics_limits_exceeded_by)
+    val remainingTemplate = stringResource(R.string.analytics_limits_remaining)
+    return remember(budgetLimits, isBalanceHidden, hiddenPlaceholder, exceededTemplate, remainingTemplate) {
+        budgetLimits.map { item ->
+            val statusText = if (item.remaining.isNegative) {
+                String.format(
+                    exceededTemplate,
+                    formatMoneyText(item.remaining.abs(), isBalanceHidden, hiddenPlaceholder),
+                )
+            } else {
+                String.format(
+                    remainingTemplate,
+                    formatMoneyText(item.remaining, isBalanceHidden, hiddenPlaceholder),
+                )
+            }
+            BudgetLimitItemUi(
+                categoryId = item.categoryId,
+                name = item.name,
+                iconRes = item.iconRes,
+                spentText = formatMoneyText(item.spent, isBalanceHidden, hiddenPlaceholder),
+                limitText = formatMoneyText(item.limit, isBalanceHidden, hiddenPlaceholder),
+                percent = item.percent,
+                progress = item.progress,
+                status = item.status,
+                statusText = statusText,
+            )
+        }
+    }
 }
 
 /** Формирует текст alert-баннера при превышении одного или нескольких лимитов бюджета, либо `null`.

@@ -5,7 +5,9 @@ import com.example.financetracker.core.model.Outcome
 import com.example.financetracker.core.model.Transaction
 import com.example.financetracker.core.model.TransactionError
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /**
  * Единый репозиторий для управления финансовыми операциями (доходы, расходы, переводы).
@@ -20,11 +22,40 @@ import kotlinx.coroutines.flow.flowOf
 interface TransactionRepository {
 
     /**
-     * Возвращает реактивный поток последних активных (не удалённых) операций.
+     * Реактивный поток последних активных (не удалённых) операций.
      *
      * @param limit Максимальное количество возвращаемых операций (по умолчанию 10).
      */
     fun getRecentTransaction(limit: Int = 10): Flow<List<Transaction>>
+
+    /** Лёгкий сигнал изменений таблицы транзакций для обновления открытого окна keyset-пагинации. */
+    fun observeTransactionsChanges(): Flow<Unit> = getRecentTransaction(limit = 1).map { Unit }
+
+    /** Загружает первую страницу активных операций от новых к старым. */
+    suspend fun getRecentTransactionsPage(limit: Int): List<Transaction> =
+        getRecentTransaction(limit).first()
+
+    /** Загружает следующую страницу активных операций строго до курсора ([beforeDateTime], [beforeId]). */
+    suspend fun getRecentTransactionsBefore(
+        beforeDateTime: Long,
+        beforeId: String,
+        limit: Int,
+    ): List<Transaction> = emptyList()
+
+    /** Возвращает активную или удалённую операцию по идентификатору (или `null`, если не найдена). */
+    suspend fun getTransactionById(id: String): Transaction? = null
+
+    /** Загружает первую страницу операций конкретного счёта от новых к старым. */
+    suspend fun getAccountTransactionsPage(accountId: String, limit: Int): List<Transaction> =
+        getTransactionsByAccountId(accountId, limit)
+
+    /** Загружает следующую страницу операций счёта строго до курсора ([beforeDateTime], [beforeId]). */
+    suspend fun getAccountTransactionsBefore(
+        accountId: String,
+        beforeDateTime: Long,
+        beforeId: String,
+        limit: Int,
+    ): List<Transaction> = emptyList()
     suspend fun addTransaction(transaction: Transaction): Outcome<TransactionError, Long>
     suspend fun getTransactionsByAccountId(accountId: String, limit: Int = 10): List<Transaction>
 

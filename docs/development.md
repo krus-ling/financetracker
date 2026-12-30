@@ -11,14 +11,15 @@
 | Направление | Стек и библиотеки |
 |:---|:---|
 | **Платформа и язык** | Android (`minSdk 29`, `compileSdk 37`, `targetSdk 37`), Kotlin `2.4.21`, Java 17 |
-| **UI-фреймворк** | Jetpack Compose (BOM `2026.09.00`), Material Design 3, Edge-to-Edge, 52 собственные Lucide-иконки `AppIcons` *(зависимость `material-icons-extended` удалена)* |
+| **UI-фреймворк** | Jetpack Compose (BOM `2026.09.00`), Material Design 3, Edge-to-Edge, `core-splashscreen:1.2.0`, 52 собственные Lucide-иконки `AppIcons` *(зависимость `material-icons-extended` удалена)* |
 | **Архитектура** | Clean Architecture (`domain` / `data` / `presentation` / `di`), UDF (`StateFlow` + `collectAsStateWithLifecycle`), Single Activity |
 | **Навигация** | AndroidX Navigation 3 (`1.2.2`: `runtime`, `ui`, `lifecycle-viewmodel`, `adaptive`) + `HorizontalPager` (4 вкладки) |
 | **Внедрение зависимостей** | Koin `4.2.2` (`koin-bom`, `koin-android`, `koin-androidx-compose`) — 5 модулей DI |
-| **Локальное хранилище** | Room `2.8.5` (SQLite, **схема v15**, KSP `2.3.10`, `PRAGMA foreign_keys = ON`) + Jetpack DataStore Preferences `1.3.0` |
+| **Локальное хранилище** | Room `2.8.5` (SQLite, **схема v16**, `exportSchema = true`, KSP `2.3.10`, `PRAGMA foreign_keys = ON`) + Jetpack DataStore Preferences `1.3.0` |
 | **On-Device AI / NLP** | ONNX Runtime `1.32.0` (`onnxruntime-android`, модель `rubert-mini-retriever`) + 7-стадийный `FastTransactionParser` |
-| **Загрузка изображений** | Coil `3.6.3` (`coil-compose` в `:core:uikit` и `:app`; `coil-network-okhttp` в `:app` до удаления в волне очистки) |
-| **Сетевой слой (задел)** | Ktor Client `3.6.2` (`core`, `cio`, `content-negotiation`, `logging`) — пока не используется, планируется под синхронизацию |
+| **Загрузка изображений** | Coil `3.6.3` (`coil-compose` в `:core:uikit` и `:app`, без сетевого модуля) |
+| **Сетевой слой (задел)** | Ktor Client `3.6.2` — сохранён в `libs.versions.toml` на будущее, из `:app` отключён |
+| **Сборка и защита** | R8 (`optimization { enable = true }`), `rules.keep` для ONNX JNI и вырезания `Log`, шифруемые правила backup |
 | **Сериализация** | Kotlinx Serialization `1.13.0` (`core`, `json`) |
 | **Асинхронность** | Kotlin Coroutines `1.11.0`, `StateFlow`, `Flow` |
 | **Тестирование** | JUnit 4 (`4.13.2`), `kotlinx-coroutines-test` (`1.11.0`), Turbine (`1.2.1`), AndroidX Test / Espresso |
@@ -37,7 +38,8 @@
 | **5** | **Умный быстрый ввод, кастомизация категорий, пагинация и UX:** ONNX-подбор категорий, 64 иконки, HSV-пикер | Выполнено | [iteration-5](../iterations/iteration-5/README.md) |
 | **6** | **Полный CRUD операций, корзина операций, снимки счетов, A-Smart UI и скрытие баланса:** миграции v9→11, `SavedStateHandle` | Выполнено | [iteration-6](../iterations/iteration-6/README.md) |
 | **7** | **Аналитика, Динамика, деньги `Money` (v12), поиск/фильтры, калькулятор, голос, профиль/экспорт и редизайн One UI 9 (Этапы 1–5, Room v15)** | Выполнено | [iteration-7](../iterations/iteration-7/README.md) |
-| **8** | **Харденинг релиза, оптимизация скролла, импорт JSON-бэкапа и подготовка к синхронизации** | По плану | См. [audit-summary.md](audit-summary.md) |
+| **8** | **Харденинг релиза, R8, оптимизация скролла (v16), календарь/снекбары One UI 9, импорт JSON-бэкапа и защиты безопасности** | Выполнено | [iteration-8](../iterations/iteration-8/README.md) |
+| **9** | **Подготовка к публикации в сторы (`v1.0.0`):** смена `applicationId`, `.aab`/ABI-сплиты, Baseline Profiles, иконка и In-App Updates | По плану | — |
 
 ---
 
@@ -51,7 +53,7 @@ finance_tracker/
 │
 ├── core/                           # Базовые общие модули
 │   ├── model/                      # Pure Kotlin JVM: Money, доменные модели, Outcome/ошибки, интерфейсы репозиториев
-│   ├── database/                   # Data Layer: Room DB (v15), DAO, миграции v7→v15, DataStore AppSettings, databaseModule
+│   ├── database/                   # Data Layer: Room DB (v16, exportSchema), DAO, миграции v7→v16, BackupRestoreRepository, DataStore, databaseModule
 │   ├── navigation/                 # Navigation 3: @Serializable маршруты ScreenKey : NavKey (9 ключей)
 │   └── uikit/                      # Дизайн-система: тема One UI 9, AppIcons (52 Lucide), UserAvatar, ScrollEdgeFade, шторки
 │

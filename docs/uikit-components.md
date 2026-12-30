@@ -60,7 +60,7 @@
 - **`AmountCalculatorKeyboard.kt`** — клавиатура для ввода суммы. `AnimatedAmountCalculatorKeyboard` плавно раскрывает и скрывает клавиатуру, обрабатывает нажатия через `AmountExpressionEvaluator` и передаёт выражение в `onExpressionChange`. Клавиша «=» вычисляет результат, галочка вызывает `onDone`.
 - **`AppTextField.kt`**: стилизованное текстовое поле ввода.
 - **`ThousandsSeparatorVisualTransformation.kt`**: двусторонний `OffsetMapping`, разделяющий тысячи пробелами при вводе без изменения исходного значения.
-- **`DateTimePickerRow.kt`**: строка выбора даты/времени операции с относительными подписями («Сегодня», «Вчера»).
+- **`DateTimePickerRow.kt`**: строка выбора даты/времени операции с относительными подписями («Сегодня», «Вчера», «Позавчера») на `java.time.LocalDate`.
 
 ---
 
@@ -86,7 +86,7 @@
 ---
 
 ### 7. `transaction/` — Элементы ленты операций
-- **`AppSegmentedControl.kt`** (`AppSegmentedControl`): универсальный сегментированный переключатель со скользящей пружинной анимацией (используется для типа операции и вкладок корзины «Счета» / «Операции»).
+- **`AppSegmentedControl.kt`** (`AppSegmentedControl`): универсальный сегментированный переключатель со скользящей пружинной анимацией и опциональным `indicatorPosition: (() -> Float)?` для живой синхронизации с `HorizontalPager` без задержки `settledPage`.
 - **`TransactionRowItem.kt`**: базовая двухколончатая строка операции с поддержкой `titleContent`, `trailingSubtitle`, nullable `onClick` и `isAmountHidden: Boolean`.
 - **`TransactionListRow.kt`**: доменная обёртка над `TransactionRowItem` для всех лент приложения (`HomeScreen`, `AccountDetailScreen`, «Дежавю» в `AddAccountBottomSheet`, `DeletedAccountCard`, `DeletedTransactionCard`). Поддерживает 3 режима правой подписи через `TransactionTrailingMode`:
   - `ACCOUNT` — название или чип состояния счёта (или «Перевод»);
@@ -129,3 +129,11 @@ Box(Modifier.fillMaxSize()) {
     BottomEdgeFade({ bottom.value }, 64.dp, Modifier.align(Alignment.BottomCenter))
 }
 ```
+
+---
+
+### 11. `card/`, `sheet/`, `calendar/` и `feedback/` — Виртуализация, шторки, календарь и снекбары (One UI 9)
+- **`GroupedCardRow.kt`** (`card/`): обёртка строки для `itemsIndexed` внутри `LazyColumn` — сохраняет вид единой скруглённой карточки (`22.dp`) с одной внешней рамкой `1.dp` по периметру и внутренними разделителями без двойных линий.
+- **`AppInfoBottomSheet.kt`** (`sheet/`): общая информационная шторка (`ModalBottomSheet`, `28.dp`) с закреплённым заголовком (`semantics { heading() }`), кнопкой закрытия, разделителем, опциональным `snackbarHostState` поверх шторки и прокручиваемым содержимым; переиспользуется в `ProfileSheet` и `CategoryDetailInfoSheet`.
+- **`AppDatePickerSheet.kt`** (`calendar/`): нижние плавающие календари в стиле Samsung One UI 9 (`AppDatePickerSheet` для одной даты и `AppDateRangePickerSheet` для диапазона) — затемнение экрана включая статус-бар, `28.dp` карточка над системной панелью, `HorizontalPager` с переключением месяцев (`settledPage`, `key(isPickingYearMonth, minMonth, maxMonth)`, `pageSpacing = 20.dp`, `snapPositionalThreshold = 0.25f`, кэш 42 ячеек), фиксированная высота тела `308.dp`, быстрые чипы «Позавчера / Вчера / Сегодня», ограничение `maxDate = LocalDate.now()`, красные воскресенья и мягкая полоса диапазона.
+- **`AppSnackbarHost.kt`** (`feedback/`): единая обёртка над `SnackbarHost` — плавающая капсула `22.dp` с фоном `surface`, тонкой рамкой в обеих темах и свайпом влево/вправо (`SwipeToDismissBox`), без фиолетовых и квадратных дефолтов M3.

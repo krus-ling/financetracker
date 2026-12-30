@@ -146,15 +146,16 @@ class AccountDetailViewModelTest {
         }
 
     /**
-     * Проверяет постраничную подгрузку операций конкретного счёта: увеличение лимита с 30 до 60
-     * и остановку при отсутствии дальнейших записей.
+     * Проверяет keyset-подгрузку операций конкретного счёта:
+     * первая страница 30 записей, дозагрузка строго по курсору последней строки и остановка при исчерпании списка.
      */
     @Test
-    fun loadMoreTransactions_increasesLimitFrom30To60AndStopsWhenNoMore() =
+    fun loadMoreTransactions_usesKeysetCursorAndStopsWhenNoMore() =
         runTest(mainDispatcherRule.testDispatcher) {
             val account = Account(id = "acc1", name = "Карта", balance = Money.ofMajor(1000))
             accountRepository.setAccounts(listOf(account))
 
+            val baseTime = System.currentTimeMillis()
             val transactionsList = (1..35).map { index ->
                 Transaction(
                     id = "$index",
@@ -162,7 +163,7 @@ class AccountDetailViewModelTest {
                     categoryId = "cat1",
                     accountId = "acc1",
                     type = TransactionType.EXPENSE,
-                    dateTime = System.currentTimeMillis() - index * 1000L
+                    dateTime = baseTime - index * 1000L
                 )
             }
             transactionRepository.setTransactions(transactionsList)
@@ -176,18 +177,21 @@ class AccountDetailViewModelTest {
                 val state1 = expectMostRecentItem()
                 assertTrue(state1.hasMoreTransactions)
                 assertEquals(listOf(30), transactionRepository.requestedLimits)
+                assertTrue(transactionRepository.requestedCursors.isEmpty())
 
                 viewModel.loadMoreTransactions()
                 advanceUntilIdle()
 
                 val state2 = expectMostRecentItem()
                 assertFalse(state2.hasMoreTransactions)
-                assertEquals(listOf(30, 60), transactionRepository.requestedLimits)
+                assertEquals(listOf(30), transactionRepository.requestedLimits)
+                assertEquals(listOf((baseTime - 30 * 1000L) to "30"), transactionRepository.requestedCursors)
+                assertEquals(35, state2.groupedDays.sumOf { it.transactions.size })
 
                 viewModel.loadMoreTransactions()
                 advanceUntilIdle()
 
-                assertEquals(listOf(30, 60), transactionRepository.requestedLimits)
+                assertEquals(1, transactionRepository.requestedCursors.size)
 
                 cancelAndIgnoreRemainingEvents()
             }

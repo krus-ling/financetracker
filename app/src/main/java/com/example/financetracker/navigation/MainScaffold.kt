@@ -10,10 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.example.financetracker.core.uikit.components.feedback.AppSnackbarHost
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,7 @@ import com.example.financetracker.R
 import com.example.financetracker.core.model.Account
 import com.example.financetracker.core.model.AccountType
 import com.example.financetracker.core.model.AppSettings
+import com.example.financetracker.core.model.CategoryType
 import com.example.financetracker.core.model.Money
 import com.example.financetracker.core.model.QuickAddDefaultMode
 import com.example.financetracker.core.model.Transaction
@@ -65,6 +67,7 @@ import com.example.financetracker.feature.profile.presentation.about.LegalDocume
 import com.example.financetracker.feature.profile.presentation.about.LicensesScreen
 import com.example.financetracker.feature.profile.presentation.accounts.AccountsScreen
 import com.example.financetracker.feature.profile.presentation.categories.CategoriesScreen
+import com.example.financetracker.feature.profile.presentation.categories.sheet.AddCategorySheet
 import com.example.financetracker.feature.profile.presentation.monthlylimits.MonthlyLimitsScreen
 import com.example.financetracker.feature.profile.presentation.trash.TrashScreen
 import kotlinx.coroutines.launch
@@ -85,6 +88,7 @@ fun MainScaffold(
     appSettingsRepository: AppSettingsRepository = koinInject(),
 ) {
     val homeUiState by homeViewModel.uiState.collectAsStateWithLifecycle()
+    val recentFastInputPhrases by homeViewModel.recentFastInputPhrases.collectAsStateWithLifecycle()
     val settingsFlow = remember(appSettingsRepository) { appSettingsRepository.observeSettings() }
     val settings by settingsFlow.collectAsStateWithLifecycle(initialValue = AppSettings())
 
@@ -114,6 +118,15 @@ fun MainScaffold(
                 onCreated = onCreated,
             )
         },
+        onCreateCategory = { name, type, iconRes, budgetLimit, onCreated ->
+            homeViewModel.createCategory(
+                name = name,
+                type = type,
+                iconRes = iconRes,
+                budgetLimit = budgetLimit,
+                onCreated = onCreated,
+            )
+        },
         onRestoreAccount = { accountId ->
             homeViewModel.restoreAccount(accountId)
         },
@@ -125,6 +138,9 @@ fun MainScaffold(
         },
         onGetAccountTransactions = { accountId, limit ->
             homeViewModel.getAccountTransactions(accountId, limit)
+        },
+        onGetTransactionById = { id ->
+            homeViewModel.getTransactionById(id)
         },
         onUpdateTransaction = { transaction ->
             homeViewModel.updateTransaction(transaction)
@@ -165,7 +181,7 @@ fun MainScaffold(
                 onOpenCategoryDetail = onOpenCategoryDetail
             )
         },
-        recentFastInputPhrases = homeUiState.recentFastInputPhrases,
+        recentFastInputPhrases = recentFastInputPhrases,
         onClearFastInputHistory = { homeViewModel.clearFastInputHistory() },
         historyFilterActions = remember(homeViewModel) {
             HomeHistoryFilterActions(
@@ -185,10 +201,12 @@ internal fun MainScaffoldContent(
     homeUiState: HomeUiState,
     onAddTransaction: (Money, String?, String, String?, TransactionType, String, Long, () -> Unit) -> Unit,
     onCreateAccount: (String, Money, Boolean, AccountType, String?, (String) -> Unit) -> Unit = { _, _, _, _, _, _ -> },
+    onCreateCategory: (String, CategoryType, String, Money?, (String) -> Unit) -> Unit = { _, _, _, _, _ -> },
     onCheckDeletedAccount: suspend (String) -> Account? = { null },
     onRestoreAccount: (String) -> Unit = {},
     onPurgeAccount: (String) -> Unit = {},
     onGetAccountTransactions: suspend (String, Int) -> List<Transaction> = { _, _ -> emptyList() },
+    onGetTransactionById: suspend (String) -> Transaction? = { null },
     onUpdateTransaction: (Transaction) -> Unit = {},
     onDeleteTransaction: (String, () -> Unit) -> Unit = { _, _ -> },
     onRestoreTransaction: (String) -> Unit = {},
@@ -241,14 +259,38 @@ internal fun MainScaffoldContent(
     var quickAddType by rememberSaveable { mutableStateOf(TransactionType.EXPENSE) }
     var quickAddAccountId by rememberSaveable { mutableStateOf<String?>(null) }
     var quickAddAccountSlot by rememberSaveable { mutableStateOf(QuickAddAccountSlot.SOURCE) }
+    var quickAddCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
+    var addCategoryTypeFromQuickAdd by rememberSaveable { mutableStateOf<CategoryType?>(null) }
     var quickAddDraft by rememberSaveable(stateSaver = QuickAddTransactionDraft.NullableSaver) {
         mutableStateOf<QuickAddTransactionDraft?>(null)
     }
     var addAccountOrigin by rememberSaveable {
         mutableStateOf<AddAccountOrigin?>(null)
     }
+    var editingTransactionId by rememberSaveable { mutableStateOf<String?>(null) }
     var editingTransaction by remember { mutableStateOf<Transaction?>(null) }
     var detailBackOverride by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    val openTransactionEditor: (Transaction) -> Unit = { tx ->
+        editingTransactionId = tx.id
+        editingTransaction = tx
+    }
+    val closeTransactionEditor: () -> Unit = {
+        editingTransactionId = null
+        editingTransaction = null
+    }
+
+    LaunchedEffect(editingTransactionId) {
+        val id = editingTransactionId ?: return@LaunchedEffect
+        if (editingTransaction?.id == id) return@LaunchedEffect
+        val restored = currentHomeUiState.recentTransaction.firstOrNull { it.id == id }
+            ?: onGetTransactionById(id)
+        if (restored != null) {
+            editingTransaction = restored
+        } else {
+            editingTransactionId = null
+        }
+    }
 
     val scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f)
     val undoSnackbarHostState = remember { SnackbarHostState() }
@@ -335,7 +377,7 @@ internal fun MainScaffoldContent(
                         quickAddDraft = null
                         showQuickAdd = true
                     },
-                    onTransactionClick = { editingTransaction = it },
+                    onTransactionClick = openTransactionEditor,
                     onToggleBalanceVisibility = onToggleBalanceVisibility,
                     limitsContent = limitsContent,
                     analyticsContent = analyticsContent,
@@ -359,9 +401,7 @@ internal fun MainScaffoldContent(
                         quickAddDraft = null
                         showQuickAdd = true
                     },
-                    onTransactionClick = { transaction ->
-                        editingTransaction = transaction
-                    },
+                    onTransactionClick = openTransactionEditor,
                     onAccountDeleted = { accountId, accountName ->
                         showSnackbarMessage(
                             resources.getString(
@@ -437,7 +477,7 @@ internal fun MainScaffoldContent(
                     periodEndDate = LocalDate.ofEpochDay(key.endEpochDay),
                     isBalanceHidden = currentHomeUiState.isBalanceHidden,
                     onBack = { navigator.popScreen(key) },
-                    onTransactionClick = { editingTransaction = it },
+                    onTransactionClick = openTransactionEditor,
                     onRegisterBackHandler = { detailBackOverride = it },
                 )
             }
@@ -454,7 +494,7 @@ internal fun MainScaffoldContent(
         }
         )
 
-        SnackbarHost(
+        AppSnackbarHost(
             hostState = undoSnackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -479,12 +519,14 @@ internal fun MainScaffoldContent(
             initialLaunchMode = quickAddLaunchMode,
             initialAccountId = quickAddAccountId,
             preferredAccountSlot = quickAddAccountSlot,
+            preferredCategoryId = quickAddCategoryId,
             restoredDraft = quickAddDraft,
             isBalanceHidden = currentHomeUiState.isBalanceHidden,
             onDismiss = {
                 showQuickAdd = false
                 quickAddDraft = null
                 quickAddAccountId = null
+                quickAddCategoryId = null
                 quickAddAccountSlot = QuickAddAccountSlot.SOURCE
             },
             onAddNewAccount = { draft, slot ->
@@ -493,6 +535,12 @@ internal fun MainScaffoldContent(
                 quickAddAccountId = null
                 showQuickAdd = false
                 addAccountOrigin = AddAccountOrigin.QUICK_ADD
+            },
+            onAddNewCategory = { draft, categoryType ->
+                quickAddDraft = draft
+                quickAddCategoryId = null
+                showQuickAdd = false
+                addCategoryTypeFromQuickAdd = categoryType
             },
             onAddClick = { amount, categoryId, accountId, targetAccountId, type, note, dateTime, onSaved ->
                 onAddTransaction(
@@ -525,6 +573,12 @@ internal fun MainScaffoldContent(
                 onCreateAccount(name, initialBalance, isDefault, type, iconRes) { newId ->
                     if (returnToQuickAdd) quickAddAccountId = newId
                 }
+                showSnackbarMessage(
+                    resources.getString(R.string.account_created),
+                    null,
+                    SnackbarDuration.Short,
+                    null,
+                )
                 addAccountOrigin = null
                 showQuickAdd = returnToQuickAdd
             },
@@ -552,13 +606,44 @@ internal fun MainScaffoldContent(
         )
     }
 
+    addCategoryTypeFromQuickAdd?.let { initialCategoryType ->
+        AddCategorySheet(
+            initialType = initialCategoryType,
+            onDismiss = {
+                addCategoryTypeFromQuickAdd = null
+                showQuickAdd = true
+            },
+            onAddCategory = { name, type, iconRes, budgetLimit ->
+                onCreateCategory(name, type, iconRes, budgetLimit) { newId ->
+                    quickAddCategoryId = newId
+                }
+                showSnackbarMessage(
+                    resources.getString(R.string.category_created),
+                    null,
+                    SnackbarDuration.Short,
+                    null,
+                )
+                addCategoryTypeFromQuickAdd = null
+                showQuickAdd = true
+            },
+        )
+    }
+
     editingTransaction?.let { transaction ->
         EditTransactionSheet(
             transaction = transaction,
             categories = homeUiState.categories,
             accounts = homeUiState.accounts,
-            onDismiss = { editingTransaction = null },
-            onSave = onUpdateTransaction,
+            onDismiss = closeTransactionEditor,
+            onSave = { updated ->
+                onUpdateTransaction(updated)
+                showSnackbarMessage(
+                    resources.getString(R.string.transaction_saved),
+                    null,
+                    SnackbarDuration.Short,
+                    null,
+                )
+            },
             onDelete = { txId ->
                 onDeleteTransaction(txId) {
                     showSnackbarMessage(
