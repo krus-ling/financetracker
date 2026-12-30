@@ -24,6 +24,9 @@ internal data class FinanceTrackerBackupDto(
 internal data class AppSettingsBackupDto(
     val themeMode: String,
     val hideBalanceOnLaunch: Boolean,
+    val quickAddDefaultMode: String? = null,
+    val quickAddLongPressVoice: Boolean? = null,
+    val userName: String? = null,
 )
 
 @Serializable
@@ -87,6 +90,9 @@ class JsonBackupExporter {
             settings = AppSettingsBackupDto(
                 themeMode = bundle.settings.themeMode.name,
                 hideBalanceOnLaunch = bundle.settings.hideBalanceOnLaunch,
+                quickAddDefaultMode = bundle.settings.quickAddDefaultMode.name,
+                quickAddLongPressVoice = bundle.settings.quickAddLongPressVoice,
+                userName = bundle.settings.userName,
             ),
             accounts = bundle.accounts.map { acc ->
                 AccountBackupDto(

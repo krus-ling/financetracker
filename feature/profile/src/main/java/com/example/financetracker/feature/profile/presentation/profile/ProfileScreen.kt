@@ -59,6 +59,7 @@ import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.core.uikit.theme.appColors
 import com.example.financetracker.core.uikit.util.AmountFormatter
 import com.example.financetracker.feature.profile.R
+import com.example.financetracker.feature.profile.domain.export.BackupImportError
 import com.example.financetracker.feature.profile.domain.export.ExportFormat
 import com.example.financetracker.feature.profile.presentation.about.resolveAppVersionName
 import com.example.financetracker.feature.profile.presentation.export.DataExportViewModel
@@ -126,11 +127,23 @@ fun ProfileScreen(
     ) { uri ->
         if (uri != null) exportViewModel.exportToUri(uri.toString(), appVersionName)
     }
+    val jsonOpenLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) exportViewModel.prepareImportFromUri(uri.toString())
+    }
 
     val csvSuccessMsg = stringResource(R.string.export_success_csv)
     val jsonSuccessMsg = stringResource(R.string.export_success_json)
     val emptyMsg = stringResource(R.string.export_error_empty)
     val failedMsg = stringResource(R.string.export_error_failed)
+    val importSuccessMsg = stringResource(R.string.backup_import_success)
+    val importTooLargeMsg = stringResource(R.string.backup_import_error_too_large)
+    val importInvalidFormatMsg = stringResource(R.string.backup_import_error_invalid_format)
+    val importUnsupportedVersionMsg = stringResource(R.string.backup_import_error_unsupported_version)
+    val importInvalidDataMsg = stringResource(R.string.backup_import_error_invalid_data)
+    val importReadFailedMsg = stringResource(R.string.backup_import_error_read_failed)
+    val importRestoreFailedMsg = stringResource(R.string.backup_import_error_restore_failed)
 
     LaunchedEffect(exportUiState.event) {
         when (val event = exportUiState.event) {
@@ -148,6 +161,23 @@ fun ProfileScreen(
             ExportEvent.Failed -> {
                 exportViewModel.consumeEvent()
                 snackbarHostState.showSnackbar(failedMsg)
+            }
+            ExportEvent.ImportSuccess -> {
+                showExportSheet = false
+                exportViewModel.consumeEvent()
+                snackbarHostState.showSnackbar(importSuccessMsg)
+            }
+            is ExportEvent.ImportFailed -> {
+                exportViewModel.consumeEvent()
+                val message = when (event.error) {
+                    BackupImportError.FILE_TOO_LARGE -> importTooLargeMsg
+                    BackupImportError.INVALID_FORMAT -> importInvalidFormatMsg
+                    BackupImportError.UNSUPPORTED_VERSION -> importUnsupportedVersionMsg
+                    BackupImportError.INVALID_DATA -> importInvalidDataMsg
+                    BackupImportError.READ_FAILED -> importReadFailedMsg
+                    BackupImportError.RESTORE_FAILED -> importRestoreFailedMsg
+                }
+                snackbarHostState.showSnackbar(message)
             }
             null -> Unit
         }
@@ -224,7 +254,15 @@ fun ProfileScreen(
                     ExportFormat.JSON -> jsonCreateLauncher.launch(fileName)
                 }
             },
-            onDismiss = { showExportSheet = false },
+            onImportClick = {
+                jsonOpenLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+            },
+            onConfirmImport = exportViewModel::confirmImport,
+            onCancelImport = exportViewModel::cancelImport,
+            onDismiss = {
+                exportViewModel.cancelImport()
+                showExportSheet = false
+            },
         )
     }
 }

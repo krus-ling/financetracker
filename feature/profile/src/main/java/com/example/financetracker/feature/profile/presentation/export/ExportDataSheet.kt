@@ -14,17 +14,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import com.example.financetracker.core.uikit.components.calendar.AppDatePickerSheet
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,9 +36,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.financetracker.core.uikit.components.button.AppSecondaryButton
+import com.example.financetracker.core.uikit.components.calendar.AppDatePickerSheet
 import com.example.financetracker.core.uikit.components.selector.AppSegmentedControl
 import com.example.financetracker.core.uikit.theme.FinancetrackerTheme
 import com.example.financetracker.feature.profile.R
+import com.example.financetracker.feature.profile.domain.export.BackupImportPreview
 import com.example.financetracker.feature.profile.domain.export.CsvDelimiter
 import com.example.financetracker.feature.profile.domain.export.CsvPeriodPreset
 import com.example.financetracker.feature.profile.domain.export.ExportFormat
@@ -48,14 +49,15 @@ import com.example.financetracker.feature.profile.presentation.profile.sheets.Pr
 import com.example.financetracker.feature.profile.presentation.profile.sheets.ProfileSheetGroup
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private enum class CustomDateTarget { START, END }
 
 private val ExportDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+private val BackupDateTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
 
-/** Модальная шторка настройки и запуска экспорта данных в CSV или JSON. */
+/** Модальная шторка настройки экспорта (CSV/JSON) и восстановления из JSON-бэкапа. */
 @Composable
 internal fun ExportDataSheet(
     uiState: ExportUiState,
@@ -65,6 +67,9 @@ internal fun ExportDataSheet(
     onCustomEndDateSelected: (LocalDate) -> Unit,
     onDelimiterSelected: (CsvDelimiter) -> Unit,
     onExportClick: () -> Unit,
+    onImportClick: () -> Unit,
+    onConfirmImport: () -> Unit,
+    onCancelImport: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var pickingDateTarget by rememberSaveable { mutableStateOf<CustomDateTarget?>(null) }
@@ -111,6 +116,24 @@ internal fun ExportDataSheet(
             enabled = uiState.canExport,
             isLoading = uiState.isExporting,
             onClick = onExportClick,
+        )
+
+        if (uiState.format == ExportFormat.JSON) {
+            AppSecondaryButton(
+                text = stringResource(R.string.backup_import_action),
+                onClick = onImportClick,
+                enabled = uiState.canImport,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+
+    uiState.pendingImport?.let { preview ->
+        BackupImportConfirmDialog(
+            preview = preview,
+            isImporting = uiState.isImporting,
+            onConfirm = onConfirmImport,
+            onDismiss = onCancelImport,
         )
     }
 
@@ -397,9 +420,98 @@ private fun ExportPrimaryButton(
     }
 }
 
+@Composable
+private fun BackupImportConfirmDialog(
+    preview: BackupImportPreview,
+    isImporting: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val formattedDate = remember(preview.exportedAtEpochMillis) {
+        Instant.ofEpochMilli(preview.exportedAtEpochMillis)
+            .atZone(ZoneId.systemDefault())
+            .format(BackupDateTimeFormatter)
+    }
+
+    AlertDialog(
+        onDismissRequest = { if (!isImporting) onDismiss() },
+        shape = RoundedCornerShape(24.dp),
+        containerColor = colors.surface,
+        title = {
+            Text(
+                text = stringResource(R.string.backup_import_confirm_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onSurface,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.backup_import_confirm_date, formattedDate),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.onSurface,
+                )
+                Text(
+                    text = stringResource(
+                        R.string.backup_import_confirm_summary,
+                        preview.accountsCount,
+                        preview.categoriesCount,
+                        preview.transactionsCount,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(R.string.backup_import_confirm_warning),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.error,
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                enabled = !isImporting,
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.error,
+                    contentColor = colors.onError,
+                ),
+            ) {
+                if (isImporting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = colors.onError,
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.backup_import_confirm_button),
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isImporting,
+            ) {
+                Text(
+                    text = stringResource(R.string.backup_import_cancel_button),
+                    color = colors.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        },
+    )
+}
+
 /**
- * Диалог выбора даты Material 3.
- * Конвертация strictly через [ZoneOffset.UTC] устраняет сдвиг на 1 день в часовых поясах != UTC.
+ * Диалог выбора даты в стиле Samsung One UI 9.
  */
 @Composable
 private fun ExportDatePickerDialog(
@@ -443,6 +555,9 @@ private fun ExportCsvLightPreview() {
             onCustomEndDateSelected = {},
             onDelimiterSelected = {},
             onExportClick = {},
+            onImportClick = {},
+            onConfirmImport = {},
+            onCancelImport = {},
             onDismiss = {},
         )
     }
@@ -470,6 +585,9 @@ private fun ExportJsonDarkPreview() {
             onCustomEndDateSelected = {},
             onDelimiterSelected = {},
             onExportClick = {},
+            onImportClick = {},
+            onConfirmImport = {},
+            onCancelImport = {},
             onDismiss = {},
         )
     }

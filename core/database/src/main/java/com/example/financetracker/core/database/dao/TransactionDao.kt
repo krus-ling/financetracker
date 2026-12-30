@@ -68,6 +68,14 @@ interface TransactionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTransaction(transaction: TransactionEntity): Long
 
+    /** Пакетно вставляет операции при восстановлении из резервной копии. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(transactions: List<TransactionEntity>)
+
+    /** Полностью очищает таблицу операций перед восстановлением из резервной копии. */
+    @Query("DELETE FROM transactions")
+    suspend fun deleteAllTransactions()
+
     /** Мягко скрывает все операции счёта при его удалении (`isDeleted = 1`, `deletedAt = NULL`). */
     @Query("UPDATE transactions SET isDeleted = 1 WHERE accountId = :accountId OR targetAccountId = :accountId")
     suspend fun softDeleteTransactionsByAccountId(accountId: Long)
